@@ -105,9 +105,22 @@ v.innerHTML=`<div class="palco"><div class="img" style="${fundo(k)}">${tipoDe(k)
 const aviso=(t,sub)=>folha(`<b>${t}</b><div class="sub">${sub}</div><button class="btn vazado" data-a="x">Fechar</button>`);
 const h1=t=>`<h1>${t}</h1>`;
 const item=(href,ic,cor,fundo,t,s)=>`<a class="card linha" href="${href}"><span class="bola" style="background:${fundo}">${svg(I[ic],cor,24)}</span><span class="col"><b>${t}</b><span class="sub">${s}</span></span><span class="sub">›</span></a>`;
+// espaço por categoria (números de mentira)
+const CAT=[['videos','Vídeos',74,'#8E44D6'],['zip','Arquivos compactados',4,'#3FAE3F'],['imagens','Imagens',51,'#EC5A84'],['docs','Documentos',2,'#E3AE5C'],['audio','Arquivos de áudio',3,'#6C72E8'],['apk','Arq. de instalação',0.6,'#93C90F'],['apps','Aplicativos',20,'#2FC1E0'],['sistema','Sistema',14,'#66669E'],['outros','Outros arquivos',5.4,'#4C96EC'],['lixeira','Lixeira',0,'#9A9AA8']];
+const tam=g=>g===0?'0 B':g<1?Math.round(g*1000)+' MB':String(g).replace('.',',')+' GB';
+const ARQ={videos:[['festa.mp4',2.1],['viagem.mp4',1.4],['video-recebido.mp4',0.21]],zip:[['backup-exemplo.zip',2.8],['fotos-exemplo.zip',0.048]],imagens:[['praia.jpg',0.0042],['jantar.jpg',0.0038],['desenho.png',0.0021]],docs:[['manual.pdf',0.002],['lista.docx',0.0004],['contrato-modelo.pdf',0.0003]],audio:[['aula-frances.mp3',0.012],['ensaio.mp3',0.006],['recado.m4a',0.001]],apk:[['instalador-exemplo.apk',0.6]],apps:[['App de vídeos',9],['App de mensagens',7],['Jogo de exemplo',4]],outros:[['dados-exemplo.bin',3.2],['cache-exemplo.tmp',2.2]],lixeira:[]};
+const ponto=c=>`<span style="width:11px;height:11px;border-radius:6px;background:${c};flex:none"></span>`;
+const voltar=h=>`<a href="${h}" class="sub">‹ Voltar</a>`;
 const telas={
+detalhes(){const linha=([id,n,g,c],abre)=>{const dentro=`${ponto(c)}<span class="col">${n}</span><span>${tam(g)}</span><span class="sub" style="width:8px">${abre?'›':''}</span>`;return abre?`<a class="linha" style="padding:11px 0" href="#lista/${id}">${dentro}</a>`:`<div class="linha" style="padding:11px 0">${dentro}</div>`};
+return voltar('#inicio')+h1('Detalhes de armazenamento')+`<div class="card" style="padding:20px 18px"><div style="display:flex;justify-content:space-between;align-items:baseline"><span><b style="font:700 36px Space">71%</b> usado</span><span>182 GB / 256 GB</span></div>
+<div style="display:flex;height:18px;border-radius:9px;overflow:hidden;background:#4A4D55;margin:10px 0">${CAT.map(x=>`<span style="width:${x[2]/256*100}%;background:${x[3]}"></span>`).join('')}<span style="width:${8/256*100}%;background:#1F3FC4"></span></div>
+${CAT.map(x=>linha(x,x[0]!=='sistema')).join('')}<div style="border-top:1px solid #4A4D55;margin-top:6px">${linha(['','Pasta Segura',8,'#1F3FC4'],false)}</div></div>
+<div class="sub">Sistema e Pasta Segura não abrem: o Android não deixa outro app ver.</div>`},
+lista(id){const c=CAT.find(x=>x[0]===id&&x[0]!=='sistema');if(!c)return telas.detalhes();
+return voltar('#detalhes')+h1(c[1])+`<div class="sub">${tam(c[2])} · maiores primeiro (exemplos)</div>`+(ARQ[id].length?ARQ[id].map(a=>`<div class="card linha">${ponto(c[3])}<span class="col">${a[0]}</span><span class="sub">${tam(a[1])}</span></div>`).join(''):'<div class="sub centro">Nada aqui</div>')+(id==='apps'?'<div class="sub">Aqui aparece só o tamanho de cada app, não os arquivos dentro dele.</div>':'')},
 inicio(){const cat=[['galeria/Fotos','foto','#FF7FA0','#3A1D28','Fotos','51 GB'],['galeria/Vídeos','video','#C79BFF','#2D2142','Vídeos','74 GB'],['galeria/Áudio','audio','#8FA2FF','#1F2646','Áudio','3 GB'],['galeria/Docs','doc','#F4C46A','#3A2F1A','Docs','2 GB'],['arquivos','zip','#7EDB8A','#1B3321','Zip','4 GB'],['arquivos','baixar','#66D9C9','#153530','Downloads','6 GB']];
-return h1('Meu espaço')+`<div style="border-radius:28px;padding:20px;background:linear-gradient(135deg,#27306B,#4A2A6B)"><span style="font:700 40px Space">182 GB</span> <span style="font-size:14px">de 256 GB · 71% usado</span><div style="height:12px;border-radius:6px;background:#fff3;margin-top:10px"><div style="width:71%;height:12px;border-radius:6px;background:#AEB9FF"></div></div></div>
+return h1('Meu espaço')+`<a href="#detalhes" style="display:block;border-radius:28px;padding:20px;background:linear-gradient(135deg,#27306B,#4A2A6B)"><span style="font:700 40px Space">182 GB</span> <span style="font-size:14px">de 256 GB · 71% usado</span><div style="height:12px;border-radius:6px;background:#fff3;margin-top:10px"><div style="width:71%;height:12px;border-radius:6px;background:#AEB9FF"></div></div><div style="font-size:13px;margin-top:10px">Ver detalhes ›</div></a>
 <div class="card" style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px 8px;padding:18px 8px">${cat.map(c=>`<a href="#${c[0]}" class="col" style="align-items:center;gap:6px"><span class="bola" style="background:${c[3]}">${svg(I[c[1]],c[2],24)}</span><b style="font-size:13px">${c[4]}</b><span class="sub">${c[5]}</span></a>`).join('')}</div>
 ${item('#galeria/★','estrela','#F4C46A','#3A2F1A','Favoritos',(q=>q+(q===1?' item':' itens'))(Object.values(E.fav).filter(Boolean).length))}
 ${item('#duplicados','copia','#FF9E6B','#3A2418','Duplicados','3 grupos · libera 214 MB')}
@@ -159,8 +172,8 @@ manterD:v=>{if(E.passoD<2){const[g,i]=v.split(':').map(Number);E.manter[g]=i;E.p
 mantida:v=>{if(E.passoV<2){E.mantida[v]=!E.mantida[v];E.passoV=0}},apagar:()=>{if(vazias.some((_,i)=>!E.mantida[i]))E.passoV=Math.min(E.passoV+1,2)},
 digital:()=>E.aberto=true,trancar:()=>{E.aberto=false;E.pin=''},pin:v=>{E.pin+=v;if(E.pin.length>=4){E.aberto=true;E.pin=''}}};
 function rota(){const [t,sub]=decodeURIComponent(location.hash.slice(1)).split('/');return [telas[t]?t:'inicio',sub]}
-function desenhar(){const [t]=rota(),y=m.scrollTop;m.innerHTML=telas[t]();m.scrollTop=y;
-n.innerHTML=[['inicio','casa','Início'],['galeria','galeria','Galeria'],['arquivos','pasta','Arquivos'],['cofre','cadeado','Cofre']].map(a=>`<a href="#${a[0]}" class="${a[0]===t||(a[0]==='inicio'&&(t==='vazias'||t==='duplicados'))?'on':''}">${svg(I[a[1]])}<span>${a[2]}</span></a>`).join('')}
+function desenhar(){const [t,sub]=rota(),y=m.scrollTop;m.innerHTML=telas[t](sub);m.scrollTop=y;
+n.innerHTML=[['inicio','casa','Início'],['galeria','galeria','Galeria'],['arquivos','pasta','Arquivos'],['cofre','cadeado','Cofre']].map(a=>`<a href="#${a[0]}" class="${a[0]===t||(a[0]==='inicio'&&['vazias','duplicados','detalhes','lista'].includes(t))?'on':''}">${svg(I[a[1]])}<span>${a[2]}</span></a>`).join('')}
 function ir(){V=null;ver();const [t,sub]=rota();fecharFolha();E.sel=null;E.album=null;if(t==='galeria'&&sub)E.aba=sub;if(t!=='cofre'){E.aberto=false;E.pin=''}desenhar();m.scrollTop=0}
 const clique=e=>{const b=e.target.closest('[data-a]');if(b&&acoes[b.dataset.a]){acoes[b.dataset.a](b.dataset.v);desenhar()}};
 m.addEventListener('click',clique);
