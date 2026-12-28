@@ -29,14 +29,34 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:#171A21}
 nav{display:flex;justify-content:space-around;margin:0 14px calc(14px + env(safe-area-inset-bottom));padding:6px;border-radius:26px;background:#171A21;font-size:12px}
 nav a{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:72px;padding:7px 0;border-radius:18px;color:#C3C8D2}
 nav a.on{background:#242A3D;color:#AEB9FF}
+main button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.sel{outline:3px solid #AEB9FF;outline-offset:-3px}
+#f{position:fixed;inset:0;background:#000A;display:flex;align-items:flex-end;justify-content:center;z-index:9}
+#f[hidden]{display:none}
+#f>div{width:100%;max-width:480px;background:#171A21;border-radius:28px 28px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+#f .op{min-height:48px;border-radius:14px;background:#242A3D;text-align:left;padding:0 16px}
+#f input{min-height:48px;border-radius:14px;border:1px solid #AEB9FF;background:#07090D;color:#F3F5F7;font:inherit;padding:0 14px}
 </style></head><body>
 <div id="app"><main id="m"></main><nav id="n"></nav></div>
+<div id="f" hidden></div>
 <script>
 const svg=(d,cor='currentColor',s=22)=>`<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${cor}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
 const I={casa:'M3 11l9-8 9 8M5 10v10h14V10',galeria:'M4 4h16v16H4zM4 16l5-5 6 6M14 13l2-2 4 4',pasta:'M3 6h6l2 2h10v11H3z',cadeado:'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4',
 foto:'M4 4h16v16H4zM4 16l5-5 6 6',video:'M4 5h16v14H4zM10 9l5 3-5 3z',audio:'M9 18V5l10-2v12M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0M19 15a3 3 0 1 1-6 0 3 3 0 0 1 6 0',doc:'M6 3h9l4 4v14H6zM9 12h7M9 16h7',zip:'M6 3h12v18H6zM12 3v10M10 6h4M10 9h4',baixar:'M12 4v12M7 11l5 5 5-5M5 20h14',estrela:'M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8z',copia:'M9 9h11v11H9zM5 15H4V4h11v1'};
-const E={aba:'Fotos',fav:{Fotos1:true},ext:'Todos',zip:false,extraido:false,manter:[0,0,0],passoD:0,mantida:{},passoV:0,pin:'',aberto:false};
+const E={aba:'Fotos',fav:{Fotos1:true},ext:'Todos',zip:false,extraido:false,manter:[0,0,0],passoD:0,mantida:{},passoV:0,pin:'',aberto:false,nome:{},albuns:[],album:null,sel:null};
 const vazias=[['Recebidos','Download › Loja › Recebidos · mãe + 1 filha'],['Temp','Pictures › Editor › Temp'],['Figurinhas','DCIM › App › Figurinhas · mãe + 2 filhas'],['Minhas ideias','Documents › Minhas ideias']];
+const nomes={'Fotos':Array(12).fill(''),'Vídeos':['0:12','1:04','0:47','3:20','0:09','2:15'],'Áudio':['ensaio.mp3','recado.m4a','aula-frances.mp3','musica-exemplo.mp3'],'Docs':['contrato-modelo.pdf','orçamento.pdf','lista.docx','manual.pdf']};
+const arte=['#6FA8DC,#2E5E4E','#F2A65A,#7A3B5D','#9AA7B8,#3C4658','#C58AF0,#2D3A8C','#8BC48A,#2F4F3A','#E8C27A,#8A4B32'];
+const tipoDe=k=>k.replace(/\d+$/,''),idx=k=>+k.match(/\d+$/)[0];
+const nome=k=>E.nome[k]||(tipoDe(k)==='Fotos'?'Foto '+(idx(k)+1):tipoDe(k)==='Vídeos'?'Vídeo '+(idx(k)+1):nomes[tipoDe(k)][idx(k)]);
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function folha(html){f.innerHTML='<div>'+html+'</div>';f.hidden=false}
+function fecharFolha(){f.hidden=true;f.innerHTML=''}
+const op=(a,t,k)=>`<button class="op" data-a="${a}" data-v="${k}">${t}</button>`;
+const cancela='<button class="btn vazado" data-a="x">Cancelar</button>';
+function opcoes(k){folha(`<b>${esc(nome(k))}</b>`+op('fav',E.fav[k]?'Tirar dos favoritos':'Favoritar',k)+op('renomear','Renomear',k)+op('info','Informações',k)+op('novoAlbum','Criar álbum',k)+op('selecionar','Agrupar',k)+cancela)}
+function pedirNome(titulo,valor,ok){folha(`<b>${titulo}</b><input id="campo" maxlength="60" value="${esc(valor)}"><button class="btn" data-a="ok">Salvar</button>`+cancela);
+acoes.ok=()=>{const v=document.getElementById('campo').value.trim();if(v){fecharFolha();ok(v)}};document.getElementById('campo').select()}
 const h1=t=>`<h1>${t}</h1>`;
 const item=(href,ic,cor,fundo,t,s)=>`<a class="card linha" href="${href}"><span class="bola" style="background:${fundo}">${svg(I[ic],cor,24)}</span><span class="col"><b>${t}</b><span class="sub">${s}</span></span><span class="sub">›</span></a>`;
 const telas={
@@ -47,13 +67,17 @@ ${item('#galeria/★','estrela','#F4C46A','#3A2F1A','Favoritos',(q=>q+(q===1?' i
 ${item('#duplicados','copia','#FF9E6B','#3A2418','Duplicados','3 grupos · libera 214 MB')}
 ${item('#vazias','pasta','#FFD34D','#3A3113','Pastas vazias','4 para apagar')}
 <div class="sub centro">Demonstração: os arquivos são de mentira</div>`},
-galeria(){const nomes={'Fotos':Array(12).fill(''),'Vídeos':['0:12','1:04','0:47','3:20','0:09','2:15'],'Áudio':['ensaio.mp3','recado.m4a','aula-frances.mp3','musica-exemplo.mp3'],'Docs':['contrato-modelo.pdf','orçamento.pdf','lista.docx','manual.pdf'],'★':[]};
-const arte=['#6FA8DC,#2E5E4E','#F2A65A,#7A3B5D','#9AA7B8,#3C4658','#C58AF0,#2D3A8C','#8BC48A,#2F4F3A','#E8C27A,#8A4B32'];
-const t=E.aba,grade=t==='Fotos'||t==='Vídeos';
-let l=t==='★'?Object.keys(nomes).flatMap(a=>nomes[a].map((n,i)=>[a+i,n||'Foto '+(i+1),i])).filter(x=>E.fav[x[0]]):nomes[t].map((n,i)=>[t+i,n,i]);
-let corpo=grade?`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">${l.map(x=>`<button data-a="fav" data-v="${x[0]}" aria-label="${t} ${x[2]+1}" style="height:112px;border-radius:16px;background:linear-gradient(160deg,${arte[x[2]%6]});position:relative"><span style="position:absolute;top:6px;right:9px;font-size:22px">${E.fav[x[0]]?'★':''}</span><span style="position:absolute;bottom:6px;left:9px;font-size:12px">${x[1]}</span></button>`).join('')}</div>`
-:l.map(x=>`<button class="card linha" data-a="fav" data-v="${x[0]}" style="min-height:60px"><span class="col">${x[1]}</span><span style="font-size:22px;color:#F4C46A">${E.fav[x[0]]?'★':'☆'}</span></button>`).join('');
-return h1('Galeria')+`<div class="chips">${Object.keys(nomes).map(n=>`<button class="${n===t?'on':''}" data-a="aba" data-v="${n}">${n==='★'?'★ Fav':n}</button>`).join('')}</div>`+(l.length?corpo:'<div class="sub centro">Nenhum favorito ainda</div>')+'<div class="sub centro">Toque num item para favoritar</div>'},
+galeria(){const t=E.aba,grade=k=>k.startsWith('Fotos')||k.startsWith('Vídeos');
+const alb=E.album===null?null:E.albuns[E.album];
+const l=alb?alb.itens:t==='★'?Object.keys(nomes).flatMap(a=>nomes[a].map((_,i)=>a+i)).filter(k=>E.fav[k]):nomes[t].map((_,i)=>t+i);
+const marcado=k=>E.sel&&E.sel.includes(k)?'sel':'';
+const celula=k=>{const i=+k.replace(/\D/g,'');return `<button class="${marcado(k)}" data-a="abrir" data-h="${k}" data-v="${k}" aria-label="${nome(k)}" style="height:112px;border-radius:16px;background:linear-gradient(160deg,${arte[i%6]});position:relative"><span style="position:absolute;top:6px;right:9px;font-size:22px">${E.fav[k]?'★':''}</span><span style="position:absolute;bottom:6px;left:9px;right:6px;font-size:12px;text-align:left;overflow:hidden;white-space:nowrap">${E.nome[k]?esc(E.nome[k]):k.startsWith('Vídeos')?nomes['Vídeos'][i]:''}</span></button>`};
+const linha=k=>`<button class="card linha ${marcado(k)}" data-a="abrir" data-h="${k}" data-v="${k}" style="min-height:60px"><span class="col">${esc(nome(k))}</span><span style="font-size:20px;color:#F4C46A">${E.fav[k]?'★':''}</span></button>`;
+const g=l.filter(grade),r=l.filter(k=>!grade(k));
+return h1(alb?esc(alb.nome):'Galeria')+(alb?'<button class="btn vazado" data-a="sair">Voltar à galeria</button>':`<div class="chips">${Object.keys(nomes).concat('★').map(n=>`<button class="${n===t?'on':''}" data-a="aba" data-v="${n}">${n==='★'?'★ Fav':n}</button>`).join('')}</div>`+
+(E.albuns.length?`<div class="sub">Álbuns e grupos</div>`+E.albuns.map((x,j)=>`<button class="card linha" data-a="album" data-v="${j}"><span class="col"><b>${esc(x.nome)}</b><span class="sub">${x.tipo} · ${x.itens.length} ${x.itens.length===1?'item':'itens'}</span></span><span class="sub">›</span></button>`).join(''):''))+
+(g.length?`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">${g.map(celula).join('')}</div>`:'')+r.map(linha).join('')+(l.length?'':'<div class="sub centro">Nada aqui ainda</div>')+
+(E.sel?`<div class="cresce"></div><button class="btn" data-a="agrupar">Agrupar ${E.sel.length} ${E.sel.length===1?'item':'itens'}</button><button class="btn vazado" data-a="cancelarSel">Cancelar</button>`:'<div class="sub centro">Toque para abrir · segure para ver opções</div>')},
 arquivos(){const todos=[['Loja','PASTA','12 arquivos · 340 MB','#FFD34D'],['contrato-modelo','PDF','310 KB','#FF8A80'],['manual','PDF','2 MB','#FF8A80'],['fotos-exemplo','ZIP','48 MB · toque para ver dentro','#7EDB8A'],['recado','M4A','1 MB','#8FA2FF']];
 return h1('Arquivos')+'<div class="sub">Armazenamento › Download</div><div class="chips">'+['Todos','.pdf','.zip','.m4a'].map(n=>`<button class="${n===E.ext?'on':''}" data-a="ext" data-v="${n}">${n}</button>`).join('')+'</div>'+
 todos.filter(a=>E.ext==='Todos'||'.'+a[1].toLowerCase()===E.ext).map(a=>`<button class="card linha" data-a="${a[1]==='ZIP'?'zip':''}"><span class="bola" style="border-radius:14px;background:${a[3]};color:#0B0E1A;font-size:12px;font-weight:600">${a[1]==='PASTA'?'DIR':a[1]}</span><span class="col"><b>${a[1]==='PASTA'?a[0]:a[0]+'.'+a[1].toLowerCase()}</b><span class="sub">${a[2]}</span></span></button>`).join('')+
@@ -68,15 +92,27 @@ cofre(){if(E.aberto)return h1('Cofre')+'<div class="sub">Aberto · não aparece 
 return h1('Cofre')+`<div class="sub centro">Demonstração: não digite um PIN de verdade</div><button data-a="digital" style="width:96px;height:96px;border-radius:48px;border:2px solid #AEB9FF;color:#AEB9FF;align-self:center">Digital</button><div class="centro" style="font-size:28px;letter-spacing:8px;height:34px">${'●'.repeat(E.pin.length)}</div>
 <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:270px;align-self:center">${[1,2,3,4,5,6,7,8,9,0].map(n=>`<button data-a="pin" data-v="${n}" style="grid-column:${n?'auto':'2'};height:56px;border-radius:20px;font-size:24px">${n}</button>`).join('')}</div>
 <div class="sub centro">Guarde uma cópia no computador: apagar o app apaga o cofre.</div>`}};
-const acoes={fav:v=>E.fav[v]=!E.fav[v],aba:v=>E.aba=v,ext:v=>{E.ext=v;E.zip=false},zip:()=>E.zip=true,fechar:()=>E.zip=false,extrair:()=>E.extraido=true,
+const acoes={fav:v=>{E.fav[v]=!E.fav[v];fecharFolha()},aba:v=>E.aba=v,x:fecharFolha,
+abrir:k=>{if(E.sel){E.sel=E.sel.includes(k)?E.sel.filter(x=>x!==k):[...E.sel,k];return}
+const t=tipoDe(k);folha(`<b>${esc(nome(k))}</b>`+(t==='Fotos'||t==='Vídeos'?`<div style="height:320px;border-radius:18px;background:linear-gradient(160deg,${arte[idx(k)%6]});display:flex;align-items:center;justify-content:center;font-size:44px">${t==='Vídeos'?'▶':''}</div>`:'<div class="sub">Demonstração: aqui o arquivo abre.</div>')+'<button class="btn vazado" data-a="x">Fechar</button>')},
+renomear:k=>pedirNome('Renomear',nome(k),v=>{E.nome[k]=v;desenhar()}),
+info:k=>{const t=tipoDe(k),pasta={'Fotos':'DCIM/Camera','Vídeos':'Movies','Áudio':'Music','Docs':'Documents'}[t];folha(`<b>Informações</b><div>Nome: ${esc(nome(k))}</div><div>Tipo: ${t}</div><div>Pasta: ${pasta}</div><div>Tamanho: ${(idx(k)+1)*1.3>9?'9':((idx(k)+1)*1.3).toFixed(1).replace('.',',')} MB</div><div class="sub">Dados de mentira</div><button class="btn vazado" data-a="x">Fechar</button>`)},
+novoAlbum:k=>pedirNome('Nome do álbum','Novo álbum',v=>{E.albuns.push({nome:v,tipo:'Álbum',itens:[k]});desenhar()}),
+selecionar:k=>{fecharFolha();E.sel=[k]},cancelarSel:()=>E.sel=null,
+agrupar:()=>{if(E.sel.length)pedirNome('Nome do grupo','Novo grupo',v=>{E.albuns.push({nome:v,tipo:'Grupo',itens:E.sel});E.sel=null;desenhar()})},
+album:v=>E.album=+v,sair:()=>E.album=null,ext:v=>{E.ext=v;E.zip=false},zip:()=>E.zip=true,fechar:()=>E.zip=false,extrair:()=>E.extraido=true,
 manterD:v=>{if(E.passoD<2){const[g,i]=v.split(':').map(Number);E.manter[g]=i;E.passoD=0}},limpar:()=>E.passoD=Math.min(E.passoD+1,2),
 mantida:v=>{if(E.passoV<2){E.mantida[v]=!E.mantida[v];E.passoV=0}},apagar:()=>{if(vazias.some((_,i)=>!E.mantida[i]))E.passoV=Math.min(E.passoV+1,2)},
 digital:()=>E.aberto=true,trancar:()=>{E.aberto=false;E.pin=''},pin:v=>{E.pin+=v;if(E.pin.length>=4){E.aberto=true;E.pin=''}}};
 function rota(){const [t,sub]=decodeURIComponent(location.hash.slice(1)).split('/');return [telas[t]?t:'inicio',sub]}
 function desenhar(){const [t]=rota(),y=m.scrollTop;m.innerHTML=telas[t]();m.scrollTop=y;
 n.innerHTML=[['inicio','casa','Início'],['galeria','galeria','Galeria'],['arquivos','pasta','Arquivos'],['cofre','cadeado','Cofre']].map(a=>`<a href="#${a[0]}" class="${a[0]===t||(a[0]==='inicio'&&(t==='vazias'||t==='duplicados'))?'on':''}">${svg(I[a[1]])}<span>${a[2]}</span></a>`).join('')}
-function ir(){const [t,sub]=rota();if(t==='galeria'&&sub)E.aba=sub;if(t!=='cofre'){E.aberto=false;E.pin=''}desenhar();m.scrollTop=0}
-m.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&acoes[b.dataset.a]){acoes[b.dataset.a](b.dataset.v);desenhar()}});
+function ir(){const [t,sub]=rota();fecharFolha();E.sel=null;E.album=null;if(t==='galeria'&&sub)E.aba=sub;if(t!=='cofre'){E.aberto=false;E.pin=''}desenhar();m.scrollTop=0}
+const clique=e=>{const b=e.target.closest('[data-a]');if(b&&acoes[b.dataset.a]){acoes[b.dataset.a](b.dataset.v);desenhar()}};
+m.addEventListener('click',clique);
+f.addEventListener('click',e=>{if(e.target===f)fecharFolha();else clique(e)});
+// no Android, segurar o dedo dispara "contextmenu"
+m.addEventListener('contextmenu',e=>{const b=e.target.closest('[data-h]');if(b&&!E.sel){e.preventDefault();opcoes(b.dataset.h)}});
 addEventListener('hashchange',ir);ir();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
