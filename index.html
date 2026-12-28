@@ -50,6 +50,10 @@ main button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none
 #v .tira button{width:36px;height:48px;flex:none;border-radius:4px}
 #v .tira button.on{width:48px;outline:2px solid #fff;outline-offset:-2px}
 #v .dados{bottom:0;height:45%;overflow:auto;background:#171A21;border-radius:28px 28px 0 0;padding:20px;display:flex;flex-direction:column;gap:10px}
+#v .dados.tudo{height:75%;touch-action:pan-y}
+#v .dados>*,#f>div>*{flex:none}
+#f>div{max-height:85%;overflow:auto}
+.meta{display:flex;justify-content:space-between;gap:12px;font-size:13px;border-top:1px solid #2A2F3A;padding-top:8px}.meta span:first-child{color:#A7AEBB}
 </style></head><body>
 <div id="app"><main id="m"></main><nav id="n"></nav></div>
 <div id="v" hidden></div>
@@ -58,7 +62,7 @@ main button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none
 const svg=(d,cor='currentColor',s=22)=>`<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${cor}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
 const I={casa:'M3 11l9-8 9 8M5 10v10h14V10',galeria:'M4 4h16v16H4zM4 16l5-5 6 6M14 13l2-2 4 4',pasta:'M3 6h6l2 2h10v11H3z',cadeado:'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4',
 foto:'M4 4h16v16H4zM4 16l5-5 6 6',video:'M4 5h16v14H4zM10 9l5 3-5 3z',audio:'M9 18V5l10-2v12M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0M19 15a3 3 0 1 1-6 0 3 3 0 0 1 6 0',doc:'M6 3h9l4 4v14H6zM9 12h7M9 16h7',zip:'M6 3h12v18H6zM12 3v10M10 6h4M10 9h4',baixar:'M12 4v12M7 11l5 5 5-5M5 20h14',estrela:'M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8z',copia:'M9 9h11v11H9zM5 15H4V4h11v1'};
-const E={aba:'Fotos',fav:{Fotos1:true},ext:'Todos',zip:false,extraido:false,manter:[0,0,0],passoD:0,mantida:{},passoV:0,pin:'',aberto:false,fora:{},nome:{},albuns:[],album:null,sel:null};
+const E={aba:'Fotos',fav:{Fotos1:true},ext:'Todos',zip:false,extraido:false,manter:[0,0,0],passoD:0,mantida:{},passoV:0,pin:'',aberto:false,fora:{},semMeta:{},tudo:false,nome:{},albuns:[],album:null,sel:null};
 const vazias=[['Recebidos','Download › Loja › Recebidos · mãe + 1 filha'],['Temp','Pictures › Editor › Temp'],['Figurinhas','DCIM › App › Figurinhas · mãe + 2 filhas'],['Minhas ideias','Documents › Minhas ideias']];
 const nomes={'Fotos':Array(12).fill(''),'Vídeos':['0:12','1:04','0:47','3:20','0:09','2:15'],'Áudio':['ensaio.mp3','recado.m4a','aula-frances.mp3','musica-exemplo.mp3'],'Docs':['contrato-modelo.pdf','orçamento.pdf','lista.docx','manual.pdf']};
 const arte=['#6FA8DC,#2E5E4E','#F2A65A,#7A3B5D','#9AA7B8,#3C4658','#C58AF0,#2D3A8C','#8BC48A,#2F4F3A','#E8C27A,#8A4B32'];
@@ -76,16 +80,26 @@ acoes.ok=()=>{const v=document.getElementById('campo').value.trim();if(v){fechar
 const extDe=k=>{const t=tipoDe(k);return t==='Fotos'?['jpg','jpg','png','heic'][idx(k)%4]:t==='Vídeos'?'mp4':nomes[t][idx(k)].split('.').pop()};
 const formatos=k=>({Fotos:['jpg','png','webp','pdf'],'Vídeos':['mp4','m4a (só o áudio)'],'Áudio':['m4a','wav'],Docs:['pdf','txt']})[tipoDe(k)].filter(f=>f!==extDe(k));
 function converter(k){folha(`<b>Converter ${esc(nome(k))}</b><div class="sub">Formato atual: .${extDe(k)} · o original fica guardado</div>`+formatos(k).map(f=>`<button class="op" data-a="fazer" data-v="${k}|${f}">Para .${f}</button>`).join('')+cancela)}
+// metadados (todos de mentira)
+function metadados(k){const t=tipoDe(k);return t==='Fotos'?[['Aparelho','Galaxy S25+'],['Lente','Principal 24 mm'],['Abertura','f/1.8'],['Exposição','1/120 s'],['ISO','64'],['Flash','Desligado'],['Orientação','Horizontal'],['Localização (GPS)','50.0000, 4.0000'],['Editado com','Galeria']]
+:t==='Vídeos'?[['Aparelho','Galaxy S25+'],['Duração',nomes[t][idx(k)]],['Quadros por segundo','30'],['Codec de vídeo','H.265'],['Codec de áudio','AAC'],['Localização (GPS)','50.0000, 4.0000']]
+:t==='Áudio'?[['Título','Exemplo'],['Artista','Exemplo'],['Taxa','128 kbps'],['Gravado em','Galaxy S25+']]
+:[['Autor','Nome de exemplo'],['Criado com','Editor de exemplo'],['Criado em','01/12/2026'],['Modificado em','20/12/2026']]}
+const blocoMeta=(k,onde)=>E.semMeta[k]?'<div class="sub">Metadados apagados (de mentira)</div>':
+`<button class="op" data-${onde}="tudo" data-v="${k}" aria-expanded="${E.tudo}">${E.tudo?'Ver menos ▴':'Ver completo ▾'}</button>`+(E.tudo?metadados(k).map(x=>`<div class="meta"><span>${x[0]}</span><span>${x[1]}</span></div>`).join(''):'')+
+`<button class="btn vazado" data-${onde}="limparMeta" data-v="${k}">Apagar metadados</button>`;
+const pedirLimpeza=k=>folha(`<b>Apagar os metadados?</b><div class="sub">Saem local, aparelho, datas internas e autor. A imagem ou o conteúdo não muda.</div><button class="btn" data-a="apagarMeta" data-v="${k}">Apagar</button>`+cancela);
+function infoFolha(k){const t=tipoDe(k);folha(`<b>Informações</b><div>Nome: ${esc(nome(k))}</div><div>Tipo: ${t}</div><div>Extensão: .${extDe(k)}</div><div>Pasta: ${t==='Áudio'?'Music':'Documents'}</div><div>Tamanho: ${((idx(k)+1)*1.3).toFixed(1).replace('.',',')} MB</div>`+blocoMeta(k,'a')+'<button class="btn vazado" data-a="x">Fechar</button>')}
 // visualizador em tela cheia
 const ehImagem=k=>/^(Fotos|Vídeos)\d/.test(k);
 let V=null;
 const fundo=k=>`background:linear-gradient(160deg,${arte[idx(k)%6]})`;
-const detalhes=k=>{const t=tipoDe(k),mb=((idx(k)%6+1)*1.4).toFixed(1).replace('.',',');return `<b>${esc(nome(k))}</b><div>${28-idx(k)%20} de dezembro de 2026 · 14:${String(10+idx(k)).padStart(2,'0')}</div><div>Extensão: .${extDe(k)}</div><div>Pasta: ${t==='Fotos'?'DCIM/Camera':'Movies'}</div><div>Tamanho: ${mb} MB</div><div>Resolução: ${t==='Fotos'?'4000 × 3000':'1920 × 1080'}</div><div class="sub">Dados de mentira · arraste para baixo para fechar</div>`};
-function verAbrir(k){const lista=[...m.querySelectorAll('[data-h]')].map(b=>b.dataset.h).filter(ehImagem);V={lista,i:lista.indexOf(k),barras:false,info:false};history.pushState({ver:1},'');ver()}
+const detalhes=k=>{const t=tipoDe(k),mb=((idx(k)%6+1)*1.4).toFixed(1).replace('.',',');return `<b>${esc(nome(k))}</b>`+(E.semMeta[k]?'':`<div>${28-idx(k)%20} de dezembro de 2026 · 14:${String(10+idx(k)).padStart(2,'0')}</div>`)+`<div>Extensão: .${extDe(k)}</div><div>Pasta: ${t==='Fotos'?'DCIM/Camera':'Movies'}</div><div>Tamanho: ${mb} MB</div><div>Resolução: ${t==='Fotos'?'4000 × 3000':'1920 × 1080'}</div>`+blocoMeta(k,'x')+`<div class="sub">Dados de mentira · ${E.tudo?'toque na imagem':'arraste para baixo'} para fechar</div>`};
+function verAbrir(k){E.tudo=false;const lista=[...m.querySelectorAll('[data-h]')].map(b=>b.dataset.h).filter(ehImagem);V={lista,i:lista.indexOf(k),barras:false,info:false};history.pushState({ver:1},'');ver()}
 function ver(){if(!V){v.hidden=true;v.innerHTML='';return}
 const k=V.lista[V.i];v.hidden=false;v.className=V.info?'info':'';
 v.innerHTML=`<div class="palco"><div class="img" style="${fundo(k)}">${tipoDe(k)==='Vídeos'?'▶':''}</div></div>`+
-(V.info?`<div class="dados">${detalhes(k)}</div>`:V.barras?`<div class="topo"><button class="volta" data-x="voltar" aria-label="Voltar">‹</button><button class="volta" data-x="mais" aria-label="Mais opções">⋮</button></div>
+(V.info?`<div class="dados ${E.tudo?'tudo':''}">${detalhes(k)}</div>`:V.barras?`<div class="topo"><button class="volta" data-x="voltar" aria-label="Voltar">‹</button><button class="volta" data-x="mais" aria-label="Mais opções">⋮</button></div>
 <div class="base"><div class="tira">${V.lista.map((x,j)=>`<button data-x="ir" data-j="${j}" class="${j===V.i?'on':''}" style="${fundo(x)}" aria-label="${esc(nome(x))}"></button>`).join('')}</div>
 <div class="pill"><button data-x="fav" aria-label="Favoritar">${E.fav[k]?'♥':'♡'}</button><button data-x="editar" aria-label="Editar">✎</button><button data-x="enviar" aria-label="Compartilhar">${svg('M8 11l8-5M8 13l8 5M9 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0M21 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0M21 19a3 3 0 1 1-6 0 3 3 0 0 1 6 0')}</button><button data-x="apagar" aria-label="Apagar">${svg('M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13')}</button></div></div>`:'')}
 const aviso=(t,sub)=>folha(`<b>${t}</b><div class="sub">${sub}</div><button class="btn vazado" data-a="x">Fechar</button>`);
@@ -130,7 +144,9 @@ abrir:k=>{if(E.sel){E.sel=E.sel.includes(k)?E.sel.filter(x=>x!==k):[...E.sel,k];
 if(ehImagem(k)){verAbrir(k);return}
 folha(`<b>${esc(nome(k))}</b>`+'<div class="sub">Demonstração: aqui o arquivo abre.</div>'+'<button class="btn vazado" data-a="x">Fechar</button>')},
 renomear:k=>pedirNome('Renomear',nome(k),v=>{E.nome[k]=v;desenhar()}),
-info:k=>{const t=tipoDe(k),pasta={'Fotos':'DCIM/Camera','Vídeos':'Movies','Áudio':'Music','Docs':'Documents'}[t];folha(`<b>Informações</b><div>Nome: ${esc(nome(k))}</div><div>Tipo: ${t}</div><div>Extensão: .${extDe(k)}</div><div>Pasta: ${pasta}</div><div>Tamanho: ${(idx(k)+1)*1.3>9?'9':((idx(k)+1)*1.3).toFixed(1).replace('.',',')} MB</div><div class="sub">Dados de mentira</div><button class="btn vazado" data-a="x">Fechar</button>`)},
+info:k=>{if(ehImagem(k)){fecharFolha();verAbrir(k);V.info=true;ver()}else{E.tudo=false;infoFolha(k)}},
+tudo:k=>{E.tudo=!E.tudo;infoFolha(k)},limparMeta:pedirLimpeza,
+apagarMeta:k=>{E.semMeta[k]=true;E.tudo=false;fecharFolha();if(V)ver();else infoFolha(k)},
 novoAlbum:k=>pedirNome('Nome do álbum','Novo álbum',v=>{E.albuns.push({nome:v,tipo:'Álbum',itens:[k]});desenhar()}),
 selecionar:k=>{fecharFolha();E.sel=[k]},cancelarSel:()=>E.sel=null,
 agrupar:()=>{if(E.sel.length)pedirNome('Nome do grupo','Novo grupo',v=>{E.albuns.push({nome:v,tipo:'Grupo',itens:E.sel});E.sel=null;desenhar()})},
@@ -152,13 +168,15 @@ f.addEventListener('click',e=>{if(e.target===f)fecharFolha();else clique(e)});
 let ini=null;
 v.addEventListener('pointerdown',e=>{ini={x:e.clientX,y:e.clientY,alvo:e.target}});
 v.addEventListener('pointerup',e=>{if(!ini||!V)return;const dx=e.clientX-ini.x,dy=e.clientY-ini.y,alvo=ini.alvo;ini=null;
-if(alvo.closest('button,.dados .nada,.tira'))return;
+if(alvo.closest(E.tudo?'button,.tira,.dados':'button,.tira'))return;
 if(Math.abs(dy)>60&&Math.abs(dy)>Math.abs(dx)){if(dy<0)V.info=true;else if(V.info)V.info=false;else return history.back()}
 else if(Math.abs(dx)>60){V.i=Math.max(0,Math.min(V.lista.length-1,V.i+(dx<0?1:-1)))}
 else if(Math.abs(dx)<10&&Math.abs(dy)<10){if(V.info)V.info=false;else V.barras=!V.barras}
 ver()});
 v.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b||!V)return;const k=V.lista[V.i],a=b.dataset.x;
 if(a==='voltar')return history.back();
+if(a==='tudo'){E.tudo=!E.tudo;ver()}
+if(a==='limparMeta')pedirLimpeza(k);
 if(a==='ir'){V.i=+b.dataset.j;ver()}
 if(a==='fav'){E.fav[k]=!E.fav[k];ver();desenhar()}
 if(a==='editar')folha(`<b>Editar</b>`+op('converter','Converter para outro formato',k)+op('cortar','Cortar e girar',k)+cancela);
