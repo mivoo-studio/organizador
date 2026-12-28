@@ -69,14 +69,18 @@ function folha(html){f.innerHTML='<div>'+html+'</div>';f.hidden=false}
 function fecharFolha(){f.hidden=true;f.innerHTML=''}
 const op=(a,t,k)=>`<button class="op" data-a="${a}" data-v="${k}">${t}</button>`;
 const cancela='<button class="btn vazado" data-a="x">Cancelar</button>';
-function opcoes(k){folha(`<b>${esc(nome(k))}</b>`+op('fav',E.fav[k]?'Tirar dos favoritos':'Favoritar',k)+op('renomear','Renomear',k)+op('info','Informações',k)+op('novoAlbum','Criar álbum',k)+op('selecionar','Agrupar',k)+cancela)}
+function opcoes(k){folha(`<b>${esc(nome(k))}</b>`+op('fav',E.fav[k]?'Tirar dos favoritos':'Favoritar',k)+op('renomear','Renomear',k)+op('info','Informações',k)+op('converter','Converter formato',k)+op('novoAlbum','Criar álbum',k)+op('selecionar','Agrupar',k)+cancela)}
 function pedirNome(titulo,valor,ok){folha(`<b>${titulo}</b><input id="campo" maxlength="60" value="${esc(valor)}"><button class="btn" data-a="ok">Salvar</button>`+cancela);
 acoes.ok=()=>{const v=document.getElementById('campo').value.trim();if(v){fecharFolha();ok(v)}};document.getElementById('campo').select()}
+// extensão e conversão (demonstração)
+const extDe=k=>{const t=tipoDe(k);return t==='Fotos'?['jpg','jpg','png','heic'][idx(k)%4]:t==='Vídeos'?'mp4':nomes[t][idx(k)].split('.').pop()};
+const formatos=k=>({Fotos:['jpg','png','webp','pdf'],'Vídeos':['mp4','m4a (só o áudio)'],'Áudio':['m4a','wav'],Docs:['pdf','txt']})[tipoDe(k)].filter(f=>f!==extDe(k));
+function converter(k){folha(`<b>Converter ${esc(nome(k))}</b><div class="sub">Formato atual: .${extDe(k)} · o original fica guardado</div>`+formatos(k).map(f=>`<button class="op" data-a="fazer" data-v="${k}|${f}">Para .${f}</button>`).join('')+cancela)}
 // visualizador em tela cheia
 const ehImagem=k=>/^(Fotos|Vídeos)\d/.test(k);
 let V=null;
 const fundo=k=>`background:linear-gradient(160deg,${arte[idx(k)%6]})`;
-const detalhes=k=>{const t=tipoDe(k),mb=((idx(k)%6+1)*1.4).toFixed(1).replace('.',',');return `<b>${esc(nome(k))}</b><div>${28-idx(k)%20} de dezembro de 2026 · 14:${String(10+idx(k)).padStart(2,'0')}</div><div>Pasta: ${t==='Fotos'?'DCIM/Camera':'Movies'}</div><div>Tamanho: ${mb} MB</div><div>Resolução: ${t==='Fotos'?'4000 × 3000':'1920 × 1080'}</div><div class="sub">Dados de mentira · arraste para baixo para fechar</div>`};
+const detalhes=k=>{const t=tipoDe(k),mb=((idx(k)%6+1)*1.4).toFixed(1).replace('.',',');return `<b>${esc(nome(k))}</b><div>${28-idx(k)%20} de dezembro de 2026 · 14:${String(10+idx(k)).padStart(2,'0')}</div><div>Extensão: .${extDe(k)}</div><div>Pasta: ${t==='Fotos'?'DCIM/Camera':'Movies'}</div><div>Tamanho: ${mb} MB</div><div>Resolução: ${t==='Fotos'?'4000 × 3000':'1920 × 1080'}</div><div class="sub">Dados de mentira · arraste para baixo para fechar</div>`};
 function verAbrir(k){const lista=[...m.querySelectorAll('[data-h]')].map(b=>b.dataset.h).filter(ehImagem);V={lista,i:lista.indexOf(k),barras:false,info:false};history.pushState({ver:1},'');ver()}
 function ver(){if(!V){v.hidden=true;v.innerHTML='';return}
 const k=V.lista[V.i];v.hidden=false;v.className=V.info?'info':'';
@@ -126,11 +130,13 @@ abrir:k=>{if(E.sel){E.sel=E.sel.includes(k)?E.sel.filter(x=>x!==k):[...E.sel,k];
 if(ehImagem(k)){verAbrir(k);return}
 folha(`<b>${esc(nome(k))}</b>`+'<div class="sub">Demonstração: aqui o arquivo abre.</div>'+'<button class="btn vazado" data-a="x">Fechar</button>')},
 renomear:k=>pedirNome('Renomear',nome(k),v=>{E.nome[k]=v;desenhar()}),
-info:k=>{const t=tipoDe(k),pasta={'Fotos':'DCIM/Camera','Vídeos':'Movies','Áudio':'Music','Docs':'Documents'}[t];folha(`<b>Informações</b><div>Nome: ${esc(nome(k))}</div><div>Tipo: ${t}</div><div>Pasta: ${pasta}</div><div>Tamanho: ${(idx(k)+1)*1.3>9?'9':((idx(k)+1)*1.3).toFixed(1).replace('.',',')} MB</div><div class="sub">Dados de mentira</div><button class="btn vazado" data-a="x">Fechar</button>`)},
+info:k=>{const t=tipoDe(k),pasta={'Fotos':'DCIM/Camera','Vídeos':'Movies','Áudio':'Music','Docs':'Documents'}[t];folha(`<b>Informações</b><div>Nome: ${esc(nome(k))}</div><div>Tipo: ${t}</div><div>Extensão: .${extDe(k)}</div><div>Pasta: ${pasta}</div><div>Tamanho: ${(idx(k)+1)*1.3>9?'9':((idx(k)+1)*1.3).toFixed(1).replace('.',',')} MB</div><div class="sub">Dados de mentira</div><button class="btn vazado" data-a="x">Fechar</button>`)},
 novoAlbum:k=>pedirNome('Nome do álbum','Novo álbum',v=>{E.albuns.push({nome:v,tipo:'Álbum',itens:[k]});desenhar()}),
 selecionar:k=>{fecharFolha();E.sel=[k]},cancelarSel:()=>E.sel=null,
 agrupar:()=>{if(E.sel.length)pedirNome('Nome do grupo','Novo grupo',v=>{E.albuns.push({nome:v,tipo:'Grupo',itens:E.sel});E.sel=null;desenhar()})},
 album:v=>E.album=+v,sair:()=>E.album=null,
+converter,cortar:()=>aviso('Cortar e girar','Ainda não funciona na demonstração.'),
+fazer:v=>{const[k,f]=v.split('|');aviso('Cópia criada (de mentira)',`${esc(nome(k).replace(/\.\w+$/,''))}.${f.split(' ')[0]} · o original continua .${extDe(k)}`)},
 verInfo:()=>{fecharFolha();V.info=true;ver()},
 apagarFoto:k=>{E.fora[k]=true;fecharFolha();V.lista=V.lista.filter(x=>x!==k);if(!V.lista.length)return history.back();V.i=Math.min(V.i,V.lista.length-1);ver()},ext:v=>{E.ext=v;E.zip=false},zip:()=>E.zip=true,fechar:()=>E.zip=false,extrair:()=>E.extraido=true,
 manterD:v=>{if(E.passoD<2){const[g,i]=v.split(':').map(Number);E.manter[g]=i;E.passoD=0}},limpar:()=>E.passoD=Math.min(E.passoD+1,2),
@@ -155,7 +161,7 @@ v.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b||!V)re
 if(a==='voltar')return history.back();
 if(a==='ir'){V.i=+b.dataset.j;ver()}
 if(a==='fav'){E.fav[k]=!E.fav[k];ver();desenhar()}
-if(a==='editar')aviso('Editar','Na demonstração não edita. No app: cortar e girar.');
+if(a==='editar')folha(`<b>Editar</b>`+op('converter','Converter para outro formato',k)+op('cortar','Cortar e girar',k)+cancela);
 if(a==='enviar')aviso('Compartilhar','Na demonstração nada é enviado.');
 if(a==='apagar')folha(`<b>Apagar ${esc(nome(k))}?</b><button class="btn" data-a="apagarFoto" data-v="${k}">Mover para a lixeira</button>`+cancela);
 if(a==='mais')folha(`<b>${esc(nome(k))}</b>`+op('renomear','Renomear',k)+op('verInfo','Informações',k)+op('novoAlbum','Criar álbum',k)+cancela)});
