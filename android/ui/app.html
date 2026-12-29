@@ -32,15 +32,15 @@ button{font:inherit;color:inherit;border:0;background:#171A21}
 .cel{aspect-ratio:1;border-radius:10px;overflow:hidden;position:relative;padding:0}
 .cel img,.mini{width:100%;height:100%;object-fit:cover;display:block}
 img:not([src]){visibility:hidden}
-.mini{width:64px;height:64px;border-radius:12px;flex:none;background:#242A3D}
+.mini{width:72px;height:72px;border-radius:12px;flex:none;background:#242A3D}
 .est{position:absolute;top:4px;right:7px;font-size:18px;color:#fff;text-shadow:0 0 4px #000}
 .toca{position:absolute;left:6px;bottom:4px;font-size:14px;color:#fff;text-shadow:0 0 4px #000}
-.op{min-height:54px;border-radius:16px;background:#20242F;text-align:left;padding:0 14px;width:100%;display:flex;align-items:center;gap:12px;font-size:15px}
-.op .oi{width:36px;height:36px;border-radius:12px;background:#2B3250;color:#AEB9FF;display:flex;align-items:center;justify-content:center;flex:none}
-.op.ver{color:#FF9C92}.op.ver .oi{background:#3A1F1F;color:#FF9C92}
+.op{min-height:50px;border-radius:14px;background:none;text-align:left;padding:0 6px;width:100%;display:flex;align-items:center;gap:14px;font-size:15.5px}.op:active{background:#FFFFFF12}
+.op .oi{width:26px;display:flex;align-items:center;justify-content:center;flex:none}
+.op.ver{color:#FF9C92}
 .pux{width:44px;height:5px;border-radius:3px;background:#3A4050;align-self:center;flex:none;margin-bottom:4px}
 #f>div>b{font-size:17px}
-.bola.gde{width:60px;height:60px}.bola{position:relative;overflow:hidden}.bola img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.bola.gde{width:72px;height:72px;border-radius:16px!important}.bola{position:relative;overflow:hidden}.bola img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 audio{width:100%;height:48px}
 .txt{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 monospace;-webkit-user-select:text;user-select:text;max-height:56vh;overflow:auto;background:#07090D;border-radius:14px;padding:12px}
 input{min-height:48px;border-radius:14px;border:1px solid #AEB9FF;background:#07090D;color:#F3F5F7;font:inherit;padding:0 14px;width:100%;-webkit-user-select:text;user-select:text}
@@ -80,9 +80,8 @@ input{min-height:48px;border-radius:14px;border:1px solid #AEB9FF;background:#07
 #po .pc.pega{opacity:.55;transform:scale(1.06)}
 #po .ob{position:fixed;left:12px;right:12px;bottom:14px;z-index:3;display:flex;gap:8px;background:#171A21;border-radius:28px;padding:8px}
 #po .ob button{flex:1;min-height:48px;border-radius:24px;background:#222226;font-weight:600;font-size:14px}
-.cab{display:flex;align-items:flex-start;gap:12px}.cab b{flex:1;min-width:0;font-size:17px;overflow-wrap:anywhere;padding-top:9px}
 .fx{width:40px;height:40px;border-radius:20px;background:#FFFFFF14;flex:none;display:flex;align-items:center;justify-content:center}
-.cartao{background:#AEB9FF12;border:1px solid #AEB9FF26;border-radius:20px;padding:2px 16px;margin-bottom:6px}
+.cartao{background:#FFFFFF0D;border:1px solid #FFFFFF1A;border-radius:20px;padding:2px 16px;margin-bottom:6px}
 .cartao .kv{padding:13px 0;border-bottom:1px solid #FFFFFF14;align-items:baseline}.cartao .kv:last-child{border-bottom:0}
 #v.pdf .pgs.fv{gap:0;padding:76px 0 0}#v.pdf .pgs.fv .fol{scroll-snap-align:start}
 #v.pdf.snapy{scroll-snap-type:y mandatory;scroll-padding-top:76px}
@@ -115,11 +114,25 @@ input{min-height:48px;border-radius:14px;border:1px solid #AEB9FF;background:#07
 nav{display:flex;justify-content:space-around;margin:0 14px 14px;padding:6px;border-radius:26px;background:#171A21;font-size:12px}
 nav a{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:72px;padding:7px 0;border-radius:18px;color:#C3C8D2}
 nav a.on{background:#242A3D;color:#AEB9FF}
-#f{position:fixed;inset:0;background:#000B;display:flex;align-items:flex-end;justify-content:center;z-index:9}
+#f{position:fixed;inset:0;background:#05070CA6;display:flex;align-items:flex-end;justify-content:center;z-index:9;animation:surge .18s ease-out}
 #f[hidden]{display:none}
-#f>div{width:100%;max-width:520px;background:#171A21;border-radius:28px 28px 0 0;padding:10px 16px 22px;display:flex;flex-direction:column;gap:8px;box-shadow:0 -8px 30px #0008}
+#f>div{width:100%;max-width:520px;background:linear-gradient(180deg,#2A3158D9,#161A28E6 46%,#12151EF0);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);border:1px solid #FFFFFF1F;border-bottom:0;border-radius:30px 30px 0 0;padding:10px 18px 26px;display:flex;flex-direction:column;gap:8px;box-shadow:0 -10px 40px #000A;animation:sobe .24s cubic-bezier(.2,.8,.2,1)}
+#f>div>.fx{position:sticky;top:0;align-self:flex-end;margin-bottom:-46px;z-index:2}
+#f>div>b:first-of-type{padding-right:50px;min-height:38px;display:flex;align-items:center;overflow-wrap:anywhere}
+#f .btn{width:auto;align-self:flex-end;min-height:46px;border-radius:23px;padding:0 28px;font-size:15px;margin-top:4px}
+#f .btn[disabled]{opacity:.45}
+@keyframes sobe{from{transform:translateY(36px);opacity:0}}
+@keyframes surge{from{opacity:0}}
+@keyframes abre{from{opacity:0;transform:scale(.97)}}
+@keyframes pulo{from{transform:translate(-50%,14px);opacity:0}}
+button,a{transition:transform .12s ease,background-color .15s ease,opacity .15s ease}
+button:active,nav a:active{transform:scale(.96)}.card:active{transform:scale(.985)}
+#v:not([hidden]){animation:abre .2s ease-out}#pm,#po{animation:surge .18s ease-out}
+#t{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);max-width:86%;z-index:12;background:#2A3158E0;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid #FFFFFF24;border-radius:20px;padding:12px 18px;font-size:14px;text-align:center;overflow-wrap:anywhere;box-shadow:0 8px 30px #0009;animation:pulo .25s cubic-bezier(.2,.8,.2,1)}
+#t[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
-<div id="app"><main id="m"></main><nav id="n"></nav></div><div id="v" hidden></div><div id="f" hidden></div>
+<div id="app"><main id="m"></main><nav id="n"></nav></div><div id="v" hidden></div><div id="f" hidden></div><div id="t" hidden></div>
 <script>
 const $=i=>document.getElementById(i),m=$('m'),n=$('n'),f=$('f'),v=$('v');
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -133,7 +146,9 @@ const ponto=c=>`<span style="width:11px;height:11px;border-radius:6px;background
 const perm=()=>`<div class="card col" style="gap:10px"><b>Falta uma permissão</b><span class="sub">Para ver as pastas, ligue “Acesso a todos os arquivos” para este app. Ele não tem permissão de internet.</span><button class="btn" data-a="permitir">Permitir acesso</button></div>`;
 const partes=c=>{const p=c.split('/'),nome=p.pop();return [nome,p.join(' › ')||'Raiz do celular']};
 const usado=()=>S.esp&&S.esp.total?S.esp.total-S.esp.livre:0;
-function folha(h){f.innerHTML='<div><i class="pux"></i>'+h+'</div>';f.hidden=false}
+function folha(h){f.innerHTML='<div><i class="pux"></i><button class="fx" data-a="x" aria-label="Fechar">'+svg(IC.xis,'currentColor',16)+'</button>'+h+'</div>';f.hidden=false}
+const vib=t=>{try{if(window.App&&App.vibrar)App.vibrar(t||0)}catch(e){}};
+let tAviso=null;function aviso(t){const e=$('t');e.textContent=t;e.hidden=true;void e.offsetWidth;e.hidden=false;clearTimeout(tAviso);tAviso=setTimeout(()=>{e.hidden=true},3600)}
 function fechar(){f.hidden=true;f.innerHTML=''}
 const telas={
 inicio(){const u=usado(),t=S.esp&&S.esp.total||0,p=t?Math.round(100*u/t):0;
@@ -255,9 +270,10 @@ return c}
 function pedirMinis(){if(G.pedindo||!window.App)return;const q=[];document.querySelectorAll('img[data-m]:not([src]):not([data-f])').forEach(e=>{const i=+e.dataset.m;if(q.length<24&&!q.includes(i))q.push(i)});if(!q.length)return;G.pedindo=true;App.miniaturas(JSON.stringify({id:++pid,idx:q}))}
 const IC={copiar:'M9 9h11v11H9zM5 15H4V4h11v1',xis:'M6 6l12 12M18 6L6 18',engrenagem:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z',girar:'M20.5 12a8.5 8.5 0 1 1-2.6-6.1M20.5 3.5v5h-5',ordem:'M4 6h9M4 12h9M4 18h9M18 5v14M15.5 16.5L18 19l2.5-2.5M15.5 7.5L18 5l2.5 2.5',desfaz:'M4 9h10a5 5 0 0 1 0 10H8M4 9l4-4M4 9l4 4',olho:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6',info:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v6M12 7.5h.01',lapis:'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',marca:'M4 4h16v16H4zM8 12l3 3 5-6',lixo:'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13',cadeado:'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4',mover:'M3 6h6l2 2h10v11H3zM10 13.5h6M13.5 11l2.5 2.5-2.5 2.5',estrela:'M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8z',album:'M4 7h13v13H4zM7 4h13v13',baixar:'M12 4v10M8 10l4 4 4-4M5 19h14',subir:'M12 20V10M8 14l4-4 4 4M5 5h14',pino:'M12 3v6l4 3v2H8v-2l4-3M12 14v7',capa:'M4 4h16v16H4zM4 16l5-5 6 6M14 13l2-2 4 4',fora:'M14 4h6v6M20 4l-9 9M18 14v5H5V6h5'};
 const ICO={arqCopUm:'copiar',pdfDet:'info',pdfGirar:'girar',pdfOrg:'ordem',pdfSalvar:'baixar',pdfDesfaz:'desfaz',fav:'estrela',renomear:'lapis',arqRen:'lapis',albRen:'lapis',info:'info',arqInfo:'info',albInfo:'info',novoAlbum:'album',addAlbum:'album',addA:'album',selecionar:'marca',arqSel:'marca',cofreSel:'marca',lixoUm:'lixo',arqLixoUm:'lixo',albApagar:'lixo',cofreApagarUm:'lixo',cofreUm:'cadeado',arqCofreUm:'cadeado',cofreTrocar:'cadeado',arqMovUm:'mover',arqAbrir:'olho',arqEntrar:'olho',albAbrir:'olho',cofreVer:'olho',cofrePdf:'olho',zipExtrair:'baixar',cofreTirarUm:'subir',albFix:'pino',albCapa:'capa',arqFora:'fora'},PERIGO=['lixoUm','arqLixoUm','albApagar','cofreApagarUm'];
-const op=(a,t,k)=>`<button class="op ${PERIGO.includes(a)?'ver':''}" data-a="${a}" data-v="${k}">${ICO[a]?'<span class="oi">'+svg(IC[ICO[a]],'currentColor',20)+'</span>':''}<span style="flex:1;min-width:0;overflow-wrap:anywhere">${t}</span></button>`,cancela='<button class="btn vazado" data-a="x">Cancelar</button>';
+const CORI={info:'#8FB8FF',lapis:'#F4C46A',lixo:'#FF8A80',cadeado:'#C9A7FF',mover:'#7EDB8A',copiar:'#6FD6C8',olho:'#AEB9FF',estrela:'#FFD34D',album:'#FF9EC4',marca:'#8FA2FF',baixar:'#7EDB8A',subir:'#7EDB8A',pino:'#FFB86B',capa:'#FF9EC4',fora:'#8FB8FF',girar:'#6FD6C8',ordem:'#FFB86B',desfaz:'#C3C8D2'};
+const op=(a,t,k)=>`<button class="op ${PERIGO.includes(a)?'ver':''}" data-a="${a}" data-v="${k}">${ICO[a]?'<span class="oi">'+svg(IC[ICO[a]],CORI[ICO[a]]||'#AEB9FF',23)+'</span>':''}<span style="flex:1;min-width:0;overflow-wrap:anywhere">${t}</span></button>`,cancela='';
 const KV=(k,val)=>val||val===0?`<div class="kv"><span class="sub">${k}</span><span>${esc(String(val))}</span></div>`:'';
-function folhaDet(titulo,linhas){folha(`<div class="cab"><b>${esc(titulo)}</b><button class="fx" data-a="x" aria-label="Fechar">${svg(IC.xis,'currentColor',18)}</button></div><div class="cartao">${linhas}</div>`)}
+function folhaDet(titulo,linhas){folha(`<b>${esc(titulo)}</b><div class="cartao">${linhas}</div>`)}
 function pedirNome(titulo,valor,ok){folha(`<b>${titulo}</b><input id="campo" maxlength="80" value="${esc(valor)}"><button class="btn" data-a="ok">Salvar</button>`+cancela);acoes.ok=()=>{const t=$('campo').value.trim();if(t){fechar();ok(t)}};}
 function opcoes(i){const x=G.itens[i];if(!x||x.x)return;folha(`<b style="overflow-wrap:anywhere">${esc(nomeDe(x.c))}</b>`+op('fav',G.dados.fav[x.c]?'Tirar dos favoritos':'Favoritar',i)+op('renomear','Renomear',i)+op('info','Informações',i)+op('novoAlbum','Criar álbum',i)+(G.dados.albuns.length?op('addAlbum','Adicionar a um álbum',i):'')+op('selecionar','Selecionar vários',i)+op('cofreUm','Mover para o cofre',i)+op('lixoUm','Mover para a lixeira',i)+cancela)}
 function albOpc(k){const a=G.albs[k];if(!a)return;folha(`<b style="overflow-wrap:anywhere">${esc(a.nome)}</b><span class="sub">${a.q} ${a.q===1?'item':'itens'} · ${fmt(a.t)}</span>`+op('albAbrir','Abrir',k)+op('albInfo','Informações',k)+op('albRen','Renomear',k)+op('albFix',G.dados.fix[a.key]?'Desafixar do topo':'Fixar no topo',k)+(a.q?op('albCapa','Trocar a capa',k):'')+op('albApagar',a.meu!==undefined?'Desfazer este álbum':'Apagar álbum',k)+cancela)}
@@ -277,7 +293,7 @@ const juntar=(p,n)=>p?p+'/'+n:n;
 function lerPasta(){A.lendo=true;A.erro=false;A.sel=null;App.listarPasta(A.rel)}
 let M=null;
 let pend=null;
-function verCaminho(c){if(!G.itens){pend=c;lerGaleria();return}const x=G.itens.find(y=>y.c===c&&!y.x);if(x){G.vis=[];verAbrir(x.i)}else folha('<b>Não consegui abrir</b><span class="sub">Este arquivo não apareceu na leitura da galeria.</span><button class="btn vazado" data-a="x">Fechar</button>')}
+function verCaminho(c){if(!G.itens){pend=c;lerGaleria();return}const x=G.itens.find(y=>y.c===c&&!y.x);if(x){G.vis=[];verAbrir(x.i)}else folha('<b>Não consegui abrir</b><span class="sub">Este arquivo não apareceu na leitura da galeria.</span>')}
 function telaArquivos(){
 if(!S.acesso)return h1('Arquivos')+perm();
 const seg=A.rel?A.rel.split('/'):[];
@@ -296,13 +312,13 @@ c+=l.map(x=>{const e=extDe(x.n);return `<button class="card linha ${A.sel&&A.sel
 if(A.sel)c+=`<div class="cresce"></div><div class="pe"><button class="btn" data-a="arqSelLixo" ${nsel?'':'disabled'}>Mover ${nsel} para a lixeira</button><div class="ops"><button data-a="arqSelCop" ${nsel?'':'disabled'}>Copiar para…</button><button data-a="arqSelMov" ${nsel?'':'disabled'}>Mover para…</button><button data-a="arqSelCofre" ${nsel?'':'disabled'}>Mover para o cofre</button></div><button class="btn vazado" data-a="arqSelCancela">Cancelar</button></div>`;
 return c}
 function pedirMinisA(){if(A.pedindo||!window.App||!A.itens)return;const q=[];document.querySelectorAll('img[data-am]:not([src]):not([data-f])').forEach(e=>{const i=+e.dataset.am;if(q.length<16&&!q.includes(i))q.push(i)});if(!q.length)return;try{App.arqMinis(JSON.stringify({id:++pid,idx:q,rel:A.rel}));A.pedindo=true}catch(e){}}
-function abrirArq(i){const x=A.itens&&A.itens[i];if(!x)return;const e=extDe(x.n),falhou=()=>folha('<b>Não consegui abrir</b><span class="sub">Não há app no celular para este tipo de arquivo, ou ele está danificado.</span><button class="btn vazado" data-a="x">Fechar</button>');
+function abrirArq(i){const x=A.itens&&A.itens[i];if(!x)return;const e=extDe(x.n),falhou=()=>folha('<b>Não consegui abrir</b><span class="sub">Não há app no celular para este tipo de arquivo, ou ele está danificado.</span>');
 if(E_FOTO.includes(e)||E_VIDEO.includes(e))return verCaminho(juntar(A.rel,x.n));
 if(e==='pdf'){let r;try{r=JSON.parse(App.pdfArq(i))}catch(_){r={erro:true}}return abrirPdf(x.n,r)}
 if(e==='zip')return acoes.zipVer(i);
-if(E_AUDIO.includes(e)){let u='';try{u=App.arqUrl(i)}catch(_){}return u?folha(`<b style="overflow-wrap:anywhere">${esc(x.n)}</b><span class="sub">${fmt(x.t)}</span><audio controls autoplay src="${esc(u)}"></audio><button class="btn vazado" data-a="x">Fechar</button>`):falhou()}
-if(E_TEXTO.includes(e)){let r;try{r=JSON.parse(App.arqTexto(i))}catch(_){r={erro:true}}return r.erro?falhou():folha(`<b style="overflow-wrap:anywhere">${esc(x.n)}</b><div class="txt">${esc(r.texto)}</div>${r.cortado?'<span class="sub">Mostrando só o começo do arquivo.</span>':''}<button class="btn vazado" data-a="x">Fechar</button>`)}
-if(e==='apk')return folha('<b>Arquivo de instalação</b><span class="sub">Instalar apps por aqui ainda não dá. Use o Meus Arquivos para instalar.</span><button class="btn vazado" data-a="x">Fechar</button>');
+if(E_AUDIO.includes(e)){let u='';try{u=App.arqUrl(i)}catch(_){}return u?folha(`<b style="overflow-wrap:anywhere">${esc(x.n)}</b><span class="sub">${fmt(x.t)}</span><audio controls autoplay src="${esc(u)}"></audio>`):falhou()}
+if(E_TEXTO.includes(e)){let r;try{r=JSON.parse(App.arqTexto(i))}catch(_){r={erro:true}}return r.erro?falhou():folha(`<b style="overflow-wrap:anywhere">${esc(x.n)}</b><div class="txt">${esc(r.texto)}</div>${r.cortado?'<span class="sub">Mostrando só o começo do arquivo.</span>':''}`)}
+if(e==='apk')return folha('<b>Arquivo de instalação</b><span class="sub">Instalar apps por aqui ainda não dá. Use o Meus Arquivos para instalar.</span>');
 let ok=false;try{ok=App.abrirFora(i)}catch(_){}if(!ok)falhou()}
 function arqOpc(i){const x=A.itens&&A.itens[i];if(!x)return;const e=extDe(x.n),midia=E_FOTO.includes(e)||E_VIDEO.includes(e);
 folha(`<b style="overflow-wrap:anywhere">${esc(x.n)}</b><span class="sub">${x.d?x.q+(x.q===1?' item':' itens'):dataDe(x.m)+' · '+fmt(x.t)+(e?' · .'+esc(e):'')}</span>`+(x.d?op('arqEntrar','Abrir',i)+op('arqInfo','Informações',i):op('arqAbrir','Abrir',i)+(e==='zip'?op('zipExtrair','Extrair aqui',i):'')+(e==='apk'?'':op('arqFora','Abrir com outro app',i)))+(x.d?'':op('arqCopUm','Copiar para…',i))+op('arqMovUm','Mover para…',i)+op('arqRen','Renomear',i)+op('arqSel','Selecionar vários',i)+(x.d?'':op('arqCofreUm','Mover para o cofre',i))+op('arqLixoUm','Mover para a lixeira',i)+cancela)}
@@ -315,9 +331,9 @@ PDFJS=script('pdf.min.js').then(()=>script('pdf.worker.str.js')).then(()=>{pdfjs
 PDFJS.catch(()=>{PDFJS=null});return PDFJS}
 function deB64(t){const b=atob(t),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
 function fecharPdf(){pdfVez++;if(pdfObs){pdfObs.disconnect();pdfObs=null}if(pdfDoc){try{pdfDoc.destroy()}catch(e){}pdfDoc=null}}
-function abrirPdf(nome,r,doCofre){if(!r||r.erro||!r.paginas)return folha('<b>Não consegui abrir este PDF</b><span class="sub">Ele pode estar com senha ou danificado.</span><button class="btn vazado" data-a="x">Fechar</button>');
+function abrirPdf(nome,r,doCofre,mesma){if(!r||r.erro||!r.paginas)return folha('<b>Não consegui abrir este PDF</b><span class="sub">Ele pode estar com senha ou danificado.</span>');
 fecharPdf();const vez=pdfVez;
-V={pdf:true,js:true,nome,cofre:!!doCofre,n:r.paginas,zoom:1,pag:1,minis:false,org:false,tam:[],feito:{},gira:{},ordem:null,dir:G.dados.pdfDir==='h'?'h':'v',folha:!!G.dados.pdfFolha,urls:[],ate:Math.min(r.paginas,8),pedindo:false};history.pushState({v:1},'');
+V={pdf:true,js:true,nome,cofre:!!doCofre,n:r.paginas,zoom:1,pag:1,minis:false,org:false,tam:[],feito:{},gira:{},ordem:null,dir:G.dados.pdfDir==='h'?'h':'v',folha:!!G.dados.pdfFolha,urls:[],ate:Math.min(r.paginas,8),pedindo:false};if(!mesma)history.pushState({v:1},'');
 v.hidden=false;v.className='pdf';v.innerHTML=barraPdf()+'<div class="pgs"><div class="sub" style="padding:20px;align-self:center">Abrindo…</div></div>';
 const antigo=()=>{if(V&&V.pdf&&vez===pdfVez){V.js=false;verP();pedirPagina()}};      // se o leitor novo falhar, cai no modo de imagens
 if(!r.tam)return antigo();
@@ -326,7 +342,7 @@ carregarPdfjs().then(lib=>{if(vez!==pdfVez)return;
  tr.requestDataRange=(ini,fim)=>{setTimeout(()=>{if(vez!==pdfVez)return;let d;try{d=deB64(App.pdfLer(ini,fim-ini))}catch(e){d=new Uint8Array(0)}tr.onDataRange(ini,d)},0)};
  return lib.getDocument({range:tr,rangeChunkSize:262144,disableStream:true,disableAutoFetch:true,isEvalSupported:false,useSystemFonts:true}).promise.then(doc=>{
   if(vez!==pdfVez){doc.destroy();return}pdfDoc=doc;V.n=doc.numPages;V.ordem=Array.from({length:V.n},(_,i)=>i);
-  return doc.getPage(1).then(p=>{if(vez!==pdfVez)return;const t=p.getViewport({scale:1});V.base=[t.width,t.height];montarPdf()})})}).catch(antigo)}
+  return doc.getPage(1).then(p=>{if(vez!==pdfVez)return;const t=p.getViewport({scale:1});V.base=[t.width,t.height];montarPdf();if(V.ir){irPag(Math.min(V.n-1,V.ir));V.ir=0}})})}).catch(antigo)}
 function barraPdf(){return `<div class="barra"><button class="rd" data-x="voltar" aria-label="Voltar">‹</button><b>${esc(V.nome)}</b><span class="sub" id="pgn" style="white-space:nowrap">${V.js?V.pag+' / '+V.n:V.n+' pág.'}</span>${V.js?`<button class="rd" data-x="pminis" aria-label="Miniaturas das páginas">▦</button><button class="rd" data-x="pconf" aria-label="Opções do PDF">${svg(IC.engrenagem,'currentColor',20)}</button>`:`<button class="rd" data-x="zoom" aria-label="${V.zoom?'Diminuir':'Aumentar'}">${V.zoom?'−':'+'}</button>`}</div>`}
 const largPdf=()=>Math.min(v.clientWidth,900)*V.zoom;
 // A tela mostra as páginas na ordem de V.ordem (posição -> página do arquivo) e com o giro extra de V.gira; o arquivo só muda se salvar uma cópia.
@@ -364,18 +380,19 @@ pm.innerHTML=Array.from({length:V.n},(_,i)=>`<button data-x="irpag" data-p="${i}
 vigiarMinis(pm);const at=pm.querySelector('.on');if(at)at.scrollIntoView({block:'center'})}
 // organizar as páginas: segurar e arrastar, ou tocar numa página e usar os botões de baixo
 function orgPdf(){fechar();const pm=document.getElementById('pm');if(pm)pm.remove();V.minis=false;let po=document.getElementById('po');if(po)po.remove();V.org=true;V.olho=pgDe(V.pag-1);po=document.createElement('div');po.id='po';
-po.innerHTML=`<div class="oh"><span class="sub">Segure uma página e arraste para mudar de lugar. Toque para escolher.</span><button class="btn" data-x="orgPronto">Pronto</button></div><div class="og" id="og">${V.ordem.map((o,k)=>`<div class="pc" data-x="orgSel" data-o="${o}"><canvas data-t="${o}" width="10" height="14"></canvas><span>${k+1}</span></div>`).join('')}</div><div class="ob" id="ob" hidden><button data-x="orgAntes">‹ Antes</button><button data-x="orgGirar">↻ Girar</button><button data-x="orgDepois">Depois ›</button></div>`;
-v.appendChild(po);vigiarMinis(po)}
-function orgNum(){const og=document.getElementById('og');if(!og)return;V.ordem=[...og.children].map(e=>+e.dataset.o);[...og.children].forEach((e,k)=>{e.lastElementChild.textContent=k+1})}
+po.innerHTML=`<div class="oh"><span class="sub">Segure uma página e arraste para mudar de lugar. Toque para escolher.</span><button class="btn" data-x="orgPronto" id="obp">Pronto</button></div><div class="og" id="og">${V.ordem.map((o,k)=>`<div class="pc" data-x="orgSel" data-o="${o}"><canvas data-t="${o}" width="10" height="14"></canvas><span>${k+1}</span></div>`).join('')}</div><div class="ob" id="ob" hidden><button data-x="orgAntes">‹ Antes</button><button data-x="orgGirar">↻ Girar</button><button data-x="orgDepois">Depois ›</button></div>`;
+v.appendChild(po);vigiarMinis(po);orgRotulo()}
+function orgNum(){const og=document.getElementById('og');if(!og)return;V.ordem=[...og.children].map(e=>+e.dataset.o);[...og.children].forEach((e,k)=>{e.lastElementChild.textContent=k+1});orgRotulo()}
+function orgRotulo(){const b=document.getElementById('obp');if(b)b.textContent=pdfMudou()&&!V.cofre?'Salvar cópia':'Pronto'}
 function orgSel(el){const era=el.classList.contains('on');document.querySelectorAll('#og .pc.on').forEach(e=>e.classList.remove('on'));if(!era)el.classList.add('on');document.getElementById('ob').hidden=era}
-function orgAcao(a){const el=document.querySelector('#og .pc.on');if(a==='orgPronto'){const po=document.getElementById('po');if(po)po.remove();V.org=false;montarPdf();irPag(Math.max(0,V.ordem.indexOf(V.olho)));if(pdfMudou())pdfConf();return}
+function orgAcao(a){const el=document.querySelector('#og .pc.on');if(a==='orgPronto'){const po=document.getElementById('po');if(po)po.remove();V.org=false;montarPdf();irPag(Math.max(0,V.ordem.indexOf(V.olho)));if(pdfMudou()){if(V.cofre)pdfConf();else pdfSalvar()}return}
 if(!el)return;
-if(a==='orgGirar'){const o=+el.dataset.o;V.gira[o]=(giroDe(o)+90)%360;const c=el.querySelector('canvas'),n=c.cloneNode();n.width=10;n.height=14;c.replaceWith(n);pintarMini(n,o);return}
+if(a==='orgGirar'){const o=+el.dataset.o;V.gira[o]=(giroDe(o)+90)%360;const c=el.querySelector('canvas'),n=c.cloneNode();n.width=10;n.height=14;c.replaceWith(n);pintarMini(n,o);orgRotulo();return}
 if(a==='orgAntes'&&el.previousElementSibling)el.parentNode.insertBefore(el,el.previousElementSibling);
 if(a==='orgDepois'&&el.nextElementSibling)el.parentNode.insertBefore(el.nextElementSibling,el);
 orgNum();el.scrollIntoView({block:'nearest'})}
 let arp=null,lpp=null,pp0=null;
-v.addEventListener('pointerdown',e=>{clearTimeout(lpp);lpp=null;if(!V||!V.org)return;const c=e.target.closest('.pc');if(!c)return;pp0=[e.clientX,e.clientY];lpp=setTimeout(()=>{lpp=null;arp=c;c.classList.add('pega')},380)});
+v.addEventListener('pointerdown',e=>{clearTimeout(lpp);lpp=null;if(!V||!V.org)return;const c=e.target.closest('.pc');if(!c)return;pp0=[e.clientX,e.clientY];lpp=setTimeout(()=>{lpp=null;arp=c;c.classList.add('pega');vib(1)},380)});
 v.addEventListener('pointermove',e=>{if(lpp&&pp0&&(Math.abs(e.clientX-pp0[0])>8||Math.abs(e.clientY-pp0[1])>8)){clearTimeout(lpp);lpp=null}if(!arp)return;
  const al=document.elementFromPoint(e.clientX,e.clientY),t=al&&al.closest('.pc');if(t&&t!==arp){const depois=arp.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_FOLLOWING;arp.parentNode.insertBefore(arp,depois?t.nextSibling:t)}
  const po=document.getElementById('po'),r=po.getBoundingClientRect();if(e.clientY>r.bottom-90)po.scrollTop+=16;else if(e.clientY<r.top+90)po.scrollTop-=16});
@@ -384,7 +401,7 @@ const soltaP=()=>{clearTimeout(lpp);lpp=null;if(!arp)return;arp.classList.remove
 v.addEventListener('pointerup',soltaP);v.addEventListener('pointercancel',soltaP);
 // opções do PDF (engrenagem)
 function pdfConf(){if(!V||!V.pdf||!V.js)return;const m=pdfMudou(),D=(d,t)=>`<button class="${V.dir===d?'on':''}" data-a="pdfDir" data-v="${d}">${t}</button>`;
-folha(`<b style="overflow-wrap:anywhere">${esc(V.nome)}</b>`+op('pdfDet','Detalhes do arquivo','')+`<span class="sub">Sentido da leitura</span><div class="chips">${D('v','↕ Vertical')}${D('h','↔ Horizontal')}</div>`+(V.dir==='h'?'<span class="sub">Uma folha por vez, centralizada: a próxima vem da direita para a esquerda.</span>':`<span class="sub">Folhas</span><div class="chips"><button class="${V.folha?'':'on'}" data-a="pdfFolha" data-v="">Seguidas</button><button class="${V.folha?'on':''}" data-a="pdfFolha" data-v="1">Uma por vez</button></div><span class="sub">${V.folha?'Uma folha por vez, centralizada: você passa e a próxima sobe.':'As folhas sobem uma atrás da outra.'}</span>`)+op('pdfGirar','Girar todas as páginas','')+op('pdfOrg','Mudar a ordem das páginas','')+(m?(V.cofre?'<span class="sub">Para salvar uma cópia com as mudanças, tire o arquivo do cofre primeiro.</span>':op('pdfSalvar','Salvar uma cópia com as mudanças',''))+op('pdfDesfaz','Desfazer as mudanças',''):'<span class="sub">Girar e mudar a ordem valem só na tela, até você salvar uma cópia. O arquivo original não muda.</span>')+'<button class="btn vazado" data-a="x">Fechar</button>')}
+folha(`<b style="overflow-wrap:anywhere">${esc(V.nome)}</b>`+op('pdfDet','Detalhes do arquivo','')+`<span class="sub">Sentido da leitura</span><div class="chips">${D('v','↕ Vertical')}${D('h','↔ Horizontal')}</div>`+(V.dir==='h'?'<span class="sub">Uma folha por vez, centralizada: a próxima vem da direita para a esquerda.</span>':`<span class="sub">Folhas</span><div class="chips"><button class="${V.folha?'':'on'}" data-a="pdfFolha" data-v="">Seguidas</button><button class="${V.folha?'on':''}" data-a="pdfFolha" data-v="1">Uma por vez</button></div><span class="sub">${V.folha?'Uma folha por vez, centralizada: você passa e a próxima sobe.':'As folhas sobem uma atrás da outra.'}</span>`)+op('pdfGirar','Girar todas as páginas','')+op('pdfOrg','Mudar a ordem das páginas','')+(m?(V.cofre?'<span class="sub">Para salvar uma cópia com as mudanças, tire o arquivo do cofre primeiro.</span>':op('pdfSalvar','Salvar uma cópia com as mudanças',''))+op('pdfDesfaz','Desfazer as mudanças',''):'<span class="sub">Girar e mudar a ordem valem só na tela, até você salvar uma cópia. O arquivo original não muda.</span>')+'')}
 const pdfData=t=>{const m=/^D:(\d{4})(\d\d)?(\d\d)?/.exec(t||'');return m?dataDe(new Date(+m[1],(+m[2]||1)-1,+m[3]||1).getTime()):''};
 function pdfDetalhes(){if(!V||!V.pdf||!pdfDoc)return;let r={};try{r=JSON.parse(App.pdfInfo())||{}}catch(e){}const vez=pdfVez;
 pdfDoc.getMetadata().catch(()=>({})).then(md=>{if(vez!==pdfVez||!V)return;const i=(md&&md.info)||{},t=V.tam[0]||V.base,cm=x=>(x/72*2.54).toFixed(1).replace('.',','),a4=Math.abs(Math.min(t[0],t[1])-595)<3&&Math.abs(Math.max(t[0],t[1])-842)<3;
@@ -394,7 +411,7 @@ pdfDoc.getMetadata().catch(()=>({})).then(md=>{if(vez!==pdfVez||!V)return;const 
 const paraB64=u=>{let t='';for(let i=0;i<u.length;i+=32768)t+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(t)},respira=()=>new Promise(r=>setTimeout(r,0));
 let PDFLIB=null;
 async function pdfSalvar(){if(!V||!V.pdf||V.cofre||!pdfMudou()||V.salvando)return;const vez=pdfVez,ordem=V.ordem.slice(),gira=Object.assign({},V.gira),n=V.n;let aberto=false;V.salvando=true;
-const erro=t=>folha(`<b>Não consegui salvar a cópia</b><span class="sub">${t} O arquivo original continua igual.</span><button class="btn vazado" data-a="x">Fechar</button>`);
+const erro=t=>folha(`<b>Não consegui salvar a cópia</b><span class="sub">${t} O arquivo original continua igual.</span>`);
 try{let r={};try{r=JSON.parse(App.pdfInfo())||{}}catch(e){}
  if(!r.tam)return erro('Não achei o arquivo.');if(r.tam>150e6)return erro('Este PDF tem '+fmt(r.tam)+'. Por enquanto só regravo até 150 MB.');
  folha('<b>Salvando a cópia…</b><span class="sub">Pode levar um pouco em arquivos grandes. Não feche o app.</span>');await respira();
@@ -410,8 +427,10 @@ try{let r={};try{r=JSON.parse(App.pdfInfo())||{}}catch(e){}
  if(!App.pdfSalvarIni())return erro('Não consegui criar o arquivo nesta pasta.');aberto=true;
  for(let p=0;p<saida.length;p+=524288){if(!App.pdfSalvarParte(paraB64(saida.subarray(p,p+524288))))throw new Error('gravação');if(p%2097152===0)await respira()}
  let fim={};try{fim=JSON.parse(App.pdfSalvarFim(true))||{}}catch(e){}aberto=false;if(fim.erro||!fim.nome)return erro('Não consegui terminar a gravação.');
- if(vez===pdfVez&&V)V.salvou=true;try{if(A.itens)lerPasta()}catch(e){}
- folha(`<b>Cópia salva</b><span style="overflow-wrap:anywhere">${esc(fim.nome)}</span><span class="sub">Ficou na mesma pasta do original (${fmt(fim.tam||saida.length)}). O original não foi alterado.</span><button class="btn" data-a="x">Fechar</button>`)}
+ try{if(A.itens)lerPasta()}catch(e){}
+ let r2=null;try{r2=JSON.parse(App.pdfAbrirSalvo())}catch(e){}
+ if(vez===pdfVez&&V&&V.pdf&&r2&&!r2.erro&&r2.paginas){const pg=V.pag-1;V.salvando=false;fechar();abrirPdf(fim.nome,r2,false,true);V.ir=pg;aviso('Cópia salva na mesma pasta. Você já está nela: '+fim.nome)}
+ else{fechar();aviso('Cópia salva na mesma pasta: '+fim.nome)}}
 catch(e){if(aberto){try{App.pdfSalvarFim(false)}catch(_){}}erro('Algo deu errado no meio do caminho.')}
 finally{if(V)V.salvando=false}}
 v.addEventListener('scroll',()=>{if(!V||!V.pdf||!V.js)return;const hz=V.dir==='h',y=hz?v.scrollLeft+v.clientWidth*0.5:v.scrollTop+v.clientHeight*0.35;let pg=1;v.querySelectorAll('.pag').forEach(e=>{if((hz?e.parentNode.offsetLeft:e.offsetTop)<=y)pg=+e.dataset.p+1});if(pg!==V.pag){V.pag=pg;const s2=document.getElementById('pgn');if(s2)s2.textContent=pg+' / '+V.n}},{passive:true});
@@ -449,7 +468,7 @@ function verC(){const id=V.l[V.p],x=C.itens&&C.itens.find(y=>y.id===id);if(!x){V
 if(V.url[id]===undefined){let u='';try{u=App.cofreVer(id)}catch(e){}V.url[id]=u}
 const u=V.url[id];v.hidden=false;v.className='';
 v.innerHTML=`<div class="palco">${!u?'<div class="sub">Não consegui abrir este arquivo.</div>':E_VIDEO.includes(extDe(x.n))?`<video controls playsinline src="${esc(u)}"></video>`:`<img src="${esc(u)}" alt="">`}</div><div class="topo"><button class="rd" data-x="voltar" aria-label="Voltar">‹</button><button class="rd" data-x="cmais" aria-label="Mais opções">⋮</button></div>`}
-function guardaConfirma(gal,ids){if(!ids.length)return folha('<b>Nada para guardar</b><span class="sub">Pastas não entram no cofre; marque arquivos.</span><button class="btn vazado" data-a="x">Fechar</button>');
+function guardaConfirma(gal,ids){if(!ids.length)return folha('<b>Nada para guardar</b><span class="sub">Pastas não entram no cofre; marque arquivos.</span>');
 if(!estadoC().temPin)return folha('<b>Crie o PIN do cofre primeiro</b><span class="sub">Abra a aba Cofre, escolha um PIN e depois volte aqui.</span><a class="btn" href="#cofre" style="display:flex;align-items:center;justify-content:center">Ir para o Cofre</a>'+cancela);
 folha(`<b>Mover ${ids.length} para o cofre?</b><span class="sub">${ids.length===1?'O arquivo sai da galeria e das pastas e só aparece':'Os arquivos saem da galeria e das pastas e só aparecem'} dentro do Cofre. Desinstalar o app apaga o cofre.</span><button class="btn" data-a="${gal?'cofreGuardaG':'cofreGuardaA'}" data-v="${ids.join(',')}">Mover para o cofre</button>`+cancela)}
 function trancou(){limparC();if(V&&V.cofre){V=null;v.hidden=true;v.innerHTML=''}fechar();desenhar()}
@@ -472,7 +491,7 @@ v.innerHTML=h}
 let ini=null;
 v.addEventListener('pointerdown',e=>{ini={x:e.clientX,y:e.clientY,alvo:e.target}});
 v.addEventListener('pointerup',e=>{if(!ini||!V)return;const dx=e.clientX-ini.x,dy=e.clientY-ini.y,alvo=ini.alvo;ini=null;
-const bt=alvo.closest('[data-x]');if(bt){if(Math.abs(dx)<12&&Math.abs(dy)<12){segurou=true;if(bt.dataset.x==='irpag'){const i=+bt.dataset.p;minisPdf();irPag(i)}else if(bt.dataset.x==='orgSel')orgSel(bt);else acaoV(bt.dataset.x)}return}
+const bt=alvo.closest('[data-x]');if(bt){if(Math.abs(dx)<12&&Math.abs(dy)<12){segurou=true;vib();if(bt.dataset.x==='irpag'){const i=+bt.dataset.p;minisPdf();irPag(i)}else if(bt.dataset.x==='orgSel')orgSel(bt);else acaoV(bt.dataset.x)}return}
 if(alvo.closest('button,video,.dados')||V.pdf)return;
 if(V.cofre){if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)){const p=Math.max(0,Math.min(V.l.length-1,V.p+(dx<0?1:-1)));if(p!==V.p){V.p=p;ver()}}else if(dy>80)history.back();return}
 if(Math.abs(dy)>60&&Math.abs(dy)>Math.abs(dx)){if(dy<0)V.info=true;else if(V.info)V.info=false;else return history.back()}
@@ -487,7 +506,7 @@ if(a==='tudo'){V.tudo=!V.tudo;ver()}
 if(a==='info'){V.info=true;ver()}
 if(a==='mapa')folha(`<b>Abrir no mapa?</b><span class="sub">O Organizador continua sem internet, mas o app de mapas usa a dele: a localização desta ${x.v?'gravação':'foto'} vai para ele.</span><button class="btn" data-a="mapaJa" data-v="${i}">Abrir no mapa</button>`+cancela);
 if(a==='fav'){acoes.fav(i);ver();desenhar()}
-if(a==='editar')folha('<b>Editar</b><span class="sub">Converter, cortar e girar estão em construção.</span><button class="btn vazado" data-a="x">Fechar</button>');
+if(a==='editar')folha('<b>Editar</b><span class="sub">Converter, cortar e girar estão em construção.</span>');
 if(a==='lixo')acoes.lixoUm(i);
 if(a==='mais')folha(`<b style="overflow-wrap:anywhere">${esc(nomeDe(x.c))}</b>`+op('renomear','Renomear',i)+op('novoAlbum','Criar álbum',i)+(G.dados.albuns.length?op('addAlbum','Adicionar a um álbum',i):'')+op('cofreUm','Mover para o cofre',i)+cancela)}
 addEventListener('popstate',()=>{if(V){if(V.pdf&&V.org){fechar();orgAcao('orgPronto');history.pushState({v:1},'');return}if(V.pdf&&V.minis){minisPdf();history.pushState({v:1},'');return}V=null;fechar();ver();desenhar()}});
@@ -516,7 +535,7 @@ cofreDigital:()=>{C.esqueci=false;let ok=false;try{ok=App.cofreDigital()}catch(e
 cofreEsqueci:()=>folha('<b>Esqueceu o PIN?</b><span class="sub">Confirme pelo bloqueio do celular (digital, PIN ou desenho do aparelho) e escolha um PIN novo. Os arquivos continuam no cofre.</span><button class="btn" data-a="cofreEsqueciJa">Continuar</button>'+cancela),
 cofreEsqueciJa:()=>{fechar();C.esqueci=true;let ok=false;try{ok=App.cofreDigital()}catch(e){}if(!ok){C.esqueci=false;C.msg='O celular não tem bloqueio de tela configurado.'}},
 cofreTrancar:()=>{try{App.cofreTrancar()}catch(e){}limparC()},
-cofreMenu:()=>folha('<b>Cofre</b>'+op('cofreTrocar','Trocar o PIN','')+'<span class="sub">Print e gravação de tela ficam bloqueados nesta aba, e o cofre tranca sozinho ao sair dela ou do app. Desinstalar o Organizador apaga o cofre.</span><button class="btn vazado" data-a="x">Fechar</button>'),
+cofreMenu:()=>folha('<b>Cofre</b>'+op('cofreTrocar','Trocar o PIN','')+'<span class="sub">Print e gravação de tela ficam bloqueados nesta aba, e o cofre tranca sozinho ao sair dela ou do app. Desinstalar o Organizador apaga o cofre.</span>'),
 cofreTrocar:()=>{fechar();C.modo='trocar';C.pin='';C.pin1=null;C.msg=''},cofreCancela:()=>{C.modo=null;C.pin='';C.pin1=null;C.msg=''},
 cofreToque:id=>{if(C.sel){if(C.sel[id])delete C.sel[id];else C.sel[id]=true;return}const x=C.itens.find(y=>y.id===id);if(x&&ehMidia(x.n))verCofre(id);else if(x&&extDe(x.n)==='pdf')acoes.cofrePdf(id);else cofreOpc(id)},
 cofreVer:id=>{fechar();verCofre(id)},
@@ -533,12 +552,12 @@ cofreGuardaG:t=>{fechar();G.msg='Movendo para o cofre…';App.cofreGuardarMidia(
 cofreGuardaA:t=>{fechar();A.ocupado=true;A.msg='Movendo para o cofre…';App.cofreGuardarArq(JSON.stringify(String(t).split(',').map(Number)))},
 arqToque:i=>{i=+i;const x=A.itens[i];if(A.sel){if(A.sel[i])delete A.sel[i];else A.sel[i]=true;return}if(x.d)location.hash=hrefPasta(juntar(A.rel,x.n));else abrirArq(i)},
 arqAbrir:i=>{fechar();abrirArq(+i)},
-arqFora:i=>{fechar();let ok=false;try{ok=App.abrirFora(+i)}catch(e){}if(!ok)folha('<b>Não consegui abrir</b><span class="sub">Não há app no celular para este tipo de arquivo.</span><button class="btn vazado" data-a="x">Fechar</button>')},
+arqFora:i=>{fechar();let ok=false;try{ok=App.abrirFora(+i)}catch(e){}if(!ok)folha('<b>Não consegui abrir</b><span class="sub">Não há app no celular para este tipo de arquivo.</span>')},
 arqEntrar:i=>{fechar();location.hash=hrefPasta(juntar(A.rel,A.itens[i].n))},
 arqFiltrar:()=>{const P=(on,t)=>(on?'● ':'')+t,ex=[...new Set(A.itens.filter(x=>!x.d).map(x=>extDe(x.n)).filter(Boolean))].sort();
  folha('<b>Ordenar por</b>'+Object.keys(ROT).map(k=>op('arqOrdem',P(A.ordem===k,ROT[k]+(A.ordem===k?(A.desc?' ↓':' ↑')+' (toque para inverter)':'')),k)).join('')+'<b>Mostrar</b>'+op('arqFiltro',P(!A.filtro,'Tudo'),'')+ex.map(e=>op('arqFiltro',P(A.filtro===e,'Só .'+esc(e)),esc(e))).join('')+cancela)},
 arqOrdem:k=>{if(A.ordem===k)A.desc=!A.desc;else{A.ordem=k;A.desc=k!=='nome'}fechar()},arqFiltro:e=>{A.filtro=e;fechar()},
-arqNova:()=>pedirNome('Nome da nova pasta','Nova pasta',t=>{let r;try{r=JSON.parse(App.arqNovaPasta(t))}catch(e){r={erro:true}}if(r.erro)folha('<b>Não deu para criar</b><span class="sub">O nome já existe ou tem caractere que não pode.</span><button class="btn vazado" data-a="x">Fechar</button>');else{A.msg='';lerPasta()}desenhar()}),
+arqNova:()=>pedirNome('Nome da nova pasta','Nova pasta',t=>{let r;try{r=JSON.parse(App.arqNovaPasta(t))}catch(e){r={erro:true}}if(r.erro)folha('<b>Não deu para criar</b><span class="sub">O nome já existe ou tem caractere que não pode.</span>');else{A.msg='';lerPasta()}desenhar()}),
 arqVer:i=>{fechar();verCaminho(juntar(A.rel,A.itens[i].n))},
 pdfDir:d=>{if(!V||!V.pdf)return;G.dados.pdfDir=d;salvar();if(V.dir!==d){V.dir=d;V.zoom=1;remontar()}pdfConf()},
 pdfFolha:f2=>{if(!V||!V.pdf)return;G.dados.pdfFolha=!!f2;salvar();if(V.folha!==!!f2){V.folha=!!f2;V.zoom=1;remontar()}pdfConf()},
@@ -551,14 +570,14 @@ arqCopUm:i=>{M={ids:[+i],rel:A.rel,copia:true};seletor()},arqSelCop:()=>{M={ids:
 arqMovUm:i=>{M={ids:[+i],rel:A.rel};seletor()},arqSelMov:()=>{M={ids:marcados(A.sel).map(Number),rel:A.rel};seletor()},
 movEntrar:k=>{M.rel=juntar(M.rel,M.pastas[+k]);seletor()},movSubir:()=>{M.rel=M.rel.includes('/')?M.rel.slice(0,M.rel.lastIndexOf('/')):'';seletor()},
 movAqui:()=>{const m2=M;M=null;fechar();if(m2.copia){const vai=t=>{A.ocupado=true;A.msg='';App.arqCopiar(JSON.stringify(m2.ids),m2.rel,t)},x=A.itens[m2.ids[0]];if(m2.ids.length!==1||!x)return vai('');const p=x.n.lastIndexOf('.'),base=p>0?x.n.slice(0,p):x.n;folha(`<b>Nome da cópia</b><span class="sub">Pode deixar igual ou trocar.</span><input id="campo" maxlength="80" value="${esc(base)}"><button class="btn" data-a="ok">Copiar</button>`+cancela);acoes.ok=()=>{const t=$('campo').value.trim();if(t){fechar();vai(t===base?'':t)}};return}A.ocupado=true;A.msg='';App.arqMover(JSON.stringify(m2.ids),m2.rel)},
-arqRen:i=>{const x=A.itens[i],p=x.n.lastIndexOf('.');pedirNome('Renomear',!x.d&&p>0?x.n.slice(0,p):x.n,t=>{let r;try{r=JSON.parse(App.arqRenomear(+i,t))}catch(e){r={erro:true}}if(r.erro)folha('<b>Não deu para renomear</b><span class="sub">O nome já existe, tem caractere que não pode, ou é uma pasta padrão do celular.</span><button class="btn vazado" data-a="x">Fechar</button>');else{G.itens=null;S.mapa=null;A.msg='';lerPasta()}desenhar()})},
+arqRen:i=>{const x=A.itens[i],p=x.n.lastIndexOf('.');pedirNome('Renomear',!x.d&&p>0?x.n.slice(0,p):x.n,t=>{let r;try{r=JSON.parse(App.arqRenomear(+i,t))}catch(e){r={erro:true}}if(r.erro)folha('<b>Não deu para renomear</b><span class="sub">O nome já existe, tem caractere que não pode, ou é uma pasta padrão do celular.</span>');else{G.itens=null;S.mapa=null;A.msg='';lerPasta()}desenhar()})},
 arqInfo:i=>{fechar();App.arqResumo(+i)},
 arqSel:i=>{fechar();A.sel={[i]:true}},arqSelCancela:()=>A.sel=null,
 arqSelLixo:()=>{const q=marcados(A.sel).length;folha(`<b>Mover ${q} para a lixeira?</b><span class="sub">Pastas vão com tudo que têm dentro. Dá para restaurar depois.</span><button class="btn" data-a="arqLixoJa" data-v="${marcados(A.sel).join(',')}">Mover</button>`+cancela)},
 arqLixoUm:i=>{const x=A.itens[i];folha(`<b>Mover para a lixeira?</b><span class="sub">${x.d?'A pasta vai com tudo que tem dentro. ':''}Dá para restaurar depois pela Lixeira do app.</span><button class="btn" data-a="arqLixoJa" data-v="${+i}">Mover</button>`+cancela)},
 arqLixoJa:t=>{fechar();A.ocupado=true;A.msg='';App.arqLixo(JSON.stringify(String(t).split(',').map(Number)))},
-zipVer:i=>{let r;try{r=JSON.parse(App.zipVer(+i))}catch(e){r={erro:true}}if(r.erro)return folha('<b>Não consegui abrir este zip</b><span class="sub">Ele pode estar com senha ou danificado.</span><button class="btn vazado" data-a="x">Fechar</button>');
- folha(`<b>${r.qtd} ${r.qtd===1?'arquivo':'arquivos'} · ${fmt(r.total)}</b>`+r.itens.map(a=>`<div class="meta"><span style="overflow-wrap:anywhere;color:#F3F5F7">${esc(a[0])}</span><span style="white-space:nowrap">${fmt(a[1])}</span></div>`).join('')+(r.qtd>r.itens.length?`<div class="sub">… e mais ${r.qtd-r.itens.length}</div>`:'')+`<button class="btn" data-a="zipExtrair" data-v="${+i}">Extrair aqui</button><button class="btn vazado" data-a="x">Fechar</button>`)},
+zipVer:i=>{let r;try{r=JSON.parse(App.zipVer(+i))}catch(e){r={erro:true}}if(r.erro)return folha('<b>Não consegui abrir este zip</b><span class="sub">Ele pode estar com senha ou danificado.</span>');
+ folha(`<b>${r.qtd} ${r.qtd===1?'arquivo':'arquivos'} · ${fmt(r.total)}</b>`+r.itens.map(a=>`<div class="meta"><span style="overflow-wrap:anywhere;color:#F3F5F7">${esc(a[0])}</span><span style="white-space:nowrap">${fmt(a[1])}</span></div>`).join('')+(r.qtd>r.itens.length?`<div class="sub">… e mais ${r.qtd-r.itens.length}</div>`:'')+`<button class="btn" data-a="zipExtrair" data-v="${+i}">Extrair aqui</button>`)},
 zipExtrair:i=>{fechar();A.ocupado=true;A.msg='Extraindo…';App.zipExtrair(+i)},
 tipo:t=>{G.tipo=t;G.sub='albuns';G.soFav=false;G.album=null;G.sel=null;G.org=false;G.capaDe=null;G.limite=150;G.msg='';G.filtro='';m.scrollTop=0},
 sub:t=>{G.sub=t;G.sel=null;G.org=false;G.limite=150;G.msg='';G.filtro='';G.soFav=false},
@@ -580,14 +599,14 @@ albCapa:k=>{fechar();abrirAlbum(+k,false);G.capaDe=G.albs[k].key;G.modo='grade'}
 albRen:k=>{const a=G.albs[k];pedirNome('Renomear álbum',a.meu!==undefined?a.nome:nomeDe(a.pasta),t=>{
  if(a.meu!==undefined){const al=meuAlbum(a.meu);if(al)al.n=t;salvar()}
  else{let r;try{r=JSON.parse(App.renomearAlbum(a.um,t))}catch(e){r={erro:true}}
-  if(r.erro)folha('<b>Não deu para renomear</b><span class="sub">Pastas padrão do celular (como DCIM, Pictures, Download e Camera) não mudam de nome. Também não pode repetir um nome que já existe.</span><button class="btn vazado" data-a="x">Fechar</button>');else{trocaPasta(r.de,r.para);S.mapa=null}}
+  if(r.erro)folha('<b>Não deu para renomear</b><span class="sub">Pastas padrão do celular (como DCIM, Pictures, Download e Camera) não mudam de nome. Também não pode repetir um nome que já existe.</span>');else{trocaPasta(r.de,r.para);S.mapa=null}}
  desenhar()})},
 albApagar:k=>{const a=G.albs[k];if(a.meu!==undefined)return folha(`<b>Desfazer o álbum "${esc(a.nome)}"?</b><span class="sub">Os arquivos continuam nas pastas deles.</span><button class="btn" data-a="albDesfaz" data-v="${k}">Desfazer álbum</button>`+cancela);
  const ids=G.itens.filter(x=>!x.x&&pastaDe(x.c)===a.pasta).map(x=>x.i);folha(`<b>Apagar o álbum "${esc(a.nome)}"?</b><span class="sub">${ids.length} ${ids.length===1?'item vai':'itens vão'} para a Lixeira do app (fotos e vídeos). Dá para restaurar depois.</span><button class="btn perigo" data-a="lixoJa" data-v="${ids.join(',')}">Mover tudo para a lixeira</button>`+cancela)},
 albDesfaz:k=>{const a=G.albs[k];G.dados.albuns=G.dados.albuns.filter(x=>x.id!==a.meu);delete G.dados.fix[a.key];delete G.dados.capa[a.key];G.dados.manual=G.dados.manual.filter(x=>x!==a.key);salvar();fechar()},
 abrir:i=>{i=+i;if(G.capaDe){G.dados.capa[G.capaDe]=G.itens[i].c;salvar();G.capaDe=null;G.msg='Capa trocada.';return}if(G.sel){if(G.sel[i])delete G.sel[i];else G.sel[i]=true}else verAbrir(i)},
 fav:i=>{const c=G.itens[i].c;if(G.dados.fav[c])delete G.dados.fav[c];else G.dados.fav[c]=1;salvar();fechar()},
-renomear:i=>{const x=G.itens[i],nm=nomeDe(x.c),p=nm.lastIndexOf('.');pedirNome('Renomear',p>0?nm.slice(0,p):nm,t=>{let r;try{r=JSON.parse(App.renomear(+i,t))}catch(e){r={erro:true}}if(r.erro)folha('<b>Não deu para renomear</b><span class="sub">O nome já existe ou tem caractere que não pode.</span><button class="btn vazado" data-a="x">Fechar</button>');else{trocaCaminho(x.c,r.c);x.c=r.c;if(V)V.meta={}}if(V)ver();desenhar()})},
+renomear:i=>{const x=G.itens[i],nm=nomeDe(x.c),p=nm.lastIndexOf('.');pedirNome('Renomear',p>0?nm.slice(0,p):nm,t=>{let r;try{r=JSON.parse(App.renomear(+i,t))}catch(e){r={erro:true}}if(r.erro)folha('<b>Não deu para renomear</b><span class="sub">O nome já existe ou tem caractere que não pode.</span>');else{trocaCaminho(x.c,r.c);x.c=r.c;if(V)V.meta={}}if(V)ver();desenhar()})},
 info:i=>{fechar();verAbrir(+i,true)},
 novoAlbum:i=>pedirNome('Nome do álbum','Novo álbum',t=>{G.dados.albuns.push({id:'a'+Date.now(),n:t,it:[G.itens[i].c]});salvar();G.msg='Álbum "'+t+'" criado. Ele fica em Álbuns.';desenhar()}),
 addAlbum:i=>folha('<b>Adicionar a qual álbum?</b>'+G.dados.albuns.map((a,k)=>op('addA',esc(a.n),k+':'+i)).join('')+cancela),
@@ -597,22 +616,22 @@ selAlbum:()=>pedirNome('Nome do álbum','Novo álbum',t=>{G.dados.albuns.push({i
 selLixo:()=>{const q=marcados(G.sel).length;folha(`<b>Mover ${q} para a lixeira?</b><span class="sub">Dá para restaurar depois pela Lixeira do app.</span><button class="btn" data-a="lixoJa" data-v="${marcados(G.sel).join(',')}">Mover</button>`+cancela)},
 lixoUm:i=>folha(`<b>Mover para a lixeira?</b><span class="sub">Dá para restaurar depois pela Lixeira do app.</span><button class="btn" data-a="lixoJa" data-v="${+i}">Mover</button>`+cancela),
 lixoJa:t=>{fechar();App.moverMidia(JSON.stringify(String(t).split(',').map(Number)))},
-mapaJa:i=>{fechar();let ok=false;try{ok=App.abrirMapa(+i)}catch(e){}if(!ok)folha('<b>Não consegui abrir o mapa</b><span class="sub">Confira se há um app de mapas instalado.</span><button class="btn vazado" data-a="x">Fechar</button>')},
+mapaJa:i=>{fechar();let ok=false;try{ok=App.abrirMapa(+i)}catch(e){}if(!ok)folha('<b>Não consegui abrir o mapa</b><span class="sub">Confira se há um app de mapas instalado.</span>')},
 sel:v=>{if(S.sel[v])delete S.sel[v];else S.sel[v]=true;S.listaMsg=''},
-moverLista:()=>{const q=marcados(S.sel).length;folha(`<b>Mover ${q} ${q===1?'arquivo':'arquivos'} para a lixeira?</b><span class="sub">Dá para restaurar depois pela Lixeira do app.</span><button class="btn" data-a="moverJa">Mover</button><button class="btn vazado" data-a="x">Cancelar</button>`)},
+moverLista:()=>{const q=marcados(S.sel).length;folha(`<b>Mover ${q} ${q===1?'arquivo':'arquivos'} para a lixeira?</b><span class="sub">Dá para restaurar depois pela Lixeira do app.</span><button class="btn" data-a="moverJa">Mover</button>`)},
 moverJa:()=>{fechar();S.ocupado=true;App.moverLista(JSON.stringify({cat:rota()[1],idx:marcados(S.sel).map(Number)}))},
 buscarDups:()=>{S.dupMsg='';S.dups=null;S.dupBusca=true;App.iniciar('dups')},
 keep:v=>{const p=v.split(':').map(Number);if(!S.pula[p[0]])S.keep[p[0]]=p[1]},pula:v=>{if(S.pula[v])delete S.pula[v];else S.pula[v]=true},
-moverDups:()=>folha(`<b>Mover as cópias para a lixeira?</b><span class="sub">Fica uma cópia de cada arquivo. Dá para restaurar depois.</span><button class="btn" data-a="moverDupsJa">Mover</button><button class="btn vazado" data-a="x">Cancelar</button>`),
+moverDups:()=>folha(`<b>Mover as cópias para a lixeira?</b><span class="sub">Fica uma cópia de cada arquivo. Dá para restaurar depois.</span><button class="btn" data-a="moverDupsJa">Mover</button>`),
 moverDupsJa:()=>{fechar();const a=[];S.dups.grupos.forEach((g,i)=>{if(!S.pula[i])a.push([i,S.keep[i]])});S.dups=null;S.ocupado=true;App.moverDups(JSON.stringify(a))},
 lsel:v=>{if(S.lsel[v])delete S.lsel[v];else S.lsel[v]=true;S.lixoMsg=''},
 restaurar:()=>{S.ocupado=true;App.restaurar(JSON.stringify(marcados(S.lsel)))},
-apagarSel:()=>{const q=marcados(S.lsel).length;folha(`<b>Apagar ${q} de vez?</b><span class="sub">Não dá para desfazer.</span><button class="btn perigo" data-a="apagarDeVez">Apagar de vez</button><button class="btn vazado" data-a="x">Cancelar</button>`)},
-esvaziar:()=>folha(`<b>Esvaziar a lixeira?</b><span class="sub">Apaga de vez ${S.lixo.itens.length} ${S.lixo.itens.length===1?'arquivo':'arquivos'}. Não dá para desfazer.</span><button class="btn perigo" data-a="apagarDeVez">Apagar tudo de vez</button><button class="btn vazado" data-a="x">Cancelar</button>`),
+apagarSel:()=>{const q=marcados(S.lsel).length;folha(`<b>Apagar ${q} de vez?</b><span class="sub">Não dá para desfazer.</span><button class="btn perigo" data-a="apagarDeVez">Apagar de vez</button>`)},
+esvaziar:()=>folha(`<b>Esvaziar a lixeira?</b><span class="sub">Apaga de vez ${S.lixo.itens.length} ${S.lixo.itens.length===1?'arquivo':'arquivos'}. Não dá para desfazer.</span><button class="btn perigo" data-a="apagarDeVez">Apagar tudo de vez</button>`),
 apagarDeVez:()=>{fechar();const ids=marcados(S.lsel).length?marcados(S.lsel):S.lixo.itens.map(x=>x.id);S.ocupado=true;App.apagarDeVez(JSON.stringify(ids))},atualizar:()=>{S.mapa=null;lerMapa()},x:fechar,
 procurar:()=>{S.msg='';S.vaz=null;S.procurando=true;App.iniciar('vazias')},
 marca:v=>S.marc[v]=!S.marc[v],todas:()=>{const t=S.marc.filter(Boolean).length!==S.marc.length;S.marc=S.marc.map(()=>t)},
-confirmar:()=>{const q=S.marc.filter(Boolean).length;if(q)folha(`<b>${q===1?'Apagar 1 pasta?':'Apagar '+q+' pastas?'}</b><span class="sub">Só saem pastas sem nenhum arquivo. Não vai para a lixeira.</span><button class="btn perigo" data-a="apagar">Apagar</button><button class="btn vazado" data-a="x">Cancelar</button>`)},
+confirmar:()=>{const q=S.marc.filter(Boolean).length;if(q)folha(`<b>${q===1?'Apagar 1 pasta?':'Apagar '+q+' pastas?'}</b><span class="sub">Só saem pastas sem nenhum arquivo. Não vai para a lixeira.</span><button class="btn perigo" data-a="apagar">Apagar</button>`)},
 apagar:()=>{fechar();const a=[];S.marc.forEach((v,i)=>{if(v)a.push(i)});S.vaz=null;S.apagando=true;App.apagar(JSON.stringify(a))}};
 function chegou(k){let r;try{r=JSON.parse(App.pegar(k))}catch(e){r={erro:true}}
 if(k==='mapa'){S.lendo=false;S.mapa=r.erro?null:r;S.erroMapa=!!r.erro;S.mapaEm=Date.now();S.sel={}}
@@ -632,7 +651,7 @@ if(k==='arqMoveuPara'){A.ocupado=false;G.itens=null;S.mapa=null;A.msg=r.erro?'N�
 if(k==='arqCopiou'){A.ocupado=false;A.sel=null;G.itens=null;S.mapa=null;A.msg=r.erro||!r.n?'Não consegui copiar. Pode ser nome que não vale, pasta protegida ou falta de espaço.':pl(r.n,'cópia feita','cópias feitas')+' em '+(r.destino?'"'+nomeDe(r.destino)+'"':'a raiz do armazenamento')+'.'+(r.falhou?' '+pl(r.falhou,'item não foi copiado','itens não foram copiados')+' (pastas ainda não são copiadas).':'');lerPasta()}
 if(k==='arqMoveu'){A.ocupado=false;G.itens=null;S.mapa=null;A.msg=r.erro?'Não consegui mover.':pl(r.n,'arquivo foi','arquivos foram')+' para a lixeira.'+(r.falhou?' '+pl(r.falhou,'item não pôde','itens não puderam')+' ser movido(s): pasta padrão ou protegida.':'');lerPasta()}
 if(k==='zipFim'){A.ocupado=false;G.itens=null;S.mapa=null;A.msg=r.pasta?'Extraído para a pasta "'+nomeDe(r.pasta)+'".':r.erro==='espaco'?'Falta espaço livre para extrair.':'Não consegui extrair: o zip pode estar com senha ou danificado.';lerPasta()}
-if(k==='resumo'){if(r.erro)folha('<b>Não consegui ler a pasta</b><button class="btn vazado" data-a="x">Fechar</button>');else folhaDet(r.nome,KV('Tipo','Pasta')+KV('Arquivos',r.arq)+KV('Subpastas',r.pastas)+KV('Tamanho',fmt(r.bytes))+KV('Local',r.c)+KV('Modificada em',dataDe(r.mod)));return}
+if(k==='resumo'){if(r.erro)folha('<b>Não consegui ler a pasta</b>');else folhaDet(r.nome,KV('Tipo','Pasta')+KV('Arquivos',r.arq)+KV('Subpastas',r.pastas)+KV('Tamanho',fmt(r.bytes))+KV('Local',r.c)+KV('Modificada em',dataDe(r.mod)));return}
 if(k==='galeria'){G.lendo=false;G.erro=!!r.erro;G.em=Date.now();const velho=new Map();(G.itens||[]).forEach(x=>{if(G.minis[x.i])velho.set(x.c+'|'+x.m,G.minis[x.i])});G.minis={};G.sel=null;G.itens=r.erro?null:r.itens.map((a,i)=>({c:a[0],t:a[1],m:a[2],v:!!a[3],i}));(G.itens||[]).forEach(x=>{const u=velho.get(x.c+'|'+x.m);if(u)G.minis[x.i]=u});if(pend){const c=pend;pend=null;if(G.itens){desenhar();verCaminho(c);return}}}
 if(k.startsWith('mini')){G.pedindo=false;const mm=r.m||{};Object.keys(mm).forEach(i=>{G.minis[i]=mm[i];document.querySelectorAll('img[data-m="'+i+'"]').forEach(e=>{if(mm[i])e.src=mm[i];else e.dataset.f='1'})});pedirMinis();return}
 if(k.startsWith('ver')){if(V&&!r.erro){V.url[r.idx]=r.url||'';ver()}return}
@@ -646,16 +665,17 @@ if(k==='restaurou'||k==='apagouDeVez'){S.ocupado=false;S.mapa=null;if(k==='resta
 desenhar()}
 function voltou(){S.acesso=App.temAcesso();try{S.esp=JSON.parse(App.espaco())}catch(e){}if(rota()[0]==='arquivos'&&!A.itens&&!A.lendo)A.rel=rota()[1]||'';atualizarTela();desenhar()}
 function rota(){const h=location.hash.slice(1),k=h.indexOf('/');let a=k<0?h:h.slice(0,k),b=k<0?undefined:h.slice(k+1);try{a=decodeURIComponent(a);if(b!==undefined)b=decodeURIComponent(b)}catch(e){}return [telas[a]?a:'inicio',b]}
-function desenhar(){const r=rota(),y=m.scrollTop;m.innerHTML=telas[r[0]](r[1]);m.scrollTop=y;if(r[0]==='galeria')pedirMinis();if(r[0]==='cofre')pedirMinisC();if(r[0]==='arquivos')pedirMinisA();
+let telaAntes=null;
+function desenhar(){const r=rota(),y=m.scrollTop;m.innerHTML=telas[r[0]](r[1]);m.scrollTop=y;if(telaAntes!==location.hash){if(telaAntes!==null&&m.animate)m.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:190,easing:'ease-out'});telaAntes=location.hash}if(r[0]==='galeria')pedirMinis();if(r[0]==='cofre')pedirMinisC();if(r[0]==='arquivos')pedirMinisA();
 n.innerHTML=[['inicio','casa','Início'],['galeria','galeria','Galeria'],['arquivos','pasta','Arquivos'],['cofre','cadeado','Cofre']].map(a=>{const on=a[0]==='inicio'?!['cofre','galeria','arquivos'].includes(r[0]):r[0]===a[0];return `<a href="#${a[0]}" class="${on?'on':''}">${svg(I[a[1]])}<span>${a[2]}</span></a>`}).join('')}
 function ir(){if(V){V=null;ver()}fechar();S.sel={};S.listaMsg='';const t=rota()[0];if((t==='cofre')!==noCofre){noCofre=t==='cofre';try{App.seguro(noCofre)}catch(e){}if(noCofre){limparC();if(estadoC().aberto)lerCofre()}else{try{App.cofreTrancar()}catch(e){}limparC()}}if(t==='arquivos'){const rel=rota()[1]||'';if(rel!==A.rel){A.rel=rel;A.itens=null;A.em=0;A.filtro='';A.msg=''}A.sel=null}if(t==='lixeira')S.lixoMsg='';atualizarTela();desenhar();m.scrollTop=0}
 let lp=null,segurou=false,p0=null;
-const clique=e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled&&acoes[b.dataset.a]){acoes[b.dataset.a](b.dataset.v);desenhar()}};
+const clique=e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled&&acoes[b.dataset.a]){vib();acoes[b.dataset.a](b.dataset.v);desenhar()}};
 m.addEventListener('click',clique);
 let arr=null;
 m.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-h],[data-ha],[data-hf],[data-hc]');clearTimeout(lp);if(!b||G.sel||G.capaDe||A.sel||C.sel)return;
- if(G.org){if(b.dataset.ha!==undefined){arr=b;b.classList.add('pega')}return}
- const h=b.dataset.h,ha=b.dataset.ha,hf=b.dataset.hf,hc=b.dataset.hc;p0=[e.clientX,e.clientY];lp=setTimeout(()=>{segurou=true;if(h!==undefined)opcoes(+h);else if(ha!==undefined)albOpc(+ha);else if(hf!==undefined)arqOpc(+hf);else cofreOpc(hc)},480)});
+ if(G.org){if(b.dataset.ha!==undefined){arr=b;b.classList.add('pega');vib(1)}return}
+ const h=b.dataset.h,ha=b.dataset.ha,hf=b.dataset.hf,hc=b.dataset.hc;p0=[e.clientX,e.clientY];lp=setTimeout(()=>{segurou=true;vib(1);if(h!==undefined)opcoes(+h);else if(ha!==undefined)albOpc(+ha);else if(hf!==undefined)arqOpc(+hf);else cofreOpc(hc)},480)});
 document.addEventListener('pointermove',e=>{if(!arr)return;const al=document.elementFromPoint(e.clientX,e.clientY),t=al&&al.closest('[data-ha]');
  if(t&&t!==arr&&t.parentNode===arr.parentNode){const depois=arr.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_FOLLOWING;arr.parentNode.insertBefore(arr,depois?t.nextSibling:t)}
  const r=m.getBoundingClientRect();if(e.clientY>r.bottom-70)m.scrollTop+=14;else if(e.clientY<r.top+70)m.scrollTop-=14});

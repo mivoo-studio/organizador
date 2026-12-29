@@ -51,6 +51,7 @@ public class MainActivity extends Activity {
   private volatile boolean pdfDoCofre;
   private final Object travaPdf = new Object();
   private File gravaDe, gravaTmp;
+  private volatile File gravaFim;
   private FileOutputStream gravaSaida;
   private long gravaTotal;
   /** Fecha a gravação em andamento; o provisório só sobrevive se já ganhou o nome final. */
@@ -819,6 +820,21 @@ public class MainActivity extends Activity {
     }
 
     /** Dados do PDF aberto, para a tela de detalhes. Do cofre não sai o caminho. */
+    /** Toque de resposta (vibração curta do próprio sistema; não pede permissão). tipo 1 = segurar. */
+    @JavascriptInterface public void vibrar(final int tipo) {
+      runOnUiThread(new Runnable() { public void run() {
+        try { web.performHapticFeedback(tipo == 1 ? 0 /* LONG_PRESS */ : 1 /* VIRTUAL_KEY */); } catch (Throwable t) { }
+      } });
+    }
+
+    /** Abre no leitor a cópia que acabou de ser gravada. */
+    @JavascriptInterface public String pdfAbrirSalvo() {
+      try {
+        File f = gravaFim;
+        return f == null || !f.isFile() ? "{\"erro\":true}" : abrirPdf(f, false);
+      } catch (Throwable t) { return "{\"erro\":true}"; }
+    }
+
     @JavascriptInterface public String pdfInfo() {
       try {
         File f = pdfAtual;
@@ -871,7 +887,7 @@ public class MainActivity extends Activity {
           gravaSaida.close(); gravaSaida = null;
           File fim = Arquivos.copiaLivre(gravaDe, "editado");
           if (fim == null || fim.exists() || !gravaTmp.renameTo(fim)) { soltarGravacao(false); return "{\"erro\":true}"; }
-          gravaTmp = null;
+          gravaTmp = null; gravaFim = fim;
           return new JSONObject().put("nome", fim.getName()).put("tam", fim.length()).toString();
         } catch (Throwable t) { soltarGravacao(false); return "{\"erro\":true}"; }
       }

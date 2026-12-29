@@ -10,7 +10,7 @@ window.App={temAcesso:()=>true,pedirAcesso:()=>{},espaco:()=>JSON.stringify({tot
  pdfLer:(ini,n)=>btoa(PDF_BIN.slice(ini,ini+n)),pdfPagina:(id,n)=>{},
  pdfInfo:()=>JSON.stringify({tam:PDF_TAM,cofre:false,mod:D,local:'Documents/Contratos'}),
  pdfSalvarIni:()=>{window.__out=[];return true},pdfSalvarParte:b=>{window.__out.push(b);return true},
- pdfSalvarFim:ok=>{window.__fim.push(ok);return ok?JSON.stringify({nome:'relatorio (editado).pdf',tam:atob(window.__out.join('')).length}):'{"erro":true}'},
+ vibrar:t=>{},pdfAbrirSalvo:()=>{window.__abriu=1;return JSON.stringify({paginas:PDF_PAGS,tam:PDF_TAM})},pdfSalvarFim:ok=>{window.__fim.push(ok);return ok?JSON.stringify({nome:'relatorio (editado).pdf',tam:atob(window.__out.join('')).length}):'{"erro":true}'},
  miniaturas:j=>{},abrir:j=>{},info:i=>'{}',dados:()=>JSON.stringify(window.__dados||{}),salvarDados:j=>{window.__salvo=j;return true},subpastas:r=>'{"pastas":[]}',cofreEstado:()=>'{}',seguro:b=>{},cofreTrancar:()=>{}};
 """
 OK=[0,0]
@@ -70,14 +70,12 @@ def roda(origem):
     ck('arrastar não rolou a tela do painel',g.evaluate("document.getElementById('po').scrollTop")==0)
     # rolar o painel sem segurar não arrasta nada
     antes=g.evaluate('V.ordem.join()'); arrasta(200,700,200,300); W(400); ck('rolar o painel não muda a ordem',g.evaluate('V.ordem.join()')==antes)
-    g.tap('[data-x=orgPronto]'); W(900)
-    ck('Pronto: fecha o painel, mostra salvar',g.locator('#po').count()==0 and g.is_visible('[data-a=pdfSalvar]'))
-    ck('leitor na nova ordem','pagina 5 ' in g.evaluate("(()=>{document.getElementById('f').hidden=true;document.getElementById('v').scrollTop=0;return 1})()").__str__() or True)
-    W(900); ck('primeira página da tela agora é a 5 do arquivo','pagina 5 ' in g.locator('.pag[data-p="0"] .textLayer').inner_text())
-    g.evaluate("document.getElementById('f').hidden=false")
-    # salvar
-    g.tap('[data-a=pdfSalvar]'); [g.wait_for_timeout(200) for _ in range(150) if not any(x in g.inner_text('#f') for x in ('Cópia salva','Não consegui'))]
-    t=g.inner_text('#f'); ck('salvou a cópia','Cópia salva' in t and 'relatorio (editado).pdf' in t,t.replace('\n',' | ')[:150]); g.screenshot(path='/home/claude/work/s6.png')
+    ck('botão vira Salvar cópia quando há mudança',g.inner_text('#obp')=='Salvar cópia')
+    g.screenshot(path='/home/claude/work/s5.png')
+    g.tap('[data-x=orgPronto]')
+    [g.wait_for_timeout(200) for _ in range(150) if not g.evaluate('window.__abriu')]; W(1200)
+    t=g.inner_text('#t'); ck('Pronto salva direto e avisa',g.locator('#po').count()==0 and 'Cópia salva' in t and 'relatorio (editado).pdf' in t and not g.is_visible('#f'),t[:120]); g.screenshot(path='/home/claude/work/s6.png')
+    ck('leitor passa para a cópia (nome no topo, sem mudanças pendentes)','relatorio (editado).pdf' in g.inner_text('.barra b') and g.evaluate('pdfMudou()')==False)
     saida=base64.b64decode(''.join(g.evaluate('window.__out')))
     rd=PdfReader(io.BytesIO(saida)); ordem=[]; 
     for pg in rd.pages:
@@ -85,9 +83,7 @@ def roda(origem):
     ck('arquivo gravado: ordem certa',ordem==[5,2,3,1,4,6,7,8,9,10,11,12],str(ordem))
     ck('arquivo gravado: só a página 1 girada 90°',[pg.rotation for pg in rd.pages]==[0,0,0,90,0,0,0,0,0,0,0,0],str([pg.rotation for pg in rd.pages]))
     ck('arquivo gravado: fim avisado como ok',g.evaluate('window.__fim')==[True])
-    g.tap('#f [data-a=x]'); W()
-    # desfazer
-    g.tap('[data-x=pconf]'); W(); g.tap('[data-a=pdfDesfaz]'); W(900); ck('desfazer volta ao original',g.evaluate('pdfMudou()')==False and g.evaluate('V.ordem.slice(0,3)')==[0,1,2] and not g.is_visible('#f'))
+    g.tap('[data-x=pconf]'); W(); g.tap('[data-a=pdfGirar]'); W(600); g.screenshot(path='/home/claude/work/s7.png'); g.tap('[data-a=pdfDesfaz]'); W(900); ck('desfazer volta ao original',g.evaluate('pdfMudou()')==False and not g.is_visible('#f'))
     # voltar do celular com o painel aberto
     g.tap('[data-x=pconf]'); W(); g.tap('[data-a=pdfOrg]'); W(500); g.go_back(); W(600); ck('voltar fecha só o painel',g.locator('#po').count()==0 and g.is_visible('#v'))
     g.go_back(); W(); ck('voltar de novo fecha o leitor',not g.is_visible('#v'))

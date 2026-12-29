@@ -10,7 +10,7 @@ window.App={temAcesso:()=>true,pedirAcesso:()=>{},espaco:()=>JSON.stringify({tot
  pdfLer:(ini,n)=>btoa(PDF_BIN.slice(ini,ini+n)),pdfPagina:(id,n)=>{},
  pdfInfo:()=>JSON.stringify({tam:PDF_TAM,cofre:false,mod:D,local:'Documents/Contratos'}),
  pdfSalvarIni:()=>{window.__out=[];return true},pdfSalvarParte:b=>{window.__out.push(b);return true},
- pdfSalvarFim:ok=>{window.__fim.push(ok);return ok?JSON.stringify({nome:'relatorio (editado).pdf',tam:atob(window.__out.join('')).length}):'{"erro":true}'},
+ vibrar:t=>{window.__vib=(window.__vib||0)+1},pdfAbrirSalvo:()=>JSON.stringify({paginas:PDF_PAGS,tam:PDF_TAM}),pdfSalvarFim:ok=>{window.__fim.push(ok);return ok?JSON.stringify({nome:'relatorio (editado).pdf',tam:atob(window.__out.join('')).length}):'{"erro":true}'},
  miniaturas:j=>{},abrir:j=>{},info:i=>'{}',dados:()=>JSON.stringify(window.__dados||{}),salvarDados:j=>{window.__salvo=j;return true},subpastas:r=>JSON.stringify({pastas:r?[]:['Download','Fotos']}),arqCopiar:(ids,dest,nome)=>{window.__cop=[ids,dest,nome];ult.arqCopiou={n:JSON.parse(ids).length,falhou:0,destino:dest};setTimeout(()=>chegou('arqCopiou'),30)},arqResumo:i=>{},cofreEstado:()=>'{}',seguro:b=>{},cofreTrancar:()=>{}};
 """
 OK=[0,0]
@@ -28,7 +28,7 @@ def roda(origem):
     print(origem[:4])
     # detalhes com cabeçalho e X
     g.tap('[data-x=pconf]'); W(); g.tap('[data-a=pdfDet]'); W(700)
-    ck('detalhes: X no canto, cartão com linhas, sem botão Fechar',g.is_visible('#f .cab .fx') and g.locator('#f .cartao .kv').count()>=7 and g.locator('#f .btn').count()==0); g.screenshot(path='/home/claude/work/n1.png')
+    ck('detalhes: X no canto, cartão com linhas, sem botão Fechar',g.is_visible('#f .fx') and g.locator('#f .cartao .kv').count()>=7 and g.locator('#f .btn').count()==0); g.screenshot(path='/home/claude/work/n1.png')
     g.tap('#f .fx'); W(); ck('X fecha',not g.is_visible('#f'))
     # uma folha por vez (vertical)
     g.tap('[data-x=pconf]'); W(); g.tap('[data-a=pdfFolha][data-v="1"]'); W(700); g.screenshot(path='/home/claude/work/n2.png')
@@ -58,6 +58,8 @@ def roda(origem):
     ck('pede o nome da cópia já preenchido',g.input_value('#campo')=='relatorio'); g.screenshot(path='/home/claude/work/n5.png')
     g.fill('#campo','relatorio final'); g.tap('#f [data-a=ok]'); W(500)
     ck('manda copiar com o nome novo',g.evaluate('window.__cop')==['[0]','Download','relatorio final'],str(g.evaluate('window.__cop')))
+    ck('toques vibram',(g.evaluate('window.__vib')or 0)>5,str(g.evaluate('window.__vib')))
+    ck('nenhum botão Fechar/Cancelar grande nas folhas',g.evaluate("(()=>{folha('<b>x</b>');const t=document.getElementById('f').innerText;fechar();return !/Fechar|Cancelar/.test(t)})()"))
     ck('avisa que copiou','1 cópia feita em "Download"' in g.inner_text('#m'),g.inner_text('#m')[:120].replace('\n',' | '))
     ck('sem erros de script',er==[],str(er)[:300])
     b.close()
