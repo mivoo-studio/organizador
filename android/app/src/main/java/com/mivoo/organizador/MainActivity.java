@@ -413,6 +413,16 @@ public class MainActivity extends Activity {
     String[] resto = d.list();
     if (resto != null && resto.length == 0) d.delete();
   }
+  private LeitorTexto leitorTexto;
+  private boolean leitorTentado;
+  /** A peça de leitura de texto, se este app foi montado com ela. */
+  private synchronized LeitorTexto leitor() {
+    if (!leitorTentado) {
+      leitorTentado = true;
+      try { leitorTexto = (LeitorTexto) Class.forName("com.mivoo.organizador.LeitorMlKit").newInstance(); } catch (Throwable t) { leitorTexto = null; }
+    }
+    return leitorTexto;
+  }
   private void reler(File r, List<String> rels) {
     if (rels.isEmpty()) return;
     String[] p = new String[rels.size()];
@@ -907,6 +917,53 @@ public class MainActivity extends Activity {
         esquecer(); listaAtual = null; ultimaGaleria = null;
         return new JSONObject().put("n", n).put("falhou", falhou).put("saida", saida).put("tipo", tipo).put("reduziu", reduziu[0]).put("galeria", daGaleria).toString();
       } });
+    }
+
+    /** Caminho de um item da última lista da galeria ou da pasta aberta (null para pasta ou posição que não existe). */
+    private String caminhoPara(boolean daGaleria, int p) {
+      if (daGaleria) { List<Galeria.Item> l = ultimaGaleria; Galeria.Item it = l != null && p >= 0 && p < l.size() ? l.get(p) : null; return it == null ? null : it.caminho; }
+      return ehPasta(p) ? null : caminhoDe(p);
+    }
+
+    /** Lê o texto de uma imagem da última lista (posição, nunca caminho), com o modelo que vem dentro do app. */
+    @JavascriptInterface public void lerTexto(final boolean daGaleria, final int p) {
+      tarefa("texto", new java.util.concurrent.Callable<String>() { public String call() throws Exception {
+        LeitorTexto lt = leitor();
+        if (lt == null) return "{\"indisponivel\":true}";
+        File f = Converter.origem(raiz(), caminhoPara(daGaleria, p));
+        android.graphics.Bitmap b = f == null ? null : Converter.abrirReduzida(f, 2600);
+        if (b == null) return "{\"erro\":true}";
+        try { return new JSONObject().put("texto", lt.ler(b)).put("nome", f.getName()).put("galeria", daGaleria).put("p", p).toString(); }
+        finally { b.recycle(); }
+      } });
+    }
+
+    /** Guarda o texto lido num .txt ao lado da imagem (nome livre, sem sobrescrever nada). */
+    @JavascriptInterface public String salvarTexto(boolean daGaleria, int p, String texto) {
+      File tmp = null;
+      try {
+        File f = Converter.origem(raiz(), caminhoPara(daGaleria, p));
+        if (f == null || texto == null || texto.length() == 0 || texto.length() > 2000000) return "";
+        File fim = Arquivos.livre(f.getParentFile(), Converter.semExt(f.getName()), ".txt");
+        if (fim == null) return "";
+        tmp = new File(f.getParentFile(), ".organizador-" + System.nanoTime() + ".parte");
+        FileOutputStream o = new FileOutputStream(tmp);
+        try { o.write(texto.getBytes("UTF-8")); o.getFD().sync(); } finally { o.close(); }
+        if (!tmp.renameTo(fim)) { tmp.delete(); return ""; }
+        esquecer(); listaAtual = null;
+        return fim.getName();
+      } catch (Throwable t) { if (tmp != null) tmp.delete(); return ""; }
+    }
+
+    /** Copia um texto para a área de transferência do celular. */
+    @JavascriptInterface public boolean copiar(final String texto) {
+      try {
+        if (texto == null || texto.length() > 2000000) return false;
+        runOnUiThread(new Runnable() { public void run() {
+          try { ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(android.content.ClipData.newPlainText("texto", texto)); } catch (Throwable t) { }
+        } });
+        return true;
+      } catch (Throwable t) { return false; }
     }
 
     /** Toque de resposta (vibração curta do próprio sistema; não pede permissão). tipo 1 = segurar. */

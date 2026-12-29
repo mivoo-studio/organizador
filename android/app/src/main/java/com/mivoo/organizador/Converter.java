@@ -64,6 +64,30 @@ final class Converter {
     } catch (Throwable t) { return 0; }
   }
 
+  /** Abre a imagem já em pé e com o lado maior perto de "lado" pixels (para ler texto não precisa da foto inteira). */
+  static Bitmap abrirReduzida(File f, int lado) {
+    try {
+      BitmapFactory.Options op = new BitmapFactory.Options();
+      op.inJustDecodeBounds = true;
+      BitmapFactory.decodeFile(f.getPath(), op);
+      int maior = Math.max(op.outWidth, op.outHeight), amostra = 1;
+      while (maior / (amostra * 2) >= lado) amostra *= 2;
+      op = new BitmapFactory.Options();
+      op.inSampleSize = amostra;
+      Bitmap b = BitmapFactory.decodeFile(f.getPath(), op);
+      if (b == null) return null;
+      int g = giroDe(f);
+      if (g != 0) {
+        Matrix m = new Matrix();
+        m.postRotate(g);
+        Bitmap r = Bitmap.createBitmap(b, 0, 0, b.getWidth(), b.getHeight(), m, true);
+        if (r != b) b.recycle();
+        b = r;
+      }
+      return b;
+    } catch (Throwable t) { return null; }
+  }
+
   /** Abre a imagem inteira; se não couber na memória, abre pela metade (e avisa em reduziu[0]). */
   private static Bitmap abrir(File f, boolean[] reduziu) {
     for (int amostra = 1; amostra <= 8; amostra *= 2) {

@@ -6,7 +6,7 @@ J=/usr/lib/android-sdk/platforms/android-23/android.jar
 V=$(cat versao.txt)
 python3 -I ui/montar.py >/dev/null
 rm -rf out && mkdir -p out/classes
-sed 's/<manifest /<manifest package="com.mivoo.organizador" /' app/src/main/AndroidManifest.xml > out/AndroidManifest.xml
+grep -v 'tools:node' app/src/main/AndroidManifest.xml | sed 's/<manifest /<manifest package="com.mivoo.organizador" /; s# xmlns:tools="http://schemas.android.com/tools"##' > out/AndroidManifest.xml
 javac -nowarn -encoding utf-8 -source 8 -target 8 -bootclasspath $J -d out/classes app/src/main/java/com/mivoo/organizador/*.java
 dalvik-exchange --dex --min-sdk-version=26 --output=out/classes.dex out/classes
 aapt package -f -M out/AndroidManifest.xml -S app/src/main/res -A app/src/main/assets -I $J --min-sdk-version 30 --target-sdk-version 34 --version-code ${V% *} --version-name ${V#* } -F out/unsigned.apk
