@@ -862,6 +862,52 @@ public class MainActivity extends Activity {
     }
 
     /** Dados do PDF aberto, para a tela de detalhes. Do cofre não sai o caminho. */
+    /** Converte arquivos da última lista (posições, nunca caminhos). O resultado fica ao lado do original, com outro nome. */
+    @JavascriptInterface public void converter(final boolean daGaleria, final String posicoes, final String tipo, final String fmt, final int q, final String nome) {
+      tarefa("converteu", new java.util.concurrent.Callable<String>() { public String call() throws Exception {
+        JSONArray idx = new JSONArray(posicoes);
+        File r = raiz();
+        List<Galeria.Item> l = ultimaGaleria;
+        List<String> rels = new ArrayList<String>(), novos = new ArrayList<String>();
+        int falhou = 0, n = 0;
+        for (int i = 0; i < idx.length(); i++) {
+          int p = idx.getInt(i);
+          String c = null;
+          if (daGaleria) { Galeria.Item it = l != null && p >= 0 && p < l.size() ? l.get(p) : null; c = it == null ? null : it.caminho; }
+          else if (!ehPasta(p)) c = caminhoDe(p);
+          if (c == null) falhou++; else rels.add(c);
+        }
+        String f2 = "png".equals(fmt) ? "png" : "webp".equals(fmt) ? "webp" : "jpg", saida = "", rp = r.getPath() + File.separator;
+        boolean[] reduziu = { false };
+        if ("img".equals(tipo)) {
+          for (String c : rels) {
+            File o = Converter.imagem(r, c, f2, q, reduziu);
+            if (o != null) { n++; saida = o.getName(); novos.add(o.getPath().substring(rp.length())); } else falhou++;
+          }
+        } else if ("imgpdf".equals(tipo)) {
+          String nm = nome != null && Galeria.nomeValido(nome.trim() + ".pdf") ? nome.trim() : "Fotos";
+          int[] fl = { 0 };
+          File o = Converter.fotosParaPdf(r, rels, nm, getCacheDir(), fl);
+          falhou += fl[0];
+          if (o != null) { n = rels.size() - fl[0]; saida = o.getName(); } else falhou = idx.length();
+        } else if ("pdfimg".equals(tipo) && rels.size() == 1) {
+          int[] feitas = { 0 };
+          File pasta = Converter.pdfParaImagens(r, rels.get(0), "png".equals(fmt) ? "png" : "jpg", feitas);
+          if (pasta != null) {
+            n = feitas[0]; saida = pasta.getName();
+            String[] fs = pasta.list();
+            if (fs != null) for (String x : fs) novos.add(new File(pasta, x).getPath().substring(rp.length()));
+          } else falhou++;
+        } else if ("txtpdf".equals(tipo) && rels.size() == 1) {
+          File o = Converter.textoParaPdf(r, rels.get(0));
+          if (o != null) { n = 1; saida = o.getName(); } else falhou++;
+        } else return "{\"erro\":true}";
+        reler(r, novos);
+        esquecer(); listaAtual = null; ultimaGaleria = null;
+        return new JSONObject().put("n", n).put("falhou", falhou).put("saida", saida).put("tipo", tipo).put("reduziu", reduziu[0]).put("galeria", daGaleria).toString();
+      } });
+    }
+
     /** Toque de resposta (vibração curta do próprio sistema; não pede permissão). tipo 1 = segurar. */
     @JavascriptInterface public void vibrar(final int tipo) {
       runOnUiThread(new Runnable() { public void run() {

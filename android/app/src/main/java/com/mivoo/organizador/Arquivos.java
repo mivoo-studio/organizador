@@ -256,6 +256,19 @@ public class Arquivos {
     if (fs != null) for (File f : fs) { if (f.isDirectory() && !Scanner.ehLink(f)) apagarArvore(f, nivel + 1); else f.delete(); }
     d.delete();
   }
+  /** Nome livre numa pasta: "base.ext", depois "base (2).ext"… Nunca aponta para algo que já existe. */
+  public static File livre(File dir, String base, String ext) {
+    if (dir == null || base == null) return null;
+    base = base.trim();
+    if (base.length() == 0 || base.startsWith(".")) return null;
+    if (base.length() > 180) base = base.substring(0, 180);
+    for (int i = 1; i < 1000; i++) {
+      File f = new File(dir, base + (i == 1 ? "" : " (" + i + ")") + ext);
+      if (!f.exists()) return f;
+    }
+    return null;
+  }
+
   /** Nome livre para uma cópia ao lado do original: "nome (marca).ext", depois "nome (marca 2).ext"… Nunca aponta para algo que já existe. */
   public static File copiaLivre(File original, String marca) {
     String n = original.getName();
