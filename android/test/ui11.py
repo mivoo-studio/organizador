@@ -1,0 +1,52 @@
+# Legendas e pacotes de IA (com o celular simulado)
+from playwright.sync_api import sync_playwright
+import sys
+MOCK = """
+const D=1766000000000;let ult={};window.__c=[];window.__est={ocupado:false,pecas:{texto:true,legenda:true},pacotes:[],zips:[]};
+window.App={temAcesso:()=>true,pedirAcesso:()=>{},espaco:()=>JSON.stringify({total:256e9,dados:235e9,livre:25e9}),vibrar:()=>{},miniaturas:j=>{},
+ iniciar:k=>{ult[k]={itens:[]};setTimeout(()=>chegou(k),30)},pegar:k=>JSON.stringify(ult[k]),
+ listarPasta:rel=>{ult.pasta={rel,itens:[['rap.mp3',0,5e6,D,0],['clipe.mp4',0,9e7,D,0],['foto1.jpg',0,3e6,D,0]]};setTimeout(()=>chegou('pasta'),30)},
+ salvarDados:j=>{window.__sd=j},iaEstado:()=>JSON.stringify(window.__est),copiar:t=>{window.__c.push(['copiar',t]);return true},
+ iaInstalar:n=>{window.__c.push(['instalar',n]);ult.iaProg={tipo:'instala',parte:.5};setTimeout(()=>chegou('iaProg'),40);setTimeout(()=>{window.__est.pacotes=[{id:'legendas-rapido',tam:36e7}];ult.iaInstalou={id:'legendas-rapido',nome:n};chegou('iaInstalou')},400)},
+ iaRemover:id=>{window.__c.push(['remover',id]);window.__est.pacotes=[];return true},iaCancelar:()=>{window.__c.push(['cancelar'])},
+ legendar:(g,p,i,pk)=>{window.__c.push(['legendar',g,p,i,pk]);ult.iaProg={tipo:'legenda',parte:.42,falas:7,ultima:'<b>fala</b> de teste'};setTimeout(()=>chegou('iaProg'),40)}};
+window.__fim=r=>{ult.legendou=r;chegou('legendou')};
+"""
+OK=[0,0]
+def ck(nome,cond,extra=''):
+  OK[0 if cond else 1]+=1; print(('  ok  ' if cond else '  ERRO '),nome,extra)
+with sync_playwright() as p:
+  b=p.chromium.launch(); c=b.new_context(viewport={'width':412,'height':880},has_touch=True,is_mobile=True,device_scale_factor=2)
+  c.add_init_script(MOCK); g=c.new_page(); er=[]; g.on('pageerror',lambda e:er.append(str(e)))
+  W=lambda ms=350: g.wait_for_timeout(ms); E=g.evaluate
+  g.goto(sys.argv[1]+'#arquivos'); W(900)
+  ck('lista a pasta','rap.mp3' in g.inner_text('main'))
+  def segura(nome):
+    E("n=>arqOpc(A.itens.findIndex(x=>x.n===n))",nome); W(400)
+  segura('rap.mp3'); t=g.inner_text('#f'); ck('segurar um áudio mostra Criar legenda','Criar legenda' in t,t[:80].replace('\n','|'))
+  g.tap('#f [data-a=arqLegenda]'); W(500); t=g.inner_text('#f'); ck('sem pacote: explica e oferece copiar o link','Falta o pacote' in t and 'Copiar o link' in t)
+  g.tap('#f [data-a=iaLink]'); W(200); ck('copia o link dos pacotes',E('window.__c').count(['copiar','https://github.com/mivoo-studio/organizador/releases/tag/pacotes-ia'])==1)
+  g.tap('#f .fx'); W(400)
+  E("window.__est.zips=[{nome:'organizador-pacote-legendas-rapido.zip',id:'legendas-rapido',tam:36e7}]")
+  segura('rap.mp3'); g.tap('#f [data-a=arqLegenda]'); W(500); t=g.inner_text('#f'); ck('com o zip na Download: oferece instalar','Instalar Legendas · rápido' in t,t[:120].replace('\n','|'))
+  g.tap('#f [data-a=iaInstalar]'); W(150); ck('mostra a barra de instalação',g.locator('#iab').count()==1); W(900)
+  t=g.inner_text('#f'); ck('instalou e voltou direto para criar a legenda','Idioma falado' in t and 'Francês' in t and ['instalar','organizador-pacote-legendas-rapido.zip'] in E('window.__c'),t[:80].replace('\n','|'))
+  ck('com um pacote só não pergunta o modelo','Modelo' not in t)
+  g.tap('#f [data-a=legIdioma][data-v=fr]'); W(250); g.tap('#f [data-a=legIr]'); W(300)
+  ck('manda legendar com idioma e pacote',E('window.__c')[-1]==['legendar',False,0,'fr','legendas-rapido'],str(E('window.__c')[-1]))
+  ck('progresso: porcentagem, falas e última fala como texto','42%' in g.inner_text('#iat') and '7 falas' in g.inner_text('#iat') and g.inner_text('#iau')=='<b>fala</b> de teste' and g.locator('#iau b').count()==0)
+  g.tap('#f [data-a=iaCancelar]'); W(150); ck('cancelar avisa o app',['cancelar'] in E('window.__c') and 'Parando' in g.inner_text('#iat'))
+  E("window.__fim({saida:'rap.srt',falas:31,seg:140,dur:200,galeria:false})"); W(500); t=g.inner_text('#f'); ck('fim: mostra o nome, as falas e o tempo','Legenda pronta' in t and 'rap.srt' in t and '31 falas' in t and '2 min' in t,t.replace('\n','|')[:160])
+  for r,frase in (({'vazio':True},'Não encontrei fala'),({'semSom':True},'Não achei som'),({'erro':True,'motivo':'<i>x</i>'},'Não consegui criar')):
+    E("r=>window.__fim(r)",r); W(350); ck('aviso: '+frase,frase in g.inner_text('#f') and g.locator('#f i:not(.pux)').count()==0)
+  E("window.__est.ocupado=true"); E("legAbrir(false,0)"); W(300); ck('não começa duas tarefas de IA ao mesmo tempo','Já tem uma tarefa' in g.inner_text('#f')); E("window.__est.ocupado=false")
+  E("window.__est.pecas.legenda=false"); E("legAbrir(false,0)"); W(300); ck('sem a peça de áudio: avisa em vez de quebrar','indisponíveis' in g.inner_text('#f')); E("window.__est.pecas.legenda=true")
+  E("window.__est.pacotes.push({id:'legendas-preciso',tam:55e7})"); E("legAbrir(false,1)"); W(300); t=g.inner_text('#f'); ck('com dois pacotes deixa escolher o modelo','Preciso' in t and 'Rápido' in t)
+  g.tap('#f [data-a=legPacote][data-v=legendas-preciso]'); W(250); g.tap('#f [data-a=legIr]'); W(250); ck('usa o modelo escolhido',E('window.__c')[-1]==['legendar',False,1,'fr','legendas-preciso'],str(E('window.__c')[-1]))
+  E("window.__fim({cancelado:true})"); W(500)
+  E("location.hash='#ia'"); W(600); t=g.inner_text('main'); ck('tela Inteligência lista o que funciona e os pacotes','PACOTES INSTALADOS' in t and 'Legendas · rápido' in t and 'Ler o texto de imagens' in t)
+  g.tap('main [data-a=iaRemover] >> nth=0'); W(400); ck('remove um pacote',['remover','legendas-rapido'] in E('window.__c'))
+  g.screenshot(path='/home/claude/work/ia.png')
+  E("location.hash='#inicio'"); W(500); ck('início leva para Inteligência',g.locator('main a[href="#ia"]').count()==1)
+  ck('sem erro de script',not er,str(er[:3])); b.close()
+print('TOTAL ok',OK[0],'erros',OK[1])
