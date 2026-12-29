@@ -261,6 +261,7 @@ public class Arquivos {
     String n = original.getName();
     int p = n.lastIndexOf('.');
     String base = p > 0 ? n.substring(0, p) : n, ext = p > 0 ? n.substring(p) : "";
+    base = base.replaceFirst(" \\(" + java.util.regex.Pattern.quote(marca) + "( \\d+)?\\)$", "");   // não empilha "(editado) (editado)"
     if (base.length() > 180) base = base.substring(0, 180);
     File dir = original.getParentFile();
     for (int i = 1; i < 1000; i++) {

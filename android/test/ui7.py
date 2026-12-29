@@ -10,7 +10,7 @@ window.App={temAcesso:()=>true,pedirAcesso:()=>{},espaco:()=>JSON.stringify({tot
  pdfLer:(ini,n)=>btoa(PDF_BIN.slice(ini,ini+n)),pdfPagina:(id,n)=>{},
  pdfInfo:()=>JSON.stringify({tam:PDF_TAM,cofre:false,mod:D,local:'Documents/Contratos'}),
  pdfSalvarIni:()=>{window.__out=[];return true},pdfSalvarParte:b=>{window.__out.push(b);return true},
- vibrar:t=>{},pdfAbrirSalvo:()=>{window.__abriu=1;return JSON.stringify({paginas:PDF_PAGS,tam:PDF_TAM})},pdfSalvarFim:ok=>{window.__fim.push(ok);return ok?JSON.stringify({nome:'relatorio (editado).pdf',tam:atob(window.__out.join('')).length}):'{"erro":true}'},
+ vibrar:t=>{},pdfAbrirSalvo:()=>{window.__abriu=1;return JSON.stringify({paginas:PDF_PAGS,tam:PDF_TAM})},pdfSalvarFim:(ok,sub)=>{window.__fim.push(ok);window.__sub=sub;return ok?JSON.stringify({substituiu:!!sub,nome:sub?'relatorio.pdf':'relatorio (editado).pdf',tam:atob(window.__out.join('')).length}):'{"erro":true}'},
  miniaturas:j=>{},abrir:j=>{},info:i=>'{}',dados:()=>JSON.stringify(window.__dados||{}),salvarDados:j=>{window.__salvo=j;return true},subpastas:r=>'{"pastas":[]}',cofreEstado:()=>'{}',seguro:b=>{},cofreTrancar:()=>{}};
 """
 OK=[0,0]
@@ -48,7 +48,7 @@ def roda(origem):
     ck('horizontal: página 2 com texto','pagina 2 ' in g.locator('.pag[data-p="1"] .textLayer').inner_text())
     # girar todas
     g.tap('[data-x=pconf]'); W(); g.tap('[data-a=pdfGirar]'); W(900)
-    ck('girar: aparece salvar cópia e desfazer',g.is_visible('[data-a=pdfSalvar]') and g.is_visible('[data-a=pdfDesfaz]'))
+    ck('girar: aparece salvar cópia e desfazer',g.is_visible('.barra [data-x=psalvar]') and g.is_visible('[data-a=pdfDesfaz]'))
     g.tap('#f [data-a=x]'); W(700)
     r=g.evaluate("(()=>{const e=document.querySelector('.pag[data-p=\"1\"]'),a=e.getBoundingClientRect(),t=e.querySelector('.textLayer'),s=[...t.querySelectorAll('span')].find(x=>x.textContent.includes('Capitulo')).getBoundingClientRect();return [a.width,a.height,t.dataset.mainRotation,s.left-a.left,s.top-a.top,s.width,s.height,a.left,a.top]})()")
     ck('girar: página deitada, continua na 2, texto acompanha o giro',r[0]>r[1] and g.inner_text('#pgn')=='2 / 12' and r[2]=='90' and r[6]>r[5] and r[3]>r[0]*0.6,str([round(x) if isinstance(x,(int,float)) else x for x in r]))
@@ -56,7 +56,7 @@ def roda(origem):
     # volta para vertical e gira mais 3 (volta ao normal)
     g.tap('[data-x=pconf]'); W(); g.tap('[data-a=pdfDir][data-v=v]'); W(500)
     for _ in range(3): g.tap('[data-a=pdfGirar]'); W(500)
-    ck('quatro giros voltam ao normal: sem mudanças',g.locator('[data-a=pdfSalvar]').count()==0 and g.evaluate('pdfMudou()')==False)
+    ck('quatro giros voltam ao normal: sem mudanças',g.locator('[data-x=psalvar]').count()==0 and g.evaluate('pdfMudou()')==False)
     # organizar
     g.tap('[data-a=pdfOrg]'); W(900); ck('organizar: 12 páginas com miniatura',g.locator('#og .pc').count()==12 and g.evaluate("[...document.querySelectorAll('#og canvas')].filter(c=>c.width>10).length")==12)
     g.tap('#og .pc[data-o="0"]'); W(); ck('tocar escolhe e mostra os botões',g.is_visible('#ob') and g.locator('#og .pc.on').count()==1)
@@ -70,11 +70,11 @@ def roda(origem):
     ck('arrastar não rolou a tela do painel',g.evaluate("document.getElementById('po').scrollTop")==0)
     # rolar o painel sem segurar não arrasta nada
     antes=g.evaluate('V.ordem.join()'); arrasta(200,700,200,300); W(400); ck('rolar o painel não muda a ordem',g.evaluate('V.ordem.join()')==antes)
-    ck('botão vira Salvar cópia quando há mudança',g.inner_text('#obp')=='Salvar cópia')
+    ck('em cima fica só o ícone de salvar',g.get_attribute('#obp','aria-label')=='Salvar as mudanças' and g.inner_text('#obp').strip()=='')
     g.screenshot(path='/home/claude/work/s5.png')
-    g.tap('[data-x=orgPronto]')
+    g.tap('[data-x=orgPronto]'); W(500); ck('ícone abre as duas escolhas',g.is_visible('[data-a=pdfSalvar]') and g.is_visible('[data-a=pdfSubst]')); g.screenshot(path='/home/claude/work/s5b.png'); g.tap('[data-a=pdfSalvar]')
     [g.wait_for_timeout(200) for _ in range(150) if not g.evaluate('window.__abriu')]; W(1200)
-    t=g.inner_text('#t'); ck('Pronto salva direto e avisa',g.locator('#po').count()==0 and 'Cópia salva' in t and 'relatorio (editado).pdf' in t and not g.is_visible('#f'),t[:120]); g.screenshot(path='/home/claude/work/s6.png')
+    t=g.inner_text('#t'); ck('salvar cópia grava e avisa',g.locator('#po').count()==0 and 'Cópia salva' in t and 'relatorio (editado).pdf' in t and not g.is_visible('#f'),t[:120]); g.screenshot(path='/home/claude/work/s6.png')
     ck('leitor passa para a cópia (nome no topo, sem mudanças pendentes)','relatorio (editado).pdf' in g.inner_text('.barra b') and g.evaluate('pdfMudou()')==False)
     saida=base64.b64decode(''.join(g.evaluate('window.__out')))
     rd=PdfReader(io.BytesIO(saida)); ordem=[]; 
@@ -83,6 +83,9 @@ def roda(origem):
     ck('arquivo gravado: ordem certa',ordem==[5,2,3,1,4,6,7,8,9,10,11,12],str(ordem))
     ck('arquivo gravado: só a página 1 girada 90°',[pg.rotation for pg in rd.pages]==[0,0,0,90,0,0,0,0,0,0,0,0],str([pg.rotation for pg in rd.pages]))
     ck('arquivo gravado: fim avisado como ok',g.evaluate('window.__fim')==[True])
+    g.evaluate('window.__abriu=0'); g.tap('[data-x=pconf]'); W(); g.tap('[data-a=pdfGirar]'); W(600); g.tap('#f .fx'); W(400); g.screenshot(path='/home/claude/work/s7.png'); g.tap('.barra [data-x=psalvar]'); W(400); g.tap('[data-a=pdfSubst]')
+    [g.wait_for_timeout(200) for _ in range(150) if not g.evaluate('window.__abriu')]; W(1000)
+    ck('substituir o original: avisa e pede a troca',g.evaluate('window.__sub')==True and 'Original substituído' in g.inner_text('#t') and g.inner_text('.barra b')=='relatorio.pdf' and g.evaluate('pdfMudou()')==False,g.inner_text('#t'))
     g.tap('[data-x=pconf]'); W(); g.tap('[data-a=pdfGirar]'); W(600); g.screenshot(path='/home/claude/work/s7.png'); g.tap('[data-a=pdfDesfaz]'); W(900); ck('desfazer volta ao original',g.evaluate('pdfMudou()')==False and not g.is_visible('#f'))
     # voltar do celular com o painel aberto
     g.tap('[data-x=pconf]'); W(); g.tap('[data-a=pdfOrg]'); W(500); g.go_back(); W(600); ck('voltar fecha só o painel',g.locator('#po').count()==0 and g.is_visible('#v'))

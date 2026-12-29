@@ -11,6 +11,7 @@ public class T6 {
     new FileOutputStream(c1).close();
     File c2 = Arquivos.copiaLivre(o, "editado");
     ok(c2.getName().equals("contrato.final (editado 2).pdf"), "segunda cópia não cai em cima da primeira: " + c2.getName());
+    ok(Arquivos.copiaLivre(c1, "editado").getName().equals("contrato.final (editado 2).pdf"), "editar um arquivo já editado não empilha (editado) (editado)");
     File s = new File(r, "semponto"); new FileOutputStream(s).close();
     ok(Arquivos.copiaLivre(s, "editado").getName().equals("semponto (editado)"), "arquivo sem extensão");
     File raiz = new File(r, "raiz"); new File(raiz, "Documents/Brand").mkdirs(); new File(raiz, "Download").mkdirs(); new File(raiz, "Android/data").mkdirs();

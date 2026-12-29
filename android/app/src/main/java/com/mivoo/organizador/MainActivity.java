@@ -879,16 +879,27 @@ public class MainActivity extends Activity {
       }
     }
 
-    @JavascriptInterface public String pdfSalvarFim(boolean ok) {
+    /** Termina a gravação. Sem substituir: vira "nome (editado).pdf". Substituindo: o original vai antes para a lixeira do app (dá para restaurar) e o novo fica com o nome dele. */
+    @JavascriptInterface public String pdfSalvarFim(boolean ok, boolean substituir) {
       synchronized (travaPdf) {
         try {
           if (!ok || gravaSaida == null || gravaTotal < 20) { soltarGravacao(false); return "{\"erro\":true}"; }
           gravaSaida.getFD().sync();
           gravaSaida.close(); gravaSaida = null;
-          File fim = Arquivos.copiaLivre(gravaDe, "editado");
-          if (fim == null || fim.exists() || !gravaTmp.renameTo(fim)) { soltarGravacao(false); return "{\"erro\":true}"; }
+          File fim = null;
+          boolean trocou = false;
+          if (substituir) {
+            File r = raiz(), orig = gravaDe;
+            String p = orig.getPath(), rp = r.getPath() + File.separator;
+            if (p.startsWith(rp) && Lixeira.mover(r, p.substring(rp.length())) && !orig.exists() && gravaTmp.renameTo(orig)) { fim = orig; trocou = true; }
+          }
+          if (fim == null) {
+            fim = Arquivos.copiaLivre(gravaDe, "editado");
+            if (fim == null || fim.exists() || !gravaTmp.renameTo(fim)) { soltarGravacao(false); return "{\"erro\":true}"; }
+          }
           gravaTmp = null; gravaFim = fim;
-          return new JSONObject().put("nome", fim.getName()).put("tam", fim.length()).toString();
+          esquecer();
+          return new JSONObject().put("nome", fim.getName()).put("tam", fim.length()).put("substituiu", trocou).toString();
         } catch (Throwable t) { soltarGravacao(false); return "{\"erro\":true}"; }
       }
     }
