@@ -1,0 +1,51 @@
+name: Reconhecer bibliotecas de IA
+on:
+  push:
+    branches: [app]
+    paths: ['.github/workflows/reconhecer.yml']
+permissions:
+  contents: write
+jobs:
+  reconhecer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - name: Levantar versões, tamanhos e assinaturas
+        run: |
+          mkdir -p resultado aar && R=resultado/reconhecimento.md
+          {
+            echo "# sherpa-onnx: o que existe"; echo
+            TAG=$(gh release list -R k2-fsa/sherpa-onnx --exclude-pre-releases -L 30 --json tagName,isLatest -q '.[] | select(.tagName|test("^v[0-9]")) | .tagName' | head -1)
+            echo "Versão: $TAG"; echo; echo '## Arquivos da versão (aar e java)'; echo '```'
+            gh release view "$TAG" -R k2-fsa/sherpa-onnx --json assets -q '.assets[] | select(.name|test("aar|java|jar")) | "\(.size)\t\(.name)"'
+            echo '```'; echo; echo '## Modelos (whisper, vad, separação, redução de ruído)'; echo '```'
+            for T in asr-models source-separation-models speech-enhancement-models; do
+              echo "--- $T"; gh release view "$T" -R k2-fsa/sherpa-onnx --json assets -q '.assets[] | select(.name|test("whisper-(tiny|base|small|medium|turbo|large-v3|distil)|silero|vad|spleeter|uvr|gtcrn|dpdfnet|denois")) | "\(.size)\t\(.name)"' 2>&1 | sort -k2 | head -80
+            done
+            echo '```'
+          } > $R
+          AAR=$(gh release view "$TAG" -R k2-fsa/sherpa-onnx --json assets -q '.assets[].name' | grep -E '^sherpa-onnx-[0-9.]+\.aar$' | head -1)
+          [ -n "$AAR" ] || AAR=$(gh release view "$TAG" -R k2-fsa/sherpa-onnx --json assets -q '.assets[].name' | grep -E '\.aar$' | head -1)
+          gh release download "$TAG" -R k2-fsa/sherpa-onnx -p "$AAR" -D aar
+          cd aar && unzip -q "$AAR" && cd ..
+          {
+            echo; echo "## Dentro de $AAR"; echo '```'; unzip -l "aar/$AAR" | awk '{print $1, $4}' | grep -E "\.so$|classes.jar|AndroidManifest" ; echo '```'
+            echo; echo '## Manifesto da biblioteca'; echo '```'; cat aar/AndroidManifest.xml; echo '```'
+            echo; echo '## Todas as classes'; echo '```'; unzip -l aar/classes.jar | awk '{print $4}' | grep '\.class$' | grep -v '\$' | sed 's/\.class$//' | tr '\n' ' '; echo; echo '```'
+            echo; echo '## Assinaturas'; echo '```'
+            for C in OfflineRecognizer OfflineRecognizerConfig OfflineModelConfig OfflineWhisperModelConfig OfflineStream OfflineRecognizerResult FeatureConfig Vad VadModelConfig SileroVadModelConfig SpeechSegment OfflineSourceSeparation OfflineSourceSeparationConfig OfflineSourceSeparationModelConfig OfflineSourceSeparationSpleeterModelConfig OfflineSourceSeparationUvrModelConfig OfflineSpeechDenoiser OfflineSpeechDenoiserConfig OfflineSpeechDenoiserModelConfig OfflineSpeechDenoiserGtcrnModelConfig DenoisedAudio WaveReader WaveData; do
+              javap -cp aar/classes.jar "com.k2fsa.sherpa.onnx.$C" 2>&1 | grep -v "Compiled from" ; echo
+            done
+            echo '```'
+          } >> $R
+      - name: Guardar no ramo testes-ia-resultado
+        if: always()
+        run: |
+          cd resultado && [ -f reconhecimento.md ] || echo "não terminou" > reconhecimento.md
+          git init -q -b tmp && git config user.name "github-actions" && git config user.email "actions@users.noreply.github.com"
+          git add -A && git commit -q -m "Reconhecimento ${{ github.sha }}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" tmp:testes-ia-reconhecimento
