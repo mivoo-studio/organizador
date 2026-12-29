@@ -99,6 +99,44 @@ public class Arquivos {
     } catch (IOException e) { return null; }
   }
 
+  /** Copia um arquivo para outra pasta (ou para a mesma), com outro nome se quiser. Nunca sobrescreve: se o nome já existe, vira "nome (cópia)". Devolve o caminho da cópia ou null. */
+  public static String copiar(File raiz, String relOrigem, String relDestino, String novoNome) {
+    File tmp = null;
+    try {
+      File o = new File(raiz, relOrigem);
+      if (!o.isFile() || !o.getCanonicalPath().equals(o.getAbsolutePath()) || !o.getPath().startsWith(raiz.getPath() + File.separator)) return null;
+      String r = rel(raiz, o);
+      if (r.startsWith(Lixeira.PASTA + File.separator) || r.equals("Android") || r.startsWith("Android" + File.separator) || o.getName().startsWith(".")) return null;
+      if (pasta(raiz, rel(raiz, o.getParentFile())) == null) return null;
+      File d = pasta(raiz, relDestino);
+      if (d == null) return null;
+      String nome = o.getName();
+      if (novoNome != null && novoNome.trim().length() > 0) {
+        int p = nome.lastIndexOf('.');
+        nome = novoNome.trim() + (p > 0 ? nome.substring(p) : "");
+        if (!Galeria.nomeValido(nome)) return null;
+      }
+      File dest = new File(d, nome);
+      if (dest.exists()) dest = copiaLivre(dest, "cópia");
+      if (dest == null || dest.exists()) return null;
+      if (d.getUsableSpace() < o.length() + 50L * 1024 * 1024) return null;
+      tmp = new File(d, ".organizador-" + System.nanoTime() + ".parte");
+      java.io.FileInputStream in = new java.io.FileInputStream(o);
+      try {
+        java.io.FileOutputStream out = new java.io.FileOutputStream(tmp);
+        try {
+          byte[] b = new byte[1 << 16];
+          int k;
+          while ((k = in.read(b)) > 0) out.write(b, 0, k);
+          out.getFD().sync();
+        } finally { out.close(); }
+      } finally { in.close(); }
+      if (tmp.length() != o.length() || !tmp.renameTo(dest)) { tmp.delete(); return null; }
+      dest.setLastModified(o.lastModified());
+      return rel(raiz, dest);
+    } catch (IOException e) { if (tmp != null) tmp.delete(); return null; }
+  }
+
   /** Manda todos os arquivos da pasta para a lixeira e remove as pastas que ficarem vazias. Devolve os caminhos movidos. */
   public static List<String> pastaParaLixeira(File raiz, String rel) {
     List<String> movidos = new ArrayList<String>();

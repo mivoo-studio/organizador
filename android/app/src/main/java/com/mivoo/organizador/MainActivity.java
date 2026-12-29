@@ -769,6 +769,24 @@ public class MainActivity extends Activity {
       } });
     }
 
+    @JavascriptInterface public void arqCopiar(final String posicoes, final String destino, final String nome) {
+      tarefa("arqCopiou", new java.util.concurrent.Callable<String>() { public String call() throws Exception {
+        JSONArray idx = new JSONArray(posicoes);
+        File r = raiz();
+        int n = 0;
+        List<String> novos = new ArrayList<String>();
+        for (int i = 0; i < idx.length(); i++) {
+          int p = idx.getInt(i);
+          String c = caminhoDe(p);
+          String v = c == null || ehPasta(p) ? null : Arquivos.copiar(r, c, destino, idx.length() == 1 ? nome : null);
+          if (v != null) { n++; novos.add(v); }
+        }
+        reler(r, novos);
+        esquecer(); listaAtual = null;
+        return new JSONObject().put("n", n).put("falhou", idx.length() - n).put("destino", destino).toString();
+      } });
+    }
+
     @JavascriptInterface public String pdfArq(int idx) {
       try {
         String c = caminhoDe(idx);
