@@ -53,6 +53,6 @@ try:
     g.evaluate('window.__K.aberto=false;trancou()'); W(); print('sair do app tranca a tela','Digite o PIN' in T())
     g.tap('nav a >> nth=1'); g.wait_for_selector('.cel[data-h]'); segura('.cel[data-h="0"]'); g.tap('#f [data-a=cofreUm]'); W(); print('com PIN confirma','Mover 1 para o cofre?' in g.inner_text('#f')); g.tap('#f [data-a=cofreGuardaG]'); W(400); print('guardou da galeria',LOG('guardarMidia'),'1 arquivo foi para o cofre' in T(), g.locator('.cel[data-h]').count())
     g.tap('nav a >> nth=2'); g.wait_for_selector('[data-a=arqToque]'); segura('[data-a=arqToque] >> nth=1'); g.tap('#f [data-a=arqCofreUm]'); W(); g.tap('#f [data-a=cofreGuardaA]'); W(400); print('guardou de arquivos',LOG('guardarArq'),'1 arquivo foi para o cofre' in T())
-    segura('[data-a=arqToque] >> nth=0'); print('pasta nao tem opcao de cofre',g.locator('#f [data-a=arqCofreUm]').count()==0)
+    segura('[data-a=arqToque] >> nth=0'); print('pasta agora tem opcao de cofre',g.locator('#f [data-a=arqCofreUm]').count()==1)
     print('erros',er); b.close()
 finally: s.terminate()

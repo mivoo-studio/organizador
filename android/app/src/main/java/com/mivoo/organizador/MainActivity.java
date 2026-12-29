@@ -396,6 +396,23 @@ public class MainActivity extends Activity {
   }
 
   /** Avisa a galeria do sistema que estes caminhos mudaram. */
+  private static void juntarArquivos(File d, List<File> fs, int nivel) {
+    File[] l = nivel > 40 || fs.size() >= 5000 ? null : d.listFiles();
+    if (l == null) return;
+    for (File f : l) {
+      if (f.getName().startsWith(".")) continue;
+      if (f.isDirectory()) juntarArquivos(f, fs, nivel + 1);
+      else if (f.isFile() && fs.size() < 5000) fs.add(f);
+    }
+  }
+  /** Apaga a pasta e as subpastas só se estiverem totalmente vazias (File.delete não apaga pasta com conteúdo). */
+  private static void apagarVazias(File d, int nivel) {
+    File[] l = nivel > 40 ? null : d.listFiles();
+    if (l == null) return;
+    for (File f : l) if (f.isDirectory()) apagarVazias(f, nivel + 1);
+    String[] resto = d.list();
+    if (resto != null && resto.length == 0) d.delete();
+  }
   private void reler(File r, List<String> rels) {
     if (rels.isEmpty()) return;
     String[] p = new String[rels.size()];
@@ -610,6 +627,31 @@ public class MainActivity extends Activity {
         ultimoMapa = null; ultimosDups = null; ultimo = null;
         if (!daGaleria) { ultimaGaleria = null; listaAtual = null; }
         return new JSONObject().put("galeria", daGaleria).put("ok", ok).put("falhou", falhou).toString();
+      } });
+    }
+
+    /** Guarda no cofre todos os arquivos de uma pasta da lista aberta (com as subpastas) e apaga as pastas que ficarem vazias. */
+    @JavascriptInterface public void cofreGuardarPasta(final int idx) {
+      tarefa("cofreGuardou", new java.util.concurrent.Callable<String>() { public String call() throws Exception {
+        if (!tranca.temPin()) return "{\"erro\":true}";
+        File r = raiz();
+        String c = ehPasta(idx) ? caminhoDe(idx) : null;
+        File d = c == null ? null : Arquivos.pasta(r, c);
+        if (d == null || Arquivos.protegida(c)) return "{\"erro\":true}";
+        List<File> fs = new ArrayList<File>();
+        juntarArquivos(d, fs, 0);
+        JSONArray ok = new JSONArray();
+        int falhou = 0;
+        List<String> mudou = new ArrayList<String>();
+        String rp = r.getPath() + File.separator;
+        for (File f : fs) {
+          String rel = f.getPath().substring(rp.length());
+          if (Cofre.guardar(r, rel, baseCofre) != null) { ok.put(mudou.size()); mudou.add(rel); } else falhou++;
+        }
+        apagarVazias(d, 0);
+        reler(r, mudou);
+        ultimoMapa = null; ultimosDups = null; ultimo = null; ultimaGaleria = null; listaAtual = null;
+        return new JSONObject().put("galeria", false).put("ok", ok).put("falhou", falhou).toString();
       } });
     }
 
