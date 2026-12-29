@@ -1,0 +1,1027 @@
+package com.mivoo.organizador;
+
+import android.app.Activity;
+import android.app.KeyguardManager;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Matrix;
+import android.graphics.pdf.PdfRenderer;
+import android.os.ParcelFileDescriptor;
+import android.media.ExifInterface;
+import android.media.MediaMetadataRetriever;
+import android.media.ThumbnailUtils;
+import android.media.MediaScannerConnection;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Environment;
+import android.os.StatFs;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.security.MessageDigest;
+import java.util.UUID;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+public class MainActivity extends Activity {
+  private WebView web;
+  private final Map<String, String> caixa = new ConcurrentHashMap<String, String>();
+  private final ExecutorService fila = Executors.newSingleThreadExecutor();
+  private volatile Scanner.Resultado ultimo;
+  private volatile Scanner.Mapa ultimoMapa;
+  private volatile List<Duplicados.Grupo> ultimosDups;
+  private volatile List<Galeria.Item> ultimaGaleria;
+  private volatile String pastaAtual;
+  private Tranca tranca;
+  private File baseCofre;
+  private volatile boolean cofreAberto;
+  private volatile File pdfAtual;
+  private volatile boolean pdfDoCofre;
+  private final Object travaPdf = new Object();
+  private volatile List<Arquivos.Ent> listaAtual;
+  private final ExecutorService filaMini = Executors.newFixedThreadPool(2);
+
+  @Override protected void onCreate(Bundle b) {
+    super.onCreate(b);
+    tranca = new Tranca(getFilesDir());
+    baseCofre = new File(getFilesDir(), "cofre");
+    web = new WebView(this);
+    web.setBackgroundColor(0xff07090d);
+    WebSettings s = web.getSettings();
+    s.setJavaScriptEnabled(true);
+    s.setBlockNetworkLoads(true);
+    s.setAllowContentAccess(false);
+    s.setAllowFileAccess(true);            // só para mostrar fotos e vídeos do aparelho; a página é a do próprio app
+    s.setTextZoom(100);
+    web.addJavascriptInterface(new Ponte(), "App");
+    web.loadUrl("file:///android_asset/index.html");
+    setContentView(web);
+  }
+
+  @Override protected void onResume() {
+    super.onResume();
+    web.evaluateJavascript("window.voltou&&voltou()", null);
+  }
+
+  /** Sair do app tranca o cofre. */
+  @Override protected void onStop() {
+    super.onStop();
+    trancarCofre();
+  }
+
+  private void trancarCofre() {
+    boolean estava = cofreAberto;
+    cofreAberto = false;
+    File[] fs = new File(getCacheDir(), "cofre-ver").listFiles();
+    if (fs != null) for (File f : fs) f.delete();
+    if (pdfDoCofre) { pdfAtual = null; pdfDoCofre = false; limparPdf(); }
+    if (estava) web.post(new Runnable() { public void run() { web.evaluateJavascript("window.trancou&&trancou()", null); } });
+  }
+
+  @Override protected void onActivityResult(int pedido, int resultado, Intent dados) {
+    super.onActivityResult(pedido, resultado, dados);
+    if (pedido == 77 && resultado == RESULT_OK) {
+      cofreAberto = true;
+      web.post(new Runnable() { public void run() { web.evaluateJavascript("window.abriuCofre&&abriuCofre()", null); } });
+    }
+  }
+
+  private void limparPdf() {
+    File[] fs = new File(getCacheDir(), "pdf").listFiles();
+    if (fs != null) for (File f : fs) f.delete();
+  }
+
+  /** Prepara um PDF para leitura dentro do app e devolve quantas páginas tem. */
+  private String abrirPdf(File f, boolean doCofre) {
+    synchronized (travaPdf) {
+      try {
+        limparPdf();
+        pdfAtual = null;
+        PdfRenderer r = new PdfRenderer(ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY));
+        int n;
+        try { n = r.getPageCount(); } finally { r.close(); }
+        pdfAtual = f; pdfDoCofre = doCofre;
+        return new JSONObject().put("paginas", n).put("tam", f.length()).toString();
+      } catch (Throwable t) { return "{\"erro\":true}"; }
+    }
+  }
+
+  /** Desenha uma página do PDF aberto numa imagem guardada no cache do app. */
+  private String paginaPdf(int n) {
+    synchronized (travaPdf) {
+      try {
+        File f = pdfAtual;
+        if (f == null) return "";
+        File dir = new File(getCacheDir(), "pdf");
+        dir.mkdirs();
+        File out = new File(dir, "p" + n + ".jpg");
+        if (out.isFile() && out.length() > 0) return Uri.fromFile(out).toString();
+        PdfRenderer r = new PdfRenderer(ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY));
+        try {
+          if (n < 0 || n >= r.getPageCount()) return "";
+          PdfRenderer.Page p = r.openPage(n);
+          try {
+            double escala = Math.min(1440.0 / p.getWidth(), 2600.0 / p.getHeight());
+            Bitmap b = Bitmap.createBitmap(Math.max(1, (int) (p.getWidth() * escala)), Math.max(1, (int) (p.getHeight() * escala)), Bitmap.Config.ARGB_8888);
+            b.eraseColor(0xffffffff);
+            p.render(b, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
+            return gravar(b, out, 88) ? Uri.fromFile(out).toString() : "";
+          } finally { p.close(); }
+        } finally { r.close(); }
+      } catch (Throwable t) { return ""; }
+    }
+  }
+
+  private File miniCofre(Cofre.Item it) {
+    try {
+      String e = Galeria.ext(it.nome);
+      if (!e.equals("pdf") && !Galeria.VIDEO.contains(e) && !Galeria.FOTO.contains(e)) return null;
+      File out = new File(it.arquivo.getParentFile(), "mini.jpg");
+      if (out.isFile() && out.length() > 0) return out;
+      Bitmap q = imagemPequena(it.arquivo, e);
+      if (q == null) return null;
+      if (q.getWidth() > 256) q = Bitmap.createScaledBitmap(q, 256, 256, true);
+      return gravar(q, out, 82) ? out : null;
+    } catch (Throwable t) { return null; }
+  }
+
+  @Override public void onBackPressed() {
+    if (web.canGoBack()) web.goBack(); else super.onBackPressed();
+  }
+
+  @Override protected void onDestroy() {
+    fila.shutdownNow();
+    filaMini.shutdownNow();
+    super.onDestroy();
+  }
+
+  private void avisar(final String chave) {
+    web.post(new Runnable() { public void run() { web.evaluateJavascript("chegou('" + chave + "')", null); } });
+  }
+
+  private static File raiz() throws Exception {
+    return Environment.getExternalStorageDirectory().getCanonicalFile();
+  }
+
+  private String lerMapa() throws Exception {
+    File r = raiz();
+    Scanner.Mapa m = Scanner.mapear(r, 300);
+    ultimoMapa = m;
+    JSONArray cats = new JSONArray();
+    long soma = 0;
+    for (int i = 0; i < Scanner.CATS.length; i++) {
+      JSONArray arqs = new JSONArray();
+      for (Scanner.Arq a : m.maiores.get(i)) arqs.put(new JSONObject().put("c", a.caminho).put("t", a.tam));
+      cats.put(new JSONObject().put("id", Scanner.CATS[i]).put("total", m.total[i]).put("qtd", m.qtd[i]).put("arqs", arqs));
+      soma += m.total[i];
+    }
+    return new JSONObject().put("cats", cats).put("soma", soma).put("lixo", Lixeira.total(r)).toString();
+  }
+
+  private String lerGaleria() throws Exception {
+    List<Galeria.Item> l = Galeria.listar(raiz());
+    ultimaGaleria = l;
+    JSONArray a = new JSONArray();
+    for (Galeria.Item i : l) a.put(new JSONArray().put(i.caminho).put(i.tam).put(i.mod).put(i.video ? 1 : 0));
+    return new JSONObject().put("itens", a).toString();
+  }
+
+  private Galeria.Item item(int idx) {
+    List<Galeria.Item> l = ultimaGaleria;
+    return l != null && idx >= 0 && idx < l.size() ? l.get(idx) : null;
+  }
+
+  private static String chave(Galeria.Item it) throws Exception {
+    byte[] d = MessageDigest.getInstance("SHA-1").digest((it.caminho + "|" + it.mod + "|" + it.tam).getBytes("UTF-8"));
+    StringBuilder b = new StringBuilder();
+    for (byte x : d) b.append(String.format("%02x", x));
+    return b.toString();
+  }
+
+  private static Bitmap decodificar(File f, int alvo) {
+    BitmapFactory.Options o = new BitmapFactory.Options();
+    o.inJustDecodeBounds = true;
+    BitmapFactory.decodeFile(f.getPath(), o);
+    if (o.outWidth <= 0 || o.outHeight <= 0) return null;
+    int s = 1;
+    while (Math.min(o.outWidth, o.outHeight) / (s * 2) >= alvo) s *= 2;
+    o = new BitmapFactory.Options();
+    o.inSampleSize = s;
+    Bitmap b = BitmapFactory.decodeFile(f.getPath(), o);
+    if (b == null) return null;
+    int graus = 0;
+    try { int ori = new ExifInterface(f.getPath()).getAttributeInt("Orientation", 1); graus = ori == 6 ? 90 : ori == 3 ? 180 : ori == 8 ? 270 : 0; } catch (Throwable t) { }
+    if (graus != 0) { Matrix m = new Matrix(); m.postRotate(graus); b = Bitmap.createBitmap(b, 0, 0, b.getWidth(), b.getHeight(), m, true); }
+    return b;
+  }
+
+  private static boolean gravar(Bitmap b, File destino, int qualidade) throws Exception {
+    File tmp = new File(destino.getPath() + "." + Thread.currentThread().getId() + ".tmp");
+    FileOutputStream o = new FileOutputStream(tmp);
+    try { b.compress(Bitmap.CompressFormat.JPEG, qualidade, o); } finally { o.close(); }
+    return tmp.renameTo(destino);
+  }
+
+  /** Primeira página de um PDF, como imagem pequena. */
+  private Bitmap capaPdf(File f) {
+    synchronized (travaPdf) {
+      try {
+        PdfRenderer r = new PdfRenderer(ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY));
+        try {
+          if (r.getPageCount() < 1) return null;
+          PdfRenderer.Page p = r.openPage(0);
+          try {
+            double e = 300.0 / Math.min(p.getWidth(), p.getHeight());
+            Bitmap b = Bitmap.createBitmap(Math.max(1, (int) (p.getWidth() * e)), Math.max(1, (int) (p.getHeight() * e)), Bitmap.Config.ARGB_8888);
+            b.eraseColor(0xffffffff);
+            p.render(b, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
+            return b;
+          } finally { p.close(); }
+        } finally { r.close(); }
+      } catch (Throwable t) { return null; }
+    }
+  }
+
+  /** Imagem pequena de uma foto, de um vídeo ou da capa de um PDF. PDF mostra o topo da página. */
+  private Bitmap imagemPequena(File f, String ext) {
+    if (ext.equals("pdf")) { Bitmap b = capaPdf(f); if (b == null) return null; int l = Math.min(b.getWidth(), b.getHeight()); return Bitmap.createBitmap(b, (b.getWidth() - l) / 2, 0, l, l); }
+    Bitmap b = Galeria.VIDEO.contains(ext) ? ThumbnailUtils.createVideoThumbnail(f.getPath(), 1) : Galeria.FOTO.contains(ext) ? decodificar(f, 256) : null;
+    if (b == null) return null;
+    int l = Math.min(b.getWidth(), b.getHeight());
+    return Bitmap.createBitmap(b, (b.getWidth() - l) / 2, (b.getHeight() - l) / 2, l, l);
+  }
+
+  /** Miniatura de um arquivo qualquer do armazenamento, guardada no cache do app. */
+  private File miniArquivo(File f, String rel) {
+    try {
+      String e = Galeria.ext(f.getName());
+      if (!e.equals("pdf") && !Galeria.FOTO.contains(e) && !Galeria.VIDEO.contains(e)) return null;
+      File dir = new File(getCacheDir(), "mini");
+      dir.mkdirs();
+      File out = new File(dir, chave(new Galeria.Item("a:" + rel, f.length(), f.lastModified(), false)) + ".jpg");
+      if (out.isFile() && out.length() > 0) return out;
+      Bitmap q = imagemPequena(f, e);
+      if (q == null) return null;
+      if (q.getWidth() > 256) q = Bitmap.createScaledBitmap(q, 256, 256, true);
+      return gravar(q, out, 82) ? out : null;
+    } catch (Throwable t) { return null; }
+  }
+
+  /** Miniatura quadrada guardada no cache do app. */
+  private File mini(File r, Galeria.Item it) {
+    try {
+      File dir = new File(getCacheDir(), "mini");
+      dir.mkdirs();
+      File out = new File(dir, chave(it) + ".jpg");
+      if (out.isFile() && out.length() > 0) return out;
+      File f = new File(r, it.caminho);
+      Bitmap b = it.video ? ThumbnailUtils.createVideoThumbnail(f.getPath(), 1) : decodificar(f, 256);
+      if (b == null) return null;
+      int lado = Math.min(b.getWidth(), b.getHeight());
+      Bitmap q = Bitmap.createBitmap(b, (b.getWidth() - lado) / 2, (b.getHeight() - lado) / 2, lado, lado);
+      if (lado > 256) q = Bitmap.createScaledBitmap(q, 256, 256, true);
+      return gravar(q, out, 82) ? out : null;
+    } catch (Throwable t) { return null; }
+  }
+
+  /** Endereço para mostrar o arquivo em tela cheia. HEIC vira uma cópia JPEG no cache, porque a tela não lê HEIC. */
+  private String urlDe(File r, Galeria.Item it) {
+    try {
+      File f = new File(r, it.caminho);
+      if (!f.isFile()) return "";
+      String e = Galeria.ext(f.getName());
+      if (!e.equals("heic") && !e.equals("heif")) return Uri.fromFile(f).toString();
+      File dir = new File(getCacheDir(), "ver");
+      dir.mkdirs();
+      File out = new File(dir, chave(it) + ".jpg");
+      if (out.isFile() && out.length() > 0) return Uri.fromFile(out).toString();
+      File[] velhos = dir.listFiles();
+      if (velhos != null && velhos.length > 40) for (File v : velhos) v.delete();
+      Bitmap b = decodificar(f, 1440);
+      return b != null && gravar(b, out, 90) ? Uri.fromFile(out).toString() : "";
+    } catch (Throwable t) { return ""; }
+  }
+
+  /** Latitude e longitude gravadas no arquivo, ou null. */
+  private static double[] coords(File f, boolean video) {
+    try {
+      if (video) {
+        MediaMetadataRetriever r = new MediaMetadataRetriever();
+        try {
+          r.setDataSource(f.getPath());
+          String l = r.extractMetadata(23);
+          java.util.regex.Matcher m = l == null ? null : java.util.regex.Pattern.compile("^([+-]\\d+(?:\\.\\d+)?)([+-]\\d+(?:\\.\\d+)?)").matcher(l);
+          return m != null && m.find() ? new double[]{Double.parseDouble(m.group(1)), Double.parseDouble(m.group(2))} : null;
+        } finally { r.release(); }
+      }
+      float[] ll = new float[2];
+      return new ExifInterface(f.getPath()).getLatLong(ll) ? new double[]{ll[0], ll[1]} : null;
+    } catch (Throwable t) { return null; }
+  }
+
+  private static void par(JSONArray a, String rotulo, String valor) { if (valor != null && valor.length() > 0) a.put(new JSONArray().put(rotulo).put(valor)); }
+
+  private String lerInfo(Galeria.Item it) throws Exception {
+    File f = new File(raiz(), it.caminho);
+    JSONObject o = new JSONObject();
+    JSONArray m = new JSONArray();
+    if (it.video) {
+      MediaMetadataRetriever r = new MediaMetadataRetriever();
+      try {
+        r.setDataSource(f.getPath());
+        o.put("w", r.extractMetadata(18)).put("h", r.extractMetadata(19));
+        String d = r.extractMetadata(9);
+        if (d != null) { long s = Long.parseLong(d) / 1000; o.put("dur", (s / 60) + ":" + String.format("%02d", s % 60)); }
+        par(m, "Gravado em", r.extractMetadata(5));
+        par(m, "Localização (GPS)", r.extractMetadata(23));
+        par(m, "Rotação", r.extractMetadata(24));
+        par(m, "Taxa de bits", r.extractMetadata(20));
+        par(m, "Tipo", r.extractMetadata(12));
+      } finally { r.release(); }
+    } else {
+      BitmapFactory.Options b = new BitmapFactory.Options();
+      b.inJustDecodeBounds = true;
+      BitmapFactory.decodeFile(f.getPath(), b);
+      if (b.outWidth > 0) o.put("w", b.outWidth).put("h", b.outHeight);
+      try {
+        ExifInterface x = new ExifInterface(f.getPath());
+        String[][] t = {{"Aparelho (marca)", "Make"}, {"Aparelho (modelo)", "Model"}, {"Tirada em", "DateTimeOriginal"}, {"Data no arquivo", "DateTime"}, {"Abertura", "FNumber"},
+            {"Exposição (s)", "ExposureTime"}, {"ISO", "ISOSpeedRatings"}, {"Distância focal", "FocalLength"}, {"Flash", "Flash"}, {"Orientação", "Orientation"}, {"Editado com", "Software"}};
+        for (String[] p : t) par(m, p[0], x.getAttribute(p[1]));
+        float[] ll = new float[2];
+        if (x.getLatLong(ll)) par(m, "Localização (GPS)", ll[0] + ", " + ll[1]);
+      } catch (Throwable t) { }
+    }
+    return o.put("meta", m).put("gps", coords(f, it.video) != null).toString();
+  }
+
+  private File arquivoDados() { return new File(getFilesDir(), "dados.json"); }
+
+  private String lerDups() throws Exception {
+    List<Duplicados.Grupo> gs = Duplicados.procurar(raiz(), 200);
+    ultimosDups = gs;
+    JSONArray a = new JSONArray();
+    for (Duplicados.Grupo g : gs) a.put(new JSONObject().put("t", g.tam).put("arqs", new JSONArray(g.arqs)));
+    return new JSONObject().put("grupos", a).toString();
+  }
+
+  private String lerLixeira() throws Exception {
+    JSONArray a = new JSONArray();
+    long total = 0;
+    for (Lixeira.Item i : Lixeira.listar(raiz())) { a.put(new JSONObject().put("id", i.id).put("n", i.nome).put("o", i.origem).put("t", i.tam)); total += i.tam; }
+    return new JSONObject().put("itens", a).put("total", total).toString();
+  }
+
+  /** Avisa a galeria do sistema que estes caminhos mudaram. */
+  private void reler(File r, List<String> rels) {
+    if (rels.isEmpty()) return;
+    String[] p = new String[rels.size()];
+    for (int i = 0; i < p.length; i++) p[i] = new File(r, rels.get(i)).getPath();
+    try { MediaScannerConnection.scanFile(getApplicationContext(), p, null, null); } catch (Throwable t) { }
+  }
+
+  private void tarefa(final String chave, final java.util.concurrent.Callable<String> c) {
+    fila.execute(new Runnable() { public void run() {
+      try { caixa.put(chave, c.call()); } catch (Throwable t) { caixa.put(chave, "{\"erro\":true}"); }
+      avisar(chave);
+    } });
+  }
+
+  private String lerVazias() throws Exception {
+    File r = raiz();
+    Scanner.Resultado res = Scanner.procurar(r);
+    Collections.sort(res.vazias, new Comparator<Scanner.Vazia>() {
+      public int compare(Scanner.Vazia a, Scanner.Vazia b) { return a.dir.getPath().compareToIgnoreCase(b.dir.getPath()); }
+    });
+    ultimo = res;
+    JSONArray a = new JSONArray();
+    int corte = r.getPath().length() + 1;
+    for (Scanner.Vazia v : res.vazias) a.put(new JSONObject().put("c", v.dir.getPath().substring(corte)).put("d", v.dentro));
+    return new JSONObject().put("lista", a).put("ocultas", res.ocultas).toString();
+  }
+
+  private class Ponte {
+    @JavascriptInterface public boolean temAcesso() {
+      try { return (Boolean) Environment.class.getMethod("isExternalStorageManager").invoke(null); }
+      catch (Exception e) { return false; }
+    }
+
+    @JavascriptInterface public void pedirAcesso() {
+      try {
+        startActivity(new Intent("android.settings.MANAGE_APP_ALL_FILES_ACCESS_PERMISSION", Uri.parse("package:" + getPackageName())));
+      } catch (Exception e) {
+        try { startActivity(new Intent("android.settings.MANAGE_ALL_FILES_ACCESS_PERMISSION")); } catch (Exception e2) { }
+      }
+    }
+
+    @JavascriptInterface public String espaco() {
+      try {
+        StatFs f = new StatFs(Environment.getExternalStorageDirectory().getPath());
+        long dados = f.getTotalBytes(), total = dados;
+        try {   // tamanho "de caixa" do aparelho (256 GB), que inclui a parte do sistema
+          Object ssm = getSystemService("storagestats");
+          UUID u = (UUID) Class.forName("android.os.storage.StorageManager").getField("UUID_DEFAULT").get(null);
+          long t = (Long) ssm.getClass().getMethod("getTotalBytes", UUID.class).invoke(ssm, u);
+          if (t % (1L << 30) == 0) t = (t >> 30) * 1000000000L;   // o sistema devolve 256 x 2^30; o "256 GB" da caixa (e da Samsung) é 256 x 10^9
+          if (t >= dados) total = t;
+        } catch (Throwable t) { }
+        return new JSONObject().put("total", total).put("dados", dados).put("livre", f.getAvailableBytes()).toString();
+      } catch (Exception e) { return "{}"; }
+    }
+
+    @JavascriptInterface public void iniciar(final String oQue) {
+      if (!"mapa".equals(oQue) && !"vazias".equals(oQue) && !"dups".equals(oQue) && !"lixeira".equals(oQue) && !"galeria".equals(oQue)) return;
+      tarefa(oQue, new java.util.concurrent.Callable<String>() { public String call() throws Exception {
+        return "mapa".equals(oQue) ? lerMapa() : "vazias".equals(oQue) ? lerVazias() : "dups".equals(oQue) ? lerDups() : "galeria".equals(oQue) ? lerGaleria() : lerLixeira();
+      } });
+    }
+
+    @JavascriptInterface public String pegar(String chave) {
+      String v = chave != null && (chave.startsWith("mini") || chave.startsWith("ver") || chave.startsWith("cmini") || chave.startsWith("pdf") || chave.startsWith("amini")) ? caixa.remove(chave) : caixa.get(chave);
+      return v == null ? "{\"erro\":true}" : v;
+    }
+
+    @JavascriptInterface public void miniaturas(final String pedido) {
+      filaMini.execute(new Runnable() { public void run() {
+        String chave = "mini0";
+        try {
+          JSONObject o = new JSONObject(pedido);
+          chave = "mini" + o.getInt("id");
+          JSONArray idx = o.getJSONArray("idx");
+          JSONObject m = new JSONObject();
+          File r = raiz();
+          for (int i = 0; i < idx.length(); i++) {
+            Galeria.Item it = item(idx.getInt(i));
+            File f = it == null ? null : mini(r, it);
+            m.put(String.valueOf(idx.getInt(i)), f == null ? "" : Uri.fromFile(f).toString());
+          }
+          caixa.put(chave, new JSONObject().put("m", m).toString());
+        } catch (Throwable t) { caixa.put(chave, "{\"erro\":true}"); }
+        avisar(chave);
+      } });
+    }
+
+    @JavascriptInterface public void abrir(final String pedido) {
+      filaMini.execute(new Runnable() { public void run() {
+        String chave = "ver0";
+        try {
+          JSONObject o = new JSONObject(pedido);
+          chave = "ver" + o.getInt("id");
+          Galeria.Item it = item(o.getInt("idx"));
+          caixa.put(chave, new JSONObject().put("idx", o.getInt("idx")).put("url", it == null ? "" : urlDe(raiz(), it)).toString());
+        } catch (Throwable t) { caixa.put(chave, "{\"erro\":true}"); }
+        avisar(chave);
+      } });
+    }
+
+    @JavascriptInterface public String info(int idx) {
+      try { Galeria.Item it = item(idx); return it == null ? "{}" : lerInfo(it); } catch (Throwable t) { return "{}"; }
+    }
+
+    // ----- cofre -----
+    @JavascriptInterface public String cofreEstado() {
+      try {
+        boolean bloqueio = false;
+        try { bloqueio = ((KeyguardManager) getSystemService(KEYGUARD_SERVICE)).isKeyguardSecure(); } catch (Throwable t) { }
+        return new JSONObject().put("temPin", tranca.temPin()).put("aberto", cofreAberto).put("espera", tranca.espera(System.currentTimeMillis())).put("bloqueio", bloqueio).toString();
+      } catch (Throwable t) { return "{}"; }
+    }
+
+    /** Cria o PIN (se ainda não existe) ou troca (só com o cofre aberto). */
+    @JavascriptInterface public boolean cofreDefinir(String pin) {
+      if (tranca.temPin() && !cofreAberto) return false;
+      boolean ok = tranca.definir(pin);
+      if (ok) cofreAberto = true;
+      return ok;
+    }
+
+    @JavascriptInterface public String cofreAbrir(String pin) {
+      try {
+        long r = tranca.conferir(pin, System.currentTimeMillis());
+        if (r == 0) cofreAberto = true;
+        return new JSONObject().put("ok", r == 0).put("espera", r > 0 ? r : 0).put("erros", tranca.errosSeguidos()).toString();
+      } catch (Throwable t) { return "{}"; }
+    }
+
+    /** Abre pelo bloqueio do próprio celular (digital, PIN ou desenho do aparelho), na tela do sistema. */
+    @JavascriptInterface public boolean cofreDigital() {
+      try {
+        final Intent i = ((KeyguardManager) getSystemService(KEYGUARD_SERVICE)).createConfirmDeviceCredentialIntent("Cofre do Organizador", "Confirme que é você para abrir o cofre");
+        if (i == null) return false;
+        runOnUiThread(new Runnable() { public void run() { try { startActivityForResult(i, 77); } catch (Throwable t) { } } });
+        return true;
+      } catch (Throwable t) { return false; }
+    }
+
+    @JavascriptInterface public void cofreTrancar() { trancarCofre(); }
+
+    /** Liga ou desliga a proteção que impede print e esconde a tela nos apps recentes. */
+    @JavascriptInterface public void seguro(final boolean ligar) {
+      runOnUiThread(new Runnable() { public void run() {
+        if (ligar) getWindow().addFlags(0x2000); else getWindow().clearFlags(0x2000);     // FLAG_SECURE
+      } });
+    }
+
+    @JavascriptInterface public void cofreListar() {
+      tarefa("cofreLista", new java.util.concurrent.Callable<String>() { public String call() throws Exception {
+        if (!cofreAberto) return "{\"fechado\":true}";
+        JSONArray a = new JSONArray();
+        long total = 0;
+        for (Cofre.Item i : Cofre.listar(baseCofre)) { a.put(new JSONObject().put("id", i.id).put("n", i.nome).put("o", i.origem).put("t", i.tam).put("m", i.mod)); total += i.tam; }
+        return new JSONObject().put("itens", a).put("total", total).toString();
+      } });
+    }
+
+    @JavascriptInterface public void cofreMinis(final String pedido) {
+      filaMini.execute(new Runnable() { public void run() {
+        String chave = "cmini0";
+        try {
+          JSONObject o = new JSONObject(pedido);
+          chave = "cmini" + o.getInt("id");
+          JSONArray ids = o.getJSONArray("ids");
+          JSONObject m = new JSONObject();
+          for (int i = 0; cofreAberto && i < ids.length(); i++) {
+            Cofre.Item it = Cofre.item(baseCofre, ids.getString(i));
+            File f = it == null ? null : miniCofre(it);
+            m.put(ids.getString(i), f == null ? "" : Uri.fromFile(f).toString());
+          }
+          caixa.put(chave, new JSONObject().put("m", m).toString());
+        } catch (Throwable t) { caixa.put(chave, "{\"erro\":true}"); }
+        avisar(chave);
+      } });
+    }
+
+    /** Endereço para ver uma foto ou vídeo do cofre dentro do app. Só com o cofre aberto. */
+    @JavascriptInterface public String cofreVer(String id) {
+      try {
+        if (!cofreAberto) return "";
+        Cofre.Item it = Cofre.item(baseCofre, id);
+        if (it == null) return "";
+        String e = Galeria.ext(it.nome);
+        if (!e.equals("heic") && !e.equals("heif")) return Uri.fromFile(it.arquivo).toString();
+        File dir = new File(getCacheDir(), "cofre-ver");
+        dir.mkdirs();
+        File out = new File(dir, it.id + ".jpg");
+        if (out.isFile() && out.length() > 0) return Uri.fromFile(out).toString();
+        Bitmap b = decodificar(it.arquivo, 1440);
+        return b != null && gravar(b, out, 90) ? Uri.fromFile(out).toString() : "";
+      } catch (Throwable t) { return ""; }
+    }
+
+    private void guardar(final String posicoes, final boolean daGaleria) {
+      tarefa("cofreGuardou", new java.util.concurrent.Callable<String>() { public String call() throws Exception {
+        if (!tranca.temPin()) return "{\"erro\":true}";
+        JSONArray idx = new JSONArray(posicoes), ok = new JSONArray();
+        File r = raiz();
+        int falhou = 0;
+        List<String> mudou = new ArrayList<String>();
+        List<Galeria.Item> l = ultimaGaleria;
+        for (int i = 0; i < idx.length(); i++) {
+          int p = idx.getInt(i);
+          String c = null;
+          if (daGaleria) { Galeria.Item it = l != null && p >= 0 && p < l.size() ? l.get(p) : null; c = it == null ? null : it.caminho; }
+          else if (!ehPasta(p)) c = caminhoDe(p);
+          if (c != null && Cofre.guardar(r, c, baseCofre) != null) { ok.put(p); mudou.add(c); if (daGaleria) l.set(p, null); } else falhou++;
+        }
+        reler(r, mudou);
+        ultimoMapa = null; ultimosDups = null; ultimo = null;
+        if (!daGaleria) { ultimaGaleria = null; listaAtual = null; }
+        return new JSONObject().put("galeria", daGaleria).put("ok", ok).put("falhou", falhou).toString();
+      } });
+    }
+
+    /** Guarda no cofre itens da última leitura da galeria (posições, nunca caminhos). */
+    @JavascriptInterface public void cofreGuardarMidia(String posicoes) { guardar(posicoes, true); }
+
+    /** Guarda no cofre arquivos da pasta aberta na aba Arquivos (posições, nunca caminhos). */
+    @JavascriptInterface public void cofreGuardarArq(String posicoes) { guardar(posicoes, false); }
+
+    private void sairDoCofre(final String ids, final boolean devolver) {
+      tarefa(devolver ? "cofreTirou" : "cofreApagou", new java.util.concurrent.Callable<String>() { public String call() throws Exception {
+        if (!cofreAberto) return "{\"erro\":true}";
+        JSONArray a = new JSONArray(ids);
+        File r = raiz();
+        int n = 0;
+        List<String> mudou = new ArrayList<String>();
+        for (int i = 0; i < a.length(); i++) {
+          if (devolver) { String v = Cofre.tirar(r, baseCofre, a.getString(i)); if (v != null) { n++; mudou.add(v); } }
+          else if (Cofre.apagar(baseCofre, a.getString(i))) n++;
+        }
+        reler(r, mudou);
+        esquecer(); listaAtual = null;
+        return new JSONObject().put("n", n).put("falhou", a.length() - n).toString();
+      } });
+    }
+
+    @JavascriptInterface public void cofreTirar(String ids) { sairDoCofre(ids, true); }
+    @JavascriptInterface public void cofreApagar(String ids) { sairDoCofre(ids, false); }
+
+    // ----- aba Arquivos: tudo que altera recebe a posição na última listagem, nunca um caminho -----
+    private String caminhoDe(int idx) {
+      List<Arquivos.Ent> l = listaAtual; String p = pastaAtual;
+      if (l == null || p == null || idx < 0 || idx >= l.size()) return null;
+      return p.length() == 0 ? l.get(idx).nome : p + "/" + l.get(idx).nome;
+    }
+    private boolean ehPasta(int idx) { List<Arquivos.Ent> l = listaAtual; return l != null && idx >= 0 && idx < l.size() && l.get(idx).pasta; }
+    private void esquecer() { ultimoMapa = null; ultimosDups = null; ultimo = null; ultimaGaleria = null; }
+
+    @JavascriptInterface public void listarPasta(final String rel) {
+      tarefa("pasta", new java.util.concurrent.Callable<String>() { public String call() throws Exception {
+        List<Arquivos.Ent> l = Arquivos.listar(raiz(), rel);
+        if (l == null) return new JSONObject().put("rel", rel).put("erro", true).toString();
+        pastaAtual = rel; listaAtual = l;
+        JSONArray a = new JSONArray();
+        for (Arquivos.Ent e : l) a.put(new JSONArray().put(e.nome).put(e.pasta ? 1 : 0).put(e.tam).put(e.mod).put(e.filhos));
+        return new JSONObject().put("rel", rel).put("itens", a).toString();
+      } });
+    }
+
+    @JavascriptInterface public String arqRenomear(int idx, String novo) {
+      try {
+        String c = caminhoDe(idx);
+        if (c == null) return "{\"erro\":true}";
+        File r = raiz();
+        if (ehPasta(idx) && Arquivos.protegida(c)) return "{\"erro\":true}";
+        String v = ehPasta(idx) ? Galeria.renomearPasta(r, c, novo) : Galeria.renomear(r, c, novo);
+        if (v == null) return "{\"erro\":true}";
+        List<String> mudou = new ArrayList<String>();
+        if (!ehPasta(idx)) { mudou.add(c); mudou.add(v); }
+        reler(r, mudou);
+        esquecer(); listaAtual = null;
+        return "{\"ok\":true}";
+      } catch (Throwable t) { return "{\"erro\":true}"; }
+    }
+
+    @JavascriptInterface public String arqNovaPasta(String nome) {
+      try {
+        String p = pastaAtual;
+        String v = p == null ? null : Arquivos.novaPasta(raiz(), p, nome);
+        return v == null ? "{\"erro\":true}" : "{\"ok\":true}";
+      } catch (Throwable t) { return "{\"erro\":true}"; }
+    }
+
+    /** Miniaturas dos arquivos da pasta aberta (fotos, vídeos e capa de PDF). */
+    @JavascriptInterface public void arqMinis(final String pedido) {
+      filaMini.execute(new Runnable() { public void run() {
+        String chave = "amini0";
+        try {
+          JSONObject o = new JSONObject(pedido);
+          chave = "amini" + o.getInt("id");
+          JSONArray idx = o.getJSONArray("idx");
+          JSONObject m = new JSONObject();
+          File r = raiz();
+          for (int i = 0; i < idx.length(); i++) {
+            int p = idx.getInt(i);
+            String c = ehPasta(p) ? null : caminhoDe(p);
+            File f = c == null ? null : miniArquivo(new File(r, c), c);
+            m.put(String.valueOf(p), f == null ? "" : Uri.fromFile(f).toString());
+          }
+          caixa.put(chave, new JSONObject().put("rel", o.optString("rel")).put("m", m).toString());
+        } catch (Throwable t) { caixa.put(chave, "{\"erro\":true}"); }
+        avisar(chave);
+      } });
+    }
+
+    private File arquivoDe(int idx) throws Exception {
+      String c = ehPasta(idx) ? null : caminhoDe(idx);
+      File f = c == null ? null : new File(raiz(), c);
+      return f != null && f.isFile() && f.getCanonicalPath().equals(f.getAbsolutePath()) ? f : null;
+    }
+
+    /** Endereço de um áudio da pasta aberta, para tocar dentro do app. */
+    @JavascriptInterface public String arqUrl(int idx) {
+      try { File f = arquivoDe(idx); return f == null ? "" : Uri.fromFile(f).toString(); } catch (Throwable t) { return ""; }
+    }
+
+    /** Começo de um arquivo de texto (até 300 KB), para ler dentro do app. */
+    @JavascriptInterface public String arqTexto(int idx) {
+      try {
+        File f = arquivoDe(idx);
+        if (f == null) return "{\"erro\":true}";
+        byte[] b = new byte[(int) Math.min(f.length(), 300 * 1024)];
+        FileInputStream in = new FileInputStream(f);
+        int n = 0;
+        try { while (n < b.length) { int k = in.read(b, n, b.length - n); if (k < 0) break; n += k; } } finally { in.close(); }
+        return new JSONObject().put("texto", new String(b, 0, n, "UTF-8")).put("cortado", f.length() > b.length).toString();
+      } catch (Throwable t) { return "{\"erro\":true}"; }
+    }
+
+    /** Entrega o arquivo ao app que o usuário escolher na tela "Abrir com" do sistema. */
+    @JavascriptInterface public boolean abrirFora(int idx) {
+      try {
+        File f = arquivoDe(idx);
+        if (f == null) return false;
+        final Intent i = new Intent(Intent.ACTION_VIEW);
+        i.setDataAndType(Porta.liberar(f), Porta.tipo(f.getName()));
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        final Intent escolha = Intent.createChooser(i, "Abrir com");
+        runOnUiThread(new Runnable() { public void run() { try { startActivity(escolha); } catch (Throwable t) { } } });
+        return true;
+      } catch (Throwable t) { return false; }
+    }
+
+    /** Subpastas de uma pasta, para escolher o destino de "mover para". Só lê. */
+    @JavascriptInterface public String subpastas(String rel) {
+      try {
+        List<String> l = Arquivos.subpastas(raiz(), rel);
+        return l == null ? "{\"erro\":true}" : new JSONObject().put("pastas", new JSONArray(l)).toString();
+      } catch (Throwable t) { return "{\"erro\":true}"; }
+    }
+
+    /** Move itens da pasta aberta (posições na listagem) para a pasta de destino escolhida. Nunca sobrescreve. */
+    @JavascriptInterface public void arqMover(final String posicoes, final String destino) {
+      tarefa("arqMoveuPara", new java.util.concurrent.Callable<String>() { public String call() throws Exception {
+        JSONArray idx = new JSONArray(posicoes);
+        File r = raiz();
+        int n = 0;
+        List<String> mudou = new ArrayList<String>();
+        for (int i = 0; i < idx.length(); i++) {
+          int p = idx.getInt(i);
+          String c = caminhoDe(p);
+          String v = c == null ? null : Arquivos.mover(r, c, destino);
+          if (v != null) { n++; if (!ehPasta(p)) { mudou.add(c); mudou.add(v); } }
+        }
+        reler(r, mudou);
+        esquecer(); listaAtual = null;
+        return new JSONObject().put("n", n).put("falhou", idx.length() - n).put("destino", destino).toString();
+      } });
+    }
+
+    @JavascriptInterface public String pdfArq(int idx) {
+      try {
+        String c = caminhoDe(idx);
+        File f = c == null || ehPasta(idx) ? null : new File(raiz(), c);
+        return f == null || !f.isFile() ? "{\"erro\":true}" : abrirPdf(f, false);
+      } catch (Throwable t) { return "{\"erro\":true}"; }
+    }
+
+    @JavascriptInterface public String pdfCofre(String id) {
+      if (!cofreAberto) return "{\"erro\":true}";
+      Cofre.Item it = Cofre.item(baseCofre, id);
+      return it == null ? "{\"erro\":true}" : abrirPdf(it.arquivo, true);
+    }
+
+    /** Devolve um pedaço do PDF aberto (em base64), para o leitor ler só o que precisa. */
+    @JavascriptInterface public String pdfLer(double inicio, int quanto) {
+      try {
+        File f = pdfAtual;
+        if (f == null || quanto <= 0 || quanto > 4 * 1024 * 1024 || inicio < 0) return "";
+        java.io.RandomAccessFile r = new java.io.RandomAccessFile(f, "r");
+        try {
+          long pos = (long) inicio;
+          if (pos >= r.length()) return "";
+          byte[] b = new byte[(int) Math.min(quanto, r.length() - pos)];
+          r.seek(pos);
+          r.readFully(b);
+          return android.util.Base64.encodeToString(b, android.util.Base64.NO_WRAP);
+        } finally { r.close(); }
+      } catch (Throwable t) { return ""; }
+    }
+
+    @JavascriptInterface public void pdfPagina(final int id, final int n) {
+      filaMini.execute(new Runnable() { public void run() {
+        String chave = "pdf" + id;
+        try { caixa.put(chave, new JSONObject().put("n", n).put("url", paginaPdf(n)).toString()); }
+        catch (Throwable t) { caixa.put(chave, "{\"erro\":true}"); }
+        avisar(chave);
+      } });
+    }
+
+    @JavascriptInterface public void arqLixo(final String posicoes) {
+      tarefa("arqMoveu", new java.util.concurrent.Callable<String>() { public String call() throws Exception {
+        JSONArray idx = new JSONArray(posicoes);
+        File r = raiz();
+        int n = 0, falhou = 0;
+        List<String> mudou = new ArrayList<String>();
+        for (int i = 0; i < idx.length(); i++) {
+          int p = idx.getInt(i);
+          String c = caminhoDe(p);
+          if (c == null) { falhou++; continue; }
+          if (ehPasta(p)) { List<String> mv = Arquivos.pastaParaLixeira(r, c); n += mv.size(); mudou.addAll(mv); if (new File(r, c).exists()) falhou++; }
+          else if (Lixeira.mover(r, c)) { n++; mudou.add(c); } else falhou++;
+        }
+        reler(r, mudou);
+        esquecer(); listaAtual = null;
+        return new JSONObject().put("n", n).put("falhou", falhou).toString();
+      } });
+    }
+
+    @JavascriptInterface public void arqResumo(final int idx) {
+      tarefa("resumo", new java.util.concurrent.Callable<String>() { public String call() throws Exception {
+        String c = caminhoDe(idx);
+        File d = c == null ? null : Arquivos.pasta(raiz(), c);
+        if (d == null) return "{\"erro\":true}";
+        long[] s = Arquivos.resumo(d);
+        return new JSONObject().put("nome", d.getName()).put("arq", s[0]).put("pastas", s[1]).put("bytes", s[2]).put("mod", d.lastModified()).put("c", c).toString();
+      } });
+    }
+
+    @JavascriptInterface public String zipVer(int idx) {
+      try {
+        String c = caminhoDe(idx);
+        List<String[]> l = c == null ? null : Arquivos.zipListar(raiz(), c, 200);
+        if (l == null) return "{\"erro\":true}";
+        String[] fim = l.remove(l.size() - 1);
+        JSONArray a = new JSONArray();
+        for (String[] e : l) a.put(new JSONArray().put(e[0]).put(Long.parseLong(e[1])));
+        return new JSONObject().put("itens", a).put("total", Long.parseLong(fim[1])).put("qtd", Integer.parseInt(fim[2])).toString();
+      } catch (Throwable t) { return "{\"erro\":true}"; }
+    }
+
+    @JavascriptInterface public void zipExtrair(final int idx) {
+      tarefa("zipFim", new java.util.concurrent.Callable<String>() { public String call() throws Exception {
+        String c = caminhoDe(idx);
+        String v = c == null ? "!invalido" : Arquivos.zipExtrair(raiz(), c);
+        esquecer(); listaAtual = null;
+        return v.startsWith("!") ? new JSONObject().put("erro", v.substring(1)).toString() : new JSONObject().put("pasta", v).toString();
+      } });
+    }
+
+    /** Abre a localização gravada na foto ou no vídeo no app de mapas do celular. */
+    @JavascriptInterface public boolean abrirMapa(int idx) {
+      try {
+        Galeria.Item it = item(idx);
+        double[] c = it == null ? null : coords(new File(raiz(), it.caminho), it.video);
+        if (c == null) return false;
+        String p = c[0] + "," + c[1];
+        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("geo:" + p + "?q=" + p)));
+        return true;
+      } catch (Throwable t) { return false; }
+    }
+
+    /** Renomeia a pasta onde está o item indicado (recebe a posição de um item, nunca um caminho). */
+    @JavascriptInterface public String renomearAlbum(int idxDeUmItem, String novo) {
+      try {
+        Galeria.Item it = item(idxDeUmItem);
+        int b = it == null ? -1 : it.caminho.lastIndexOf('/');
+        if (b <= 0) return "{\"erro\":true}";
+        String de = it.caminho.substring(0, b);
+        File r = raiz();
+        String para = Galeria.renomearPasta(r, de, novo);
+        if (para == null) return "{\"erro\":true}";
+        List<String> mudou = new ArrayList<String>();
+        List<Galeria.Item> l = ultimaGaleria;
+        if (l != null) for (Galeria.Item x : l) if (x != null && x.caminho.startsWith(de + "/")) { mudou.add(x.caminho); x.caminho = para + x.caminho.substring(de.length()); mudou.add(x.caminho); }
+        reler(r, mudou);
+        ultimoMapa = null; ultimosDups = null; ultimo = null;
+        return new JSONObject().put("de", de).put("para", para).toString();
+      } catch (Throwable t) { return "{\"erro\":true}"; }
+    }
+
+    @JavascriptInterface public String renomear(int idx, String novo) {
+      try {
+        Galeria.Item it = item(idx);
+        File r = raiz();
+        String v = it == null ? null : Galeria.renomear(r, it.caminho, novo);
+        if (v == null) return "{\"erro\":true}";
+        List<String> mudou = new ArrayList<String>();
+        mudou.add(it.caminho); mudou.add(v);
+        it.caminho = v;
+        reler(r, mudou);
+        return new JSONObject().put("c", v).toString();
+      } catch (Throwable t) { return "{\"erro\":true}"; }
+    }
+
+    /** Fotos e vídeos da última leitura da galeria vão para a lixeira: recebe posições, nunca caminhos. */
+    @JavascriptInterface public void moverMidia(final String posicoes) {
+      tarefa("moveuMidia", new java.util.concurrent.Callable<String>() { public String call() throws Exception {
+        JSONArray idx = new JSONArray(posicoes), ok = new JSONArray();
+        List<Galeria.Item> l = ultimaGaleria;
+        File r = raiz();
+        int falhou = 0;
+        List<String> mudou = new ArrayList<String>();
+        for (int i = 0; l != null && i < idx.length(); i++) {
+          int p = idx.getInt(i);
+          Galeria.Item it = p >= 0 && p < l.size() ? l.get(p) : null;
+          if (it != null && Lixeira.mover(r, it.caminho)) { l.set(p, null); ok.put(p); mudou.add(it.caminho); } else falhou++;
+        }
+        reler(r, mudou);
+        return new JSONObject().put("ok", ok).put("falhou", falhou).toString();
+      } });
+    }
+
+    /** Favoritos e álbuns criados no app (só uma lista de nomes; não mexe em arquivo nenhum do aparelho). */
+    @JavascriptInterface public String dados() {
+      try {
+        File f = arquivoDados();
+        if (!f.isFile() || f.length() > 4000000) return "{}";
+        byte[] b = new byte[(int) f.length()];
+        FileInputStream in = new FileInputStream(f);
+        try { int n = 0; while (n < b.length) { int k = in.read(b, n, b.length - n); if (k < 0) break; n += k; } } finally { in.close(); }
+        return new String(b, "UTF-8");
+      } catch (Throwable t) { return "{}"; }
+    }
+
+    @JavascriptInterface public boolean salvarDados(String json) {
+      try {
+        if (json == null || json.length() > 2000000) return false;
+        new JSONObject(json);
+        File tmp = new File(getFilesDir(), "dados.tmp");
+        FileOutputStream o = new FileOutputStream(tmp);
+        try { o.write(json.getBytes("UTF-8")); } finally { o.close(); }
+        return tmp.renameTo(arquivoDados());
+      } catch (Throwable t) { return false; }
+    }
+
+    /** Manda para a lixeira arquivos da última leitura: recebe categoria e posições, nunca caminhos. */
+    @JavascriptInterface public void moverLista(final String pedido) {
+      tarefa("moveu", new java.util.concurrent.Callable<String>() { public String call() throws Exception {
+        JSONObject o = new JSONObject(pedido);
+        Scanner.Mapa m = ultimoMapa;
+        int c = java.util.Arrays.asList(Scanner.CATS).indexOf(o.getString("cat"));
+        JSONArray idx = o.getJSONArray("idx"), ok = new JSONArray();
+        int falhou = 0;
+        File r = raiz();
+        List<String> mudou = new ArrayList<String>();
+        for (int i = 0; m != null && c >= 0 && i < idx.length(); i++) {
+          int p = idx.getInt(i);
+          List<Scanner.Arq> l = m.maiores.get(c);
+          Scanner.Arq a = p >= 0 && p < l.size() ? l.get(p) : null;
+          if (a != null && Lixeira.mover(r, a.caminho)) { l.set(p, null); ok.put(p); mudou.add(a.caminho); } else falhou++;
+        }
+        reler(r, mudou);
+        return new JSONObject().put("cat", o.getString("cat")).put("ok", ok).put("falhou", falhou).toString();
+      } });
+    }
+
+    /** Recebe pares [grupo, posição da cópia que fica]. As outras cópias vão para a lixeira. */
+    @JavascriptInterface public void moverDups(final String pedido) {
+      final List<Duplicados.Grupo> gs = ultimosDups;
+      ultimosDups = null;
+      tarefa("moveuDups", new java.util.concurrent.Callable<String>() { public String call() throws Exception {
+        JSONArray a = new JSONArray(pedido);
+        File r = raiz();
+        int n = 0, falhou = 0; long bytes = 0;
+        List<String> mudou = new ArrayList<String>();
+        for (int i = 0; gs != null && i < a.length(); i++) {
+          int g = a.getJSONArray(i).getInt(0), fica = a.getJSONArray(i).getInt(1);
+          if (g < 0 || g >= gs.size()) continue;
+          Duplicados.Grupo gr = gs.get(g);
+          if (fica < 0 || fica >= gr.arqs.size()) continue;
+          File f = new File(r, gr.arqs.get(fica));
+          if (!f.isFile() || f.length() != gr.tam) continue;                       // a cópia que fica precisa continuar lá
+          for (int j = 0; j < gr.arqs.size(); j++) {
+            if (j == fica) continue;
+            File x = new File(r, gr.arqs.get(j));
+            if (x.isFile() && x.length() == gr.tam && Lixeira.mover(r, gr.arqs.get(j))) { n++; bytes += gr.tam; mudou.add(gr.arqs.get(j)); } else falhou++;
+          }
+        }
+        reler(r, mudou);
+        return new JSONObject().put("n", n).put("bytes", bytes).put("falhou", falhou).toString();
+      } });
+    }
+
+    @JavascriptInterface public void restaurar(final String ids) {
+      tarefa("restaurou", new java.util.concurrent.Callable<String>() { public String call() throws Exception {
+        JSONArray a = new JSONArray(ids);
+        File r = raiz();
+        int n = 0;
+        List<String> mudou = new ArrayList<String>();
+        for (int i = 0; i < a.length(); i++) { String v = Lixeira.restaurar(r, a.getString(i)); if (v != null) { n++; mudou.add(v); } }
+        reler(r, mudou);
+        return new JSONObject().put("n", n).put("falhou", a.length() - n).toString();
+      } });
+    }
+
+    /** Apaga para sempre, e só o que já está na lixeira. */
+    @JavascriptInterface public void apagarDeVez(final String ids) {
+      tarefa("apagouDeVez", new java.util.concurrent.Callable<String>() { public String call() throws Exception {
+        JSONArray a = new JSONArray(ids);
+        File r = raiz();
+        int n = 0;
+        for (int i = 0; i < a.length(); i++) if (Lixeira.apagarDeVez(r, a.getString(i))) n++;
+        return new JSONObject().put("n", n).toString();
+      } });
+    }
+
+    /** Só apaga o que a última busca encontrou: recebe posições da lista, nunca caminhos. */
+    @JavascriptInterface public void apagar(final String posicoes) {
+      final Scanner.Resultado r = ultimo;
+      ultimo = null;
+      fila.execute(new Runnable() { public void run() {
+        int n = 0;
+        try {
+          JSONArray a = new JSONArray(posicoes);
+          for (int i = 0; r != null && i < a.length(); i++) {
+            int p = a.getInt(i);
+            if (p >= 0 && p < r.vazias.size()) n += Scanner.apagar(r.vazias.get(p).dir);
+          }
+        } catch (Throwable t) { }
+        caixa.put("apagou", "{\"n\":" + n + "}");
+        avisar("apagou");
+      } });
+    }
+  }
+}

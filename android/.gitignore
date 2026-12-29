@@ -1,0 +1,7 @@
+app/src/main/assets/
+app/build/
+build/
+.gradle/
+out/
+test/bin/
+test/r/
