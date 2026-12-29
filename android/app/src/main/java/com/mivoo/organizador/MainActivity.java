@@ -39,6 +39,32 @@ public class MainActivity extends Activity {
   private WebView web;
   private final Map<String, String> caixa = new ConcurrentHashMap<String, String>();
   private final ExecutorService fila = Executors.newSingleThreadExecutor();
+  // as tarefas de IA demoram; têm fila própria para não travar as listas e miniaturas
+  private final ExecutorService filaIa = Executors.newSingleThreadExecutor();
+  private volatile boolean iaParar, iaOcupada;
+  private File baseIa() { return new File(getFilesDir(), "ia"); }
+  private Legendador legendadorPeca;
+  private boolean legendadorTentado;
+  private synchronized Legendador legendador() {
+    if (!legendadorTentado) {
+      legendadorTentado = true;
+      try { legendadorPeca = (Legendador) Class.forName("com.mivoo.organizador.LegendadorSherpa").newInstance(); } catch (Throwable t) { legendadorPeca = null; }
+    }
+    return legendadorPeca;
+  }
+  private void telaAcesa(final boolean sim) {
+    runOnUiThread(new Runnable() { public void run() {
+      try { if (sim) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); } catch (Throwable t) { }
+    } });
+  }
+  private void tarefaIa(final String chave, final java.util.concurrent.Callable<String> c) {
+    filaIa.execute(new Runnable() { public void run() {
+      iaOcupada = true; iaParar = false; telaAcesa(true);
+      try { caixa.put(chave, c.call()); } catch (Throwable t) { caixa.put(chave, "{\"erro\":true}"); }
+      finally { iaOcupada = false; telaAcesa(false); }
+      avisar(chave);
+    } });
+  }
   private volatile Scanner.Resultado ultimo;
   private volatile Scanner.Mapa ultimoMapa;
   private volatile List<Duplicados.Grupo> ultimosDups;
@@ -174,6 +200,7 @@ public class MainActivity extends Activity {
 
   @Override protected void onDestroy() {
     fila.shutdownNow();
+    iaParar = true; filaIa.shutdownNow();
     filaMini.shutdownNow();
     super.onDestroy();
   }
@@ -964,6 +991,85 @@ public class MainActivity extends Activity {
         } });
         return true;
       } catch (Throwable t) { return false; }
+    }
+
+    // ---------- pacotes de IA e legendas ----------
+    /** O que este app sabe fazer de IA, que pacotes estão instalados e que pacotes baixados esperam na pasta Download. */
+    @JavascriptInterface public String iaEstado() {
+      try {
+        JSONObject o = new JSONObject().put("ocupado", iaOcupada);
+        o.put("pecas", new JSONObject().put("texto", leitor() != null).put("legenda", legendador() != null));
+        JSONArray inst = new JSONArray(), zips = new JSONArray();
+        File[] l = baseIa().listFiles();
+        if (l != null) { java.util.Arrays.sort(l); for (File d : l) if (Pacotes.instalado(baseIa(), d.getName()) != null) inst.put(new JSONObject().put("id", d.getName()).put("tam", Pacotes.tamanho(d))); }
+        File[] dl = new File(raiz(), "Download").listFiles();
+        if (dl != null) { java.util.Arrays.sort(dl); for (File f : dl) { String id = f.isFile() ? Pacotes.idDe(f.getName()) : null; if (id != null) zips.put(new JSONObject().put("nome", f.getName()).put("id", id).put("tam", f.length())); } }
+        return o.put("pacotes", inst).put("zips", zips).toString();
+      } catch (Throwable t) { return "{\"erro\":true}"; }
+    }
+
+    /** Instala um pacote que a pessoa baixou para a pasta Download (o app não baixa nada sozinho). */
+    @JavascriptInterface public void iaInstalar(final String nome) {
+      tarefaIa("iaInstalou", new java.util.concurrent.Callable<String>() { public String call() throws Exception {
+        if (nome == null || nome.contains("/") || nome.contains("\\") || Pacotes.idDe(nome) == null) return "{\"erro\":true}";
+        File z = new File(new File(raiz(), "Download"), nome);
+        final long[] ultimo = { 0 };
+        File d = Pacotes.instalar(z, baseIa(), new Pacotes.Andamento() { public void em(long feito, long total) {
+          long agora = System.currentTimeMillis();
+          if (agora - ultimo[0] < 300) return;
+          ultimo[0] = agora;
+          try { caixa.put("iaProg", new JSONObject().put("tipo", "instala").put("parte", total > 0 ? (double) feito / total : 0).toString()); avisar("iaProg"); } catch (Throwable t) { }
+        } });
+        return new JSONObject().put("id", d.getName()).put("nome", nome).toString();
+      } });
+    }
+
+    @JavascriptInterface public boolean iaRemover(String id) {
+      File d = iaOcupada ? null : Pacotes.instalado(baseIa(), id);
+      if (d == null) return false;
+      Pacotes.apagar(d);
+      return true;
+    }
+
+    @JavascriptInterface public void iaCancelar() { iaParar = true; }
+
+    /** Ouve um vídeo ou áudio da última lista e grava a legenda .srt ao lado dele. */
+    @JavascriptInterface public void legendar(final boolean daGaleria, final int p, final String idioma, final String pacote) {
+      tarefaIa("legendou", new java.util.concurrent.Callable<String>() { public String call() throws Exception {
+        Legendador lg = legendador();
+        if (lg == null) return "{\"indisponivel\":true}";
+        File mod = Pacotes.instalado(baseIa(), pacote);
+        if (mod == null) return "{\"semPacote\":true}";
+        File f = Converter.origem(raiz(), caminhoPara(daGaleria, p));
+        if (f == null) return "{\"erro\":true}";
+        String id = "en".equals(idioma) || "fr".equals(idioma) || "pt".equals(idioma) ? idioma : "";
+        long t0 = System.currentTimeMillis();
+        Audio16k som;
+        try { som = new Audio16k(f); } catch (Throwable t) { return "{\"semSom\":true}"; }
+        File tmp = null;
+        try {
+          final long[] ultimo = { 0 };
+          Srt s = lg.legendar(mod, id, som, new Legendador.Aviso() { public boolean andou(float parte, int falas, String ultima) {
+            long agora = System.currentTimeMillis();
+            if (agora - ultimo[0] >= 400) {
+              ultimo[0] = agora;
+              try { caixa.put("iaProg", new JSONObject().put("tipo", "legenda").put("parte", parte).put("falas", falas).put("ultima", ultima).toString()); avisar("iaProg"); } catch (Throwable t) { }
+            }
+            return !iaParar;
+          } });
+          if (s == null) return "{\"cancelado\":true}";
+          if (s.falas() == 0) return "{\"vazio\":true}";
+          File fim = Arquivos.livre(f.getParentFile(), Converter.semExt(f.getName()), ".srt");
+          if (fim == null) return "{\"erro\":true}";
+          tmp = new File(f.getParentFile(), ".organizador-" + System.nanoTime() + ".parte");
+          FileOutputStream o = new FileOutputStream(tmp);
+          try { o.write(s.toString().getBytes("UTF-8")); o.getFD().sync(); } finally { o.close(); }
+          if (!tmp.renameTo(fim)) { tmp.delete(); return "{\"erro\":true}"; }
+          esquecer(); listaAtual = null;
+          return new JSONObject().put("saida", fim.getName()).put("falas", s.falas()).put("seg", (System.currentTimeMillis() - t0) / 1000).put("dur", som.segundos()).put("galeria", daGaleria).toString();
+        } catch (Throwable t) { if (tmp != null) tmp.delete(); return new JSONObject().put("erro", true).put("motivo", String.valueOf(t)).toString(); }
+        finally { som.fechar(); }
+      } });
     }
 
     /** Toque de resposta (vibração curta do próprio sistema; não pede permissão). tipo 1 = segurar. */

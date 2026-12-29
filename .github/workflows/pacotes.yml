@@ -1,0 +1,49 @@
+name: Montar pacotes de IA
+on:
+  push:
+    branches: [app]
+    paths: ['.github/workflows/pacotes.yml', 'testes-ia/conferir-pacote.py']
+permissions:
+  contents: write
+jobs:
+  pacotes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - name: Baixar os modelos e montar os pacotes
+        run: |
+          mkdir -p resultado baixa && cd baixa
+          gh release download asr-models -R k2-fsa/sherpa-onnx -p silero_vad.onnx
+          monta() {   # $1 = nome do modelo, $2 = nome do pacote, $3 = descrição
+            gh release download asr-models -R k2-fsa/sherpa-onnx -p "sherpa-onnx-whisper-$1.tar.bz2"
+            tar xjf "sherpa-onnx-whisper-$1.tar.bz2" && rm "sherpa-onnx-whisper-$1.tar.bz2"
+            echo "## whisper-$1 (como veio)" >> ../resultado/pacotes.md; echo '```' >> ../resultado/pacotes.md; ls -l "sherpa-onnx-whisper-$1" | awk '{print $5, $9}' >> ../resultado/pacotes.md; echo '```' >> ../resultado/pacotes.md
+            mkdir "$2" && cp sherpa-onnx-whisper-$1/*-encoder.int8.onnx sherpa-onnx-whisper-$1/*-decoder.int8.onnx sherpa-onnx-whisper-$1/*-tokens.txt "$2/" && cp silero_vad.onnx "$2/silero_vad.onnx"
+            printf '{"id":"%s","nome":"%s","modelo":"whisper-%s (int8)","origem":"k2-fsa/sherpa-onnx, asr-models","licenca":"MIT (Whisper, OpenAI) e MIT (Silero VAD)","feito":"%s"}\n' "$2" "$3" "$1" "$(date -u +%F)" > "$2/pacote.json"
+            (cd "$2" && zip -0 -q "../../organizador-pacote-$2.zip" *)
+            rm -rf "sherpa-onnx-whisper-$1"
+          }
+          monta small legendas-rapido "Legendas: modelo rápido"
+          monta turbo legendas-preciso "Legendas: modelo preciso"
+          cd .. && ls -l organizador-pacote-*.zip | awk '{print $5, $9}' | tee -a resultado/pacotes.md
+      - name: Conferir os pacotes (censura e acerto)
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q espeak-ng
+          pip install -q sherpa-onnx numpy piper-tts
+          python testes-ia/conferir-pacote.py baixa/legendas-rapido baixa/legendas-preciso
+      - name: Publicar os pacotes para baixar
+        run: |
+          gh release view pacotes-ia >/dev/null 2>&1 || gh release create pacotes-ia --title "Pacotes de IA do Organizador" --notes "Modelos que o Organizador usa sem internet. Baixe o .zip pelo navegador e instale dentro do app (Pacotes de IA). Modelos: Whisper (OpenAI, licença MIT) convertidos pelo projeto sherpa-onnx, e Silero VAD (MIT)."
+          gh release upload pacotes-ia organizador-pacote-*.zip --clobber
+      - name: Guardar o relatório
+        if: always()
+        run: |
+          cd resultado && [ -f pacotes.md ] || echo "não terminou" > pacotes.md
+          git init -q -b tmp && git config user.name "github-actions" && git config user.email "actions@users.noreply.github.com"
+          git add -A && git commit -q -m "Pacotes ${{ github.sha }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" tmp:testes-ia-pacotes

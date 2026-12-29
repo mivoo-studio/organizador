@@ -20,6 +20,13 @@ jobs:
         with: { gradle-version: '8.11.1' }
       - name: Montar as telas
         run: python3 android/ui/montar.py
+      - name: Baixar a biblioteca de áudio (versão fixa)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p android/app/libs
+          gh release download v2.0.4 -R k2-fsa/sherpa-onnx -p 'sherpa-onnx-2.0.4.aar' -O android/app/libs/sherpa-onnx.aar
+          ls -la android/app/libs
       - name: Compilar (sem assinatura)
         run: gradle -p android assembleRelease --no-daemon
       - name: Guardar o APK no ramo "apk"

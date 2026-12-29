@@ -25,4 +25,7 @@ android {
 dependencies {
   // Ler texto em imagem, com o modelo dentro do app (não baixa nada e funciona sem internet)
   implementation 'com.google.mlkit:text-recognition:16.0.1'
+  // Ouvir e escrever (legendas): biblioteca sherpa-onnx, baixada pela montagem para app/libs. Os modelos vêm à parte, em pacotes.
+  implementation files('libs/sherpa-onnx.aar')
+  implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.0.21'
 }
