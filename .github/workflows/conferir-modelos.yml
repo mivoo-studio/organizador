@@ -1,0 +1,32 @@
+name: Conferir modelos de IA
+on:
+  push:
+    branches: [app]
+    paths: ['testes-ia/**', '.github/workflows/conferir-modelos.yml']
+permissions:
+  contents: write
+jobs:
+  conferir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - name: Instalar
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q espeak-ng
+          pip install -q --extra-index-url https://download.pytorch.org/whl/cpu torch
+          pip install -q faster-whisper transformers sentencepiece sacremoses piper-tts
+      - name: Conferir
+        run: python testes-ia/conferir.py
+      - name: Guardar o relatório no ramo testes-ia-resultado
+        if: always()
+        run: |
+          mkdir -p resultado && cd resultado
+          [ -f relatorio.md ] || echo "A conferência não terminou." > relatorio.md
+          echo "${{ github.sha }}" > origem.txt
+          git init -q -b testes-ia-resultado
+          git config user.name "github-actions"; git config user.email "actions@users.noreply.github.com"
+          git add -A && git commit -q -m "Relatório da conferência de ${{ github.sha }}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" testes-ia-resultado
