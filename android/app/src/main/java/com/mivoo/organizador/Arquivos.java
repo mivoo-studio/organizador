@@ -218,4 +218,17 @@ public class Arquivos {
     if (fs != null) for (File f : fs) { if (f.isDirectory() && !Scanner.ehLink(f)) apagarArvore(f, nivel + 1); else f.delete(); }
     d.delete();
   }
+  /** Nome livre para uma cópia ao lado do original: "nome (marca).ext", depois "nome (marca 2).ext"… Nunca aponta para algo que já existe. */
+  public static File copiaLivre(File original, String marca) {
+    String n = original.getName();
+    int p = n.lastIndexOf('.');
+    String base = p > 0 ? n.substring(0, p) : n, ext = p > 0 ? n.substring(p) : "";
+    if (base.length() > 180) base = base.substring(0, 180);
+    File dir = original.getParentFile();
+    for (int i = 1; i < 1000; i++) {
+      File f = new File(dir, base + " (" + marca + (i == 1 ? "" : " " + i) + ")" + ext);
+      if (!f.exists()) return f;
+    }
+    return null;
+  }
 }

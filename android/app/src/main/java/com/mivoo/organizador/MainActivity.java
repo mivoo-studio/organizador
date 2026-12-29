@@ -50,6 +50,16 @@ public class MainActivity extends Activity {
   private volatile File pdfAtual;
   private volatile boolean pdfDoCofre;
   private final Object travaPdf = new Object();
+  private File gravaDe, gravaTmp;
+  private FileOutputStream gravaSaida;
+  private long gravaTotal;
+  /** Fecha a gravação em andamento; o provisório só sobrevive se já ganhou o nome final. */
+  private void soltarGravacao(boolean manter) {
+    try { if (gravaSaida != null) gravaSaida.close(); } catch (Throwable t) { }
+    gravaSaida = null;
+    if (!manter && gravaTmp != null) gravaTmp.delete();
+    gravaTmp = null; gravaDe = null; gravaTotal = 0;
+  }
   private volatile List<Arquivos.Ent> listaAtual;
   private final ExecutorService filaMini = Executors.newFixedThreadPool(2);
 
@@ -788,6 +798,65 @@ public class MainActivity extends Activity {
           return android.util.Base64.encodeToString(b, android.util.Base64.NO_WRAP);
         } finally { r.close(); }
       } catch (Throwable t) { return ""; }
+    }
+
+    /** Dados do PDF aberto, para a tela de detalhes. Do cofre não sai o caminho. */
+    @JavascriptInterface public String pdfInfo() {
+      try {
+        File f = pdfAtual;
+        if (f == null) return "{}";
+        JSONObject o = new JSONObject().put("tam", f.length()).put("cofre", pdfDoCofre);
+        if (!pdfDoCofre) {
+          String r = raiz().getPath(), p = f.getParentFile().getPath();
+          o.put("mod", f.lastModified()).put("local", p.startsWith(r) ? p.substring(r.length()).replaceFirst("^/", "") : "");
+        }
+        return o.toString();
+      } catch (Throwable t) { return "{}"; }
+    }
+
+    // Gravar uma cópia do PDF com as mudanças: a tela manda os pedaços, que vão para um arquivo provisório
+    // na mesma pasta; só no fim ele ganha um nome livre. O original nunca é tocado e nada é sobrescrito.
+    @JavascriptInterface public boolean pdfSalvarIni() {
+      synchronized (travaPdf) {
+        soltarGravacao(false);
+        try {
+          File f = pdfAtual;
+          if (f == null || pdfDoCofre || !f.isFile()) return false;
+          gravaDe = f;
+          gravaTmp = new File(f.getParentFile(), ".organizador-" + System.currentTimeMillis() + ".parte");
+          gravaSaida = new FileOutputStream(gravaTmp);
+          gravaTotal = 0;
+          return true;
+        } catch (Throwable t) { soltarGravacao(false); return false; }
+      }
+    }
+
+    @JavascriptInterface public boolean pdfSalvarParte(String b64) {
+      synchronized (travaPdf) {
+        try {
+          if (gravaSaida == null || b64 == null) return false;
+          byte[] b = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
+          if (gravaTotal == 0 && (b.length < 5 || b[0] != '%' || b[1] != 'P' || b[2] != 'D' || b[3] != 'F')) return false;
+          gravaTotal += b.length;
+          if (gravaTotal > 600L * 1024 * 1024) return false;
+          gravaSaida.write(b);
+          return true;
+        } catch (Throwable t) { return false; }
+      }
+    }
+
+    @JavascriptInterface public String pdfSalvarFim(boolean ok) {
+      synchronized (travaPdf) {
+        try {
+          if (!ok || gravaSaida == null || gravaTotal < 20) { soltarGravacao(false); return "{\"erro\":true}"; }
+          gravaSaida.getFD().sync();
+          gravaSaida.close(); gravaSaida = null;
+          File fim = Arquivos.copiaLivre(gravaDe, "editado");
+          if (fim == null || fim.exists() || !gravaTmp.renameTo(fim)) { soltarGravacao(false); return "{\"erro\":true}"; }
+          gravaTmp = null;
+          return new JSONObject().put("nome", fim.getName()).put("tam", fim.length()).toString();
+        } catch (Throwable t) { soltarGravacao(false); return "{\"erro\":true}"; }
+      }
     }
 
     @JavascriptInterface public void pdfPagina(final int id, final int n) {

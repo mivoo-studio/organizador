@@ -26,8 +26,7 @@ def roda(origem):
     sel=g.evaluate("(()=>{const s=[...document.querySelectorAll('.textLayer span')].find(x=>x.textContent.includes('selecionar'));const r=document.createRange();r.selectNodeContents(s);const g2=getSelection();g2.removeAllRanges();g2.addRange(r);return g2.toString()})()"); print('  selecionou:',repr(sel[:50]), '| user-select:',g.evaluate("getComputedStyle(document.querySelector('.textLayer span')).userSelect"))
     print('  nitidez: canvas',g.evaluate("document.querySelector('.pag canvas').width"),'px para',g.evaluate("document.querySelector('.pag').clientWidth"),'px de tela'); g.screenshot(path='/home/claude/work/r1.png')
     g.evaluate("document.getElementById('v').scrollTop=document.querySelector('.pag[data-p=\"25\"]').offsetTop"); W(1200); print('  rolou p/ pag 26:',g.inner_text('#pgn'),'| desenhadas:',g.locator('.pag canvas').count(),'| pag 1 liberada:',g.locator('.pag[data-p="0"] canvas').count()==0,'| pag 26 com texto:', 'pagina 26' in g.locator('.pag[data-p="25"] .textLayer').inner_text())
-    w1=g.evaluate("document.querySelector('.pag').clientWidth"); g.tap('[data-x=zmais]'); W(900); print('  zoom:',w1,'->',g.evaluate("document.querySelector('.pag').clientWidth"),'| continua na pag',g.inner_text('#pgn'))
-    g.tap('[data-x=zmenos]'); W(500)
+    print('  sem + e -:',g.locator('[data-x=zmais],[data-x=zmenos]').count()==0,'| engrenagem:',g.locator('[data-x=pconf]').count()==1)
     cdp=c.new_cdp_session(g); w0=g.evaluate("document.querySelector('.pag').clientWidth"); pg0=g.inner_text('#pgn')
     def dedos(a,b2): return [{'x':206-a,'y':450,'id':0},{'x':206+b2,'y':450,'id':1}]
     cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':dedos(40,40)})

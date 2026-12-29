@@ -64,6 +64,23 @@ input{min-height:48px;border-radius:14px;border:1px solid #AEB9FF;background:#07
 #v.pdf .barra b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
 #v.pdf .barra .rd{width:42px;min-width:42px;height:42px;font-size:18px}
 #v.pdf .pgs.js{align-items:center;min-width:100%;width:max-content;gap:10px}
+#v.pdf .pgs.hz{flex-direction:row;align-items:stretch;gap:0;padding:76px 0 0;box-sizing:border-box}
+#v.pdf .fol{flex:none;display:flex;align-items:center;justify-content:center;scroll-snap-align:center;scroll-snap-stop:always}
+#v.pdf.snap{scroll-snap-type:x mandatory}
+.textLayer[data-main-rotation="90"]{transform:rotate(90deg) translateY(-100%)}
+.textLayer[data-main-rotation="180"]{transform:rotate(180deg) translate(-100%,-100%)}
+.textLayer[data-main-rotation="270"]{transform:rotate(270deg) translateX(-100%)}
+#po{position:fixed;inset:0;top:66px;background:#07090D;z-index:5;overflow:auto;touch-action:pan-y;display:flex;flex-direction:column}
+#po .oh{position:sticky;top:0;z-index:2;background:#07090D;display:flex;align-items:center;gap:12px;padding:10px 14px}
+#po .oh .sub{flex:1}#po .oh .btn{width:auto;padding:0 22px;min-height:44px}
+#po .og{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:6px 14px 110px;align-content:start}
+#po .pc{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:#A7AEBB;border-radius:10px;padding:5px;-webkit-user-select:none;user-select:none}
+#po .pc canvas{width:100%;background:#fff;border-radius:6px;display:block;pointer-events:none}
+#po .pc.on{background:#2A3152;color:#fff}#po .pc.on canvas{outline:3px solid #AEB9FF}
+#po .pc.pega{opacity:.55;transform:scale(1.06)}
+#po .ob{position:fixed;left:12px;right:12px;bottom:14px;z-index:3;display:flex;gap:8px;background:#171A21;border-radius:28px;padding:8px}
+#po .ob button{flex:1;min-height:48px;border-radius:24px;background:#222226;font-weight:600;font-size:14px}
+.kv{display:flex;justify-content:space-between;gap:16px}.kv>span:last-child{text-align:right;min-width:0;overflow-wrap:anywhere}
 .pag{position:relative;background:#fff;flex:none;overflow:hidden}
 .pag canvas{position:absolute;inset:0;width:100%;height:100%}
 .textLayer{position:absolute;inset:0;overflow:hidden;line-height:1;text-size-adjust:none;-webkit-text-size-adjust:none;transform-origin:0 0;z-index:2;-webkit-user-select:text;user-select:text}
@@ -230,8 +247,8 @@ if(l.length>mostra.length)c+=`<button class="btn vazado" data-a="maisItens">Most
 if(G.sel)c+=`<div class="cresce"></div><div class="pe"><div class="ops"><button data-a="selTudo">Marcar todos</button><button data-a="selAlbum" ${nsel?'':'disabled'}>Criar álbum com ${nsel}</button></div><button class="btn" data-a="selLixo" ${nsel?'':'disabled'}>Mover ${nsel} para a lixeira</button><button class="btn vazado" data-a="selCofre" ${nsel?'':'disabled'}>Mover ${nsel} para o cofre</button><button class="btn vazado" data-a="selCancelar">Cancelar</button></div>`;
 return c}
 function pedirMinis(){if(G.pedindo||!window.App)return;const q=[];document.querySelectorAll('img[data-m]:not([src]):not([data-f])').forEach(e=>{const i=+e.dataset.m;if(q.length<24&&!q.includes(i))q.push(i)});if(!q.length)return;G.pedindo=true;App.miniaturas(JSON.stringify({id:++pid,idx:q}))}
-const IC={olho:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6',info:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v6M12 7.5h.01',lapis:'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',marca:'M4 4h16v16H4zM8 12l3 3 5-6',lixo:'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13',cadeado:'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4',mover:'M3 6h6l2 2h10v11H3zM10 13.5h6M13.5 11l2.5 2.5-2.5 2.5',estrela:'M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8z',album:'M4 7h13v13H4zM7 4h13v13',baixar:'M12 4v10M8 10l4 4 4-4M5 19h14',subir:'M12 20V10M8 14l4-4 4 4M5 5h14',pino:'M12 3v6l4 3v2H8v-2l4-3M12 14v7',capa:'M4 4h16v16H4zM4 16l5-5 6 6M14 13l2-2 4 4',fora:'M14 4h6v6M20 4l-9 9M18 14v5H5V6h5'};
-const ICO={fav:'estrela',renomear:'lapis',arqRen:'lapis',albRen:'lapis',info:'info',arqInfo:'info',albInfo:'info',novoAlbum:'album',addAlbum:'album',addA:'album',selecionar:'marca',arqSel:'marca',cofreSel:'marca',lixoUm:'lixo',arqLixoUm:'lixo',albApagar:'lixo',cofreApagarUm:'lixo',cofreUm:'cadeado',arqCofreUm:'cadeado',cofreTrocar:'cadeado',arqMovUm:'mover',arqAbrir:'olho',arqEntrar:'olho',albAbrir:'olho',cofreVer:'olho',cofrePdf:'olho',zipExtrair:'baixar',cofreTirarUm:'subir',albFix:'pino',albCapa:'capa',arqFora:'fora'},PERIGO=['lixoUm','arqLixoUm','albApagar','cofreApagarUm'];
+const IC={engrenagem:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z',girar:'M20.5 12a8.5 8.5 0 1 1-2.6-6.1M20.5 3.5v5h-5',ordem:'M4 6h9M4 12h9M4 18h9M18 5v14M15.5 16.5L18 19l2.5-2.5M15.5 7.5L18 5l2.5 2.5',desfaz:'M4 9h10a5 5 0 0 1 0 10H8M4 9l4-4M4 9l4 4',olho:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6',info:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v6M12 7.5h.01',lapis:'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',marca:'M4 4h16v16H4zM8 12l3 3 5-6',lixo:'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13',cadeado:'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4',mover:'M3 6h6l2 2h10v11H3zM10 13.5h6M13.5 11l2.5 2.5-2.5 2.5',estrela:'M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8z',album:'M4 7h13v13H4zM7 4h13v13',baixar:'M12 4v10M8 10l4 4 4-4M5 19h14',subir:'M12 20V10M8 14l4-4 4 4M5 5h14',pino:'M12 3v6l4 3v2H8v-2l4-3M12 14v7',capa:'M4 4h16v16H4zM4 16l5-5 6 6M14 13l2-2 4 4',fora:'M14 4h6v6M20 4l-9 9M18 14v5H5V6h5'};
+const ICO={pdfDet:'info',pdfGirar:'girar',pdfOrg:'ordem',pdfSalvar:'baixar',pdfDesfaz:'desfaz',fav:'estrela',renomear:'lapis',arqRen:'lapis',albRen:'lapis',info:'info',arqInfo:'info',albInfo:'info',novoAlbum:'album',addAlbum:'album',addA:'album',selecionar:'marca',arqSel:'marca',cofreSel:'marca',lixoUm:'lixo',arqLixoUm:'lixo',albApagar:'lixo',cofreApagarUm:'lixo',cofreUm:'cadeado',arqCofreUm:'cadeado',cofreTrocar:'cadeado',arqMovUm:'mover',arqAbrir:'olho',arqEntrar:'olho',albAbrir:'olho',cofreVer:'olho',cofrePdf:'olho',zipExtrair:'baixar',cofreTirarUm:'subir',albFix:'pino',albCapa:'capa',arqFora:'fora'},PERIGO=['lixoUm','arqLixoUm','albApagar','cofreApagarUm'];
 const op=(a,t,k)=>`<button class="op ${PERIGO.includes(a)?'ver':''}" data-a="${a}" data-v="${k}">${ICO[a]?'<span class="oi">'+svg(IC[ICO[a]],'currentColor',20)+'</span>':''}<span style="flex:1;min-width:0;overflow-wrap:anywhere">${t}</span></button>`,cancela='<button class="btn vazado" data-a="x">Cancelar</button>';
 function pedirNome(titulo,valor,ok){folha(`<b>${titulo}</b><input id="campo" maxlength="80" value="${esc(valor)}"><button class="btn" data-a="ok">Salvar</button>`+cancela);acoes.ok=()=>{const t=$('campo').value.trim();if(t){fechar();ok(t)}};}
 function opcoes(i){const x=G.itens[i];if(!x||x.x)return;folha(`<b style="overflow-wrap:anywhere">${esc(nomeDe(x.c))}</b>`+op('fav',G.dados.fav[x.c]?'Tirar dos favoritos':'Favoritar',i)+op('renomear','Renomear',i)+op('info','Informações',i)+op('novoAlbum','Criar álbum',i)+(G.dados.albuns.length?op('addAlbum','Adicionar a um álbum',i):'')+op('selecionar','Selecionar vários',i)+op('cofreUm','Mover para o cofre',i)+op('lixoUm','Mover para a lixeira',i)+cancela)}
@@ -284,15 +301,15 @@ folha(`<b style="overflow-wrap:anywhere">${esc(x.n)}</b><span class="sub">${x.d?
 // ---------- leitor de PDF ----------
 // Motor: PDF.js. Desenha só as páginas perto da tela e põe por cima uma camada de texto que dá para selecionar e copiar.
 let PDFJS=null,pdfDoc=null,pdfObs=null,pdfVez=0;
-function carregarPdfjs(){if(PDFJS)return PDFJS;
 const script=src=>new Promise((ok,erro)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>erro(new Error(src));document.head.appendChild(e)});
+function carregarPdfjs(){if(PDFJS)return PDFJS;
 PDFJS=script('pdf.min.js').then(()=>script('pdf.worker.str.js')).then(()=>{pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([window.PDF_WORKER_SRC],{type:'text/javascript'}));return pdfjsLib});
 PDFJS.catch(()=>{PDFJS=null});return PDFJS}
 function deB64(t){const b=atob(t),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
 function fecharPdf(){pdfVez++;if(pdfObs){pdfObs.disconnect();pdfObs=null}if(pdfDoc){try{pdfDoc.destroy()}catch(e){}pdfDoc=null}}
-function abrirPdf(nome,r){if(!r||r.erro||!r.paginas)return folha('<b>Não consegui abrir este PDF</b><span class="sub">Ele pode estar com senha ou danificado.</span><button class="btn vazado" data-a="x">Fechar</button>');
+function abrirPdf(nome,r,doCofre){if(!r||r.erro||!r.paginas)return folha('<b>Não consegui abrir este PDF</b><span class="sub">Ele pode estar com senha ou danificado.</span><button class="btn vazado" data-a="x">Fechar</button>');
 fecharPdf();const vez=pdfVez;
-V={pdf:true,js:true,nome,n:r.paginas,zoom:1,pag:1,minis:false,tam:[],feito:{},urls:[],ate:Math.min(r.paginas,8),pedindo:false};history.pushState({v:1},'');
+V={pdf:true,js:true,nome,cofre:!!doCofre,n:r.paginas,zoom:1,pag:1,minis:false,org:false,tam:[],feito:{},gira:{},ordem:null,dir:G.dados.pdfDir==='h'?'h':'v',urls:[],ate:Math.min(r.paginas,8),pedindo:false};history.pushState({v:1},'');
 v.hidden=false;v.className='pdf';v.innerHTML=barraPdf()+'<div class="pgs"><div class="sub" style="padding:20px;align-self:center">Abrindo…</div></div>';
 const antigo=()=>{if(V&&V.pdf&&vez===pdfVez){V.js=false;verP();pedirPagina()}};      // se o leitor novo falhar, cai no modo de imagens
 if(!r.tam)return antigo();
@@ -300,36 +317,95 @@ carregarPdfjs().then(lib=>{if(vez!==pdfVez)return;
  const tr=new lib.PDFDataRangeTransport(r.tam,null);
  tr.requestDataRange=(ini,fim)=>{setTimeout(()=>{if(vez!==pdfVez)return;let d;try{d=deB64(App.pdfLer(ini,fim-ini))}catch(e){d=new Uint8Array(0)}tr.onDataRange(ini,d)},0)};
  return lib.getDocument({range:tr,rangeChunkSize:262144,disableStream:true,disableAutoFetch:true,isEvalSupported:false,useSystemFonts:true}).promise.then(doc=>{
-  if(vez!==pdfVez){doc.destroy();return}pdfDoc=doc;V.n=doc.numPages;
+  if(vez!==pdfVez){doc.destroy();return}pdfDoc=doc;V.n=doc.numPages;V.ordem=Array.from({length:V.n},(_,i)=>i);
   return doc.getPage(1).then(p=>{if(vez!==pdfVez)return;const t=p.getViewport({scale:1});V.base=[t.width,t.height];montarPdf()})})}).catch(antigo)}
-function barraPdf(){return `<div class="barra"><button class="rd" data-x="voltar" aria-label="Voltar">‹</button><b>${esc(V.nome)}</b><span class="sub" id="pgn" style="white-space:nowrap">${V.js?V.pag+' / '+V.n:V.n+' pág.'}</span>${V.js?`<button class="rd" data-x="pminis" aria-label="Miniaturas das páginas">▦</button><button class="rd" data-x="zmenos" aria-label="Diminuir">−</button><button class="rd" data-x="zmais" aria-label="Aumentar">+</button>`:`<button class="rd" data-x="zoom" aria-label="${V.zoom?'Diminuir':'Aumentar'}">${V.zoom?'−':'+'}</button>`}</div>`}
+function barraPdf(){return `<div class="barra"><button class="rd" data-x="voltar" aria-label="Voltar">‹</button><b>${esc(V.nome)}</b><span class="sub" id="pgn" style="white-space:nowrap">${V.js?V.pag+' / '+V.n:V.n+' pág.'}</span>${V.js?`<button class="rd" data-x="pminis" aria-label="Miniaturas das páginas">▦</button><button class="rd" data-x="pconf" aria-label="Opções do PDF">${svg(IC.engrenagem,'currentColor',20)}</button>`:`<button class="rd" data-x="zoom" aria-label="${V.zoom?'Diminuir':'Aumentar'}">${V.zoom?'−':'+'}</button>`}</div>`}
 const largPdf=()=>Math.min(v.clientWidth,900)*V.zoom;
-function tamPag(i){const t=V.tam[i]||V.base,w=largPdf();return [w,w*t[1]/t[0]]}
-function montarPdf(){v.className='pdf';v.innerHTML=barraPdf()+`<div class="pgs js" id="pgs">${Array.from({length:V.n},(_,i)=>{const t=tamPag(i);return `<div class="pag" data-p="${i}" style="width:${t[0]}px;height:${t[1]}px"></div>`}).join('')}</div>`;
-V.feito={};if(pdfObs)pdfObs.disconnect();
-pdfObs=new IntersectionObserver(es=>{es.forEach(e=>{const i=+e.target.dataset.p;if(e.isIntersecting)desenharPag(i);else soltarPag(i)})},{root:v,rootMargin:Math.round(900/V.zoom)+'px 0px'});
+// A tela mostra as páginas na ordem de V.ordem (posição -> página do arquivo) e com o giro extra de V.gira; o arquivo só muda se salvar uma cópia.
+const pgDe=k=>V.ordem?V.ordem[k]:k,giroDe=o=>(((V.gira[o]||0)%360)+360)%360;
+const pdfMudou=()=>!!V.ordem&&(V.ordem.some((o,k)=>o!==k)||Object.keys(V.gira).some(o=>giroDe(o)));
+function dimPag(k){const o=pgDe(k),t=V.tam[o]||V.base;return giroDe(o)%180?[t[1],t[0]]:t}
+function tamPag(k){const t=dimPag(k);if(V.dir==='h'){const s=Math.min((v.clientWidth-8)/t[0],(v.clientHeight-88)/t[1])*V.zoom;return [t[0]*s,t[1]*s]}const w=largPdf();return [w,w*t[1]/t[0]]}
+function montarPdf(){const hz=V.dir==='h',fw=v.clientWidth,fh=v.clientHeight-76;v.className='pdf'+(hz&&V.zoom<1.02?' snap':'');V.minis=false;V.org=false;
+v.innerHTML=barraPdf()+`<div class="pgs js${hz?' hz':''}" id="pgs">${Array.from({length:V.n},(_,k)=>{const t=tamPag(k),p=`<div class="pag" data-p="${k}" style="width:${t[0]}px;height:${t[1]}px"></div>`;return hz?`<div class="fol" style="min-width:${fw}px;min-height:${fh}px">${p}</div>`:p}).join('')}</div>`;
+V.feito={};if(pdfObs)pdfObs.disconnect();const mg=Math.round(900/V.zoom)+'px';
+pdfObs=new IntersectionObserver(es=>{es.forEach(e=>{const i=+e.target.dataset.p;if(e.isIntersecting)desenharPag(i);else soltarPag(i)})},{root:v,rootMargin:hz?'0px '+mg:mg+' 0px'});
 v.querySelectorAll('.pag').forEach(e=>pdfObs.observe(e))}
+function irPag(k){const el=v.querySelector('.pag[data-p="'+k+'"]');if(!el)return;if(V.dir==='h'){v.scrollTop=0;v.scrollLeft=el.parentNode.offsetLeft}else v.scrollTop=el.offsetTop-70;V.pag=k+1;const s2=document.getElementById('pgn');if(s2)s2.textContent=V.pag+' / '+V.n}
+function remontar(){const k=V.pag-1;montarPdf();irPag(k)}
 function soltarPag(i){const f=V&&V.feito[i];if(!f)return;if(f.tarefa){try{f.tarefa.cancel()}catch(e){}}delete V.feito[i];const el=v.querySelector('.pag[data-p="'+i+'"]');if(el)el.innerHTML=''}
-function desenharPag(i){if(!V||!V.js||!pdfDoc||V.feito[i])return;const vez=pdfVez,f=V.feito[i]={};
-pdfDoc.getPage(i+1).then(p=>{if(vez!==pdfVez||!V||V.feito[i]!==f)return;const el=v.querySelector('.pag[data-p="'+i+'"]');if(!el)return;
- const t1=p.getViewport({scale:1});if(!V.tam[i]||V.tam[i][0]!==t1.width||V.tam[i][1]!==t1.height){V.tam[i]=[t1.width,t1.height];const t=tamPag(i);el.style.width=t[0]+'px';el.style.height=t[1]+'px'}
- const w=tamPag(i)[0],vp=p.getViewport({scale:w/t1.width}),dpr=Math.min(window.devicePixelRatio||1,Math.max(1,2400/vp.width)),c=document.createElement('canvas');
+function desenharPag(k){if(!V||!V.js||!pdfDoc||V.feito[k])return;const vez=pdfVez,f=V.feito[k]={},o=pgDe(k);
+pdfDoc.getPage(o+1).then(p=>{if(vez!==pdfVez||!V||V.feito[k]!==f)return;const el=v.querySelector('.pag[data-p="'+k+'"]');if(!el)return;
+ const t1=p.getViewport({scale:1});V.tam[o]=[t1.width,t1.height];const t=tamPag(k);el.style.width=t[0]+'px';el.style.height=t[1]+'px';
+ const rot=(p.rotate+giroDe(o))%360,n1=p.getViewport({scale:1,rotation:rot}),vp=p.getViewport({scale:t[0]/n1.width,rotation:rot}),dpr=Math.min(window.devicePixelRatio||1,Math.max(1,2400/vp.width)),c=document.createElement('canvas');
  c.width=Math.floor(vp.width*dpr);c.height=Math.floor(vp.height*dpr);el.innerHTML='';el.appendChild(c);
  f.tarefa=p.render({canvasContext:c.getContext('2d'),viewport:vp,transform:dpr!==1?[dpr,0,0,dpr,0,0]:null});
- return f.tarefa.promise.then(()=>p.getTextContent()).then(tc=>{if(vez!==pdfVez||!V||V.feito[i]!==f)return;const d=document.createElement('div');d.className='textLayer';d.style.setProperty('--scale-factor',vp.scale);el.appendChild(d);pdfjsLib.renderTextLayer({textContentSource:tc,container:d,viewport:vp})})}).catch(()=>{})}
-function zoomPdf(z){if(!V||!V.js||z===V.zoom)return;const el=v.querySelector('.pag[data-p="'+(V.pag-1)+'"]'),antes=el?el.offsetTop:0,dentro=v.scrollTop-antes,fator=z/V.zoom;V.zoom=z;montarPdf();const n2=v.querySelector('.pag[data-p="'+(V.pag-1)+'"]');if(n2)v.scrollTop=n2.offsetTop+dentro*fator}
+ return f.tarefa.promise.then(()=>p.getTextContent()).then(tc=>{if(vez!==pdfVez||!V||V.feito[k]!==f)return;const d=document.createElement('div');d.className='textLayer';d.style.setProperty('--scale-factor',vp.scale);el.appendChild(d);pdfjsLib.renderTextLayer({textContentSource:tc,container:d,viewport:vp})})}).catch(()=>{})}
 // pinça com dois dedos: acompanha na hora e, ao soltar, redesenha as páginas nítidas no novo tamanho
 let pz=null;
 const afasta=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
-v.addEventListener('touchstart',e=>{if(!V||!V.pdf||!V.js||V.minis||e.touches.length!==2)return;const el=document.getElementById('pgs');if(!el)return;const cx=(e.touches[0].clientX+e.touches[1].clientX)/2,cy=(e.touches[0].clientY+e.touches[1].clientY)/2,r=el.getBoundingClientRect();pz={d:afasta(e.touches)||1,z:V.zoom,cx,cy,f:1,el};el.style.transformOrigin=(cx-r.left)+'px '+(cy-r.top)+'px';e.preventDefault()},{passive:false});
+v.addEventListener('touchstart',e=>{if(!V||!V.pdf||!V.js||V.minis||V.org||e.touches.length!==2)return;const el=document.getElementById('pgs');if(!el)return;const cx=(e.touches[0].clientX+e.touches[1].clientX)/2,cy=(e.touches[0].clientY+e.touches[1].clientY)/2,r=el.getBoundingClientRect();pz={d:afasta(e.touches)||1,z:V.zoom,cx,cy,f:1,el};el.style.transformOrigin=(cx-r.left)+'px '+(cy-r.top)+'px';e.preventDefault()},{passive:false});
 v.addEventListener('touchmove',e=>{if(!pz||e.touches.length<2)return;e.preventDefault();pz.f=Math.max(1/pz.z,Math.min(5/pz.z,afasta(e.touches)/pz.d));pz.el.style.transform='scale('+pz.f+')'},{passive:false});
 const fimPinca=()=>{if(!pz)return;const p=pz;pz=null;p.el.style.transform='';p.el.style.transformOrigin='';if(!V||!V.pdf||Math.abs(p.f-1)<0.04)return;const fator=p.f,x=v.scrollLeft+p.cx,y=v.scrollTop+p.cy;V.zoom=Math.round(p.z*fator*100)/100;montarPdf();v.scrollLeft=Math.max(0,x*fator-p.cx);v.scrollTop=Math.max(0,(y-76)*fator+76-p.cy)};
 v.addEventListener('touchend',fimPinca);v.addEventListener('touchcancel',fimPinca);
+function pintarMini(c,o){const vez=pdfVez;return pdfDoc.getPage(o+1).then(p=>{if(vez!==pdfVez)return;const rot=(p.rotate+giroDe(o))%360,n1=p.getViewport({scale:1,rotation:rot}),vp=p.getViewport({scale:220/n1.width,rotation:rot});c.width=vp.width;c.height=vp.height;return p.render({canvasContext:c.getContext('2d'),viewport:vp}).promise}).catch(()=>{})}
+function vigiarMinis(raiz){const o=new IntersectionObserver(es=>{es.forEach(e=>{if(!e.isIntersecting)return;o.unobserve(e.target);pintarMini(e.target,+e.target.dataset.t)})},{root:raiz,rootMargin:'300px 0px'});raiz.querySelectorAll('canvas').forEach(c=>o.observe(c))}
 function minisPdf(){let pm=document.getElementById('pm');if(pm){pm.remove();V.minis=false;return}V.minis=true;pm=document.createElement('div');pm.id='pm';
-pm.innerHTML=Array.from({length:V.n},(_,i)=>`<button data-x="irpag" data-p="${i}" class="${i===V.pag-1?'on':''}"><canvas data-t="${i}" width="10" height="14"></canvas>${i+1}</button>`).join('');v.appendChild(pm);
-const vez=pdfVez,o=new IntersectionObserver(es=>{es.forEach(e=>{if(!e.isIntersecting)return;o.unobserve(e.target);const c=e.target,i=+c.dataset.t;pdfDoc.getPage(i+1).then(p=>{if(vez!==pdfVez)return;const vp=p.getViewport({scale:220/p.getViewport({scale:1}).width});c.width=vp.width;c.height=vp.height;return p.render({canvasContext:c.getContext('2d'),viewport:vp}).promise}).catch(()=>{})})},{root:pm,rootMargin:'300px 0px'});
-pm.querySelectorAll('canvas').forEach(c=>o.observe(c));const at=pm.querySelector('.on');if(at)at.scrollIntoView({block:'center'})}
-v.addEventListener('scroll',()=>{if(!V||!V.pdf||!V.js)return;const y=v.scrollTop+v.clientHeight*0.35;let pg=1;v.querySelectorAll('.pag').forEach(e=>{if(e.offsetTop<=y)pg=+e.dataset.p+1});if(pg!==V.pag){V.pag=pg;const s2=document.getElementById('pgn');if(s2)s2.textContent=pg+' / '+V.n}},{passive:true});
+pm.innerHTML=Array.from({length:V.n},(_,i)=>`<button data-x="irpag" data-p="${i}" class="${i===V.pag-1?'on':''}"><canvas data-t="${pgDe(i)}" width="10" height="14"></canvas>${i+1}</button>`).join('');v.appendChild(pm);
+vigiarMinis(pm);const at=pm.querySelector('.on');if(at)at.scrollIntoView({block:'center'})}
+// organizar as páginas: segurar e arrastar, ou tocar numa página e usar os botões de baixo
+function orgPdf(){fechar();const pm=document.getElementById('pm');if(pm)pm.remove();V.minis=false;let po=document.getElementById('po');if(po)po.remove();V.org=true;V.olho=pgDe(V.pag-1);po=document.createElement('div');po.id='po';
+po.innerHTML=`<div class="oh"><span class="sub">Segure uma página e arraste para mudar de lugar. Toque para escolher.</span><button class="btn" data-x="orgPronto">Pronto</button></div><div class="og" id="og">${V.ordem.map((o,k)=>`<div class="pc" data-x="orgSel" data-o="${o}"><canvas data-t="${o}" width="10" height="14"></canvas><span>${k+1}</span></div>`).join('')}</div><div class="ob" id="ob" hidden><button data-x="orgAntes">‹ Antes</button><button data-x="orgGirar">↻ Girar</button><button data-x="orgDepois">Depois ›</button></div>`;
+v.appendChild(po);vigiarMinis(po)}
+function orgNum(){const og=document.getElementById('og');if(!og)return;V.ordem=[...og.children].map(e=>+e.dataset.o);[...og.children].forEach((e,k)=>{e.lastElementChild.textContent=k+1})}
+function orgSel(el){const era=el.classList.contains('on');document.querySelectorAll('#og .pc.on').forEach(e=>e.classList.remove('on'));if(!era)el.classList.add('on');document.getElementById('ob').hidden=era}
+function orgAcao(a){const el=document.querySelector('#og .pc.on');if(a==='orgPronto'){const po=document.getElementById('po');if(po)po.remove();V.org=false;montarPdf();irPag(Math.max(0,V.ordem.indexOf(V.olho)));if(pdfMudou())pdfConf();return}
+if(!el)return;
+if(a==='orgGirar'){const o=+el.dataset.o;V.gira[o]=(giroDe(o)+90)%360;const c=el.querySelector('canvas'),n=c.cloneNode();n.width=10;n.height=14;c.replaceWith(n);pintarMini(n,o);return}
+if(a==='orgAntes'&&el.previousElementSibling)el.parentNode.insertBefore(el,el.previousElementSibling);
+if(a==='orgDepois'&&el.nextElementSibling)el.parentNode.insertBefore(el.nextElementSibling,el);
+orgNum();el.scrollIntoView({block:'nearest'})}
+let arp=null,lpp=null,pp0=null;
+v.addEventListener('pointerdown',e=>{clearTimeout(lpp);lpp=null;if(!V||!V.org)return;const c=e.target.closest('.pc');if(!c)return;pp0=[e.clientX,e.clientY];lpp=setTimeout(()=>{lpp=null;arp=c;c.classList.add('pega')},380)});
+v.addEventListener('pointermove',e=>{if(lpp&&pp0&&(Math.abs(e.clientX-pp0[0])>8||Math.abs(e.clientY-pp0[1])>8)){clearTimeout(lpp);lpp=null}if(!arp)return;
+ const al=document.elementFromPoint(e.clientX,e.clientY),t=al&&al.closest('.pc');if(t&&t!==arp){const depois=arp.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_FOLLOWING;arp.parentNode.insertBefore(arp,depois?t.nextSibling:t)}
+ const po=document.getElementById('po'),r=po.getBoundingClientRect();if(e.clientY>r.bottom-90)po.scrollTop+=16;else if(e.clientY<r.top+90)po.scrollTop-=16});
+v.addEventListener('touchmove',e=>{if(arp)e.preventDefault()},{passive:false});
+const soltaP=()=>{clearTimeout(lpp);lpp=null;if(!arp)return;arp.classList.remove('pega');arp=null;orgNum()};
+v.addEventListener('pointerup',soltaP);v.addEventListener('pointercancel',soltaP);
+// opções do PDF (engrenagem)
+function pdfConf(){if(!V||!V.pdf||!V.js)return;const m=pdfMudou(),D=(d,t)=>`<button class="${V.dir===d?'on':''}" data-a="pdfDir" data-v="${d}">${t}</button>`;
+folha(`<b style="overflow-wrap:anywhere">${esc(V.nome)}</b>`+op('pdfDet','Detalhes do arquivo','')+`<span class="sub">Sentido da leitura</span><div class="chips">${D('v','↕ Vertical')}${D('h','↔ Horizontal')}</div><span class="sub">${V.dir==='h'?'Uma página por vez: a próxima vem da direita para a esquerda.':'As páginas sobem, de baixo para cima.'}</span>`+op('pdfGirar','Girar todas as páginas','')+op('pdfOrg','Mudar a ordem das páginas','')+(m?(V.cofre?'<span class="sub">Para salvar uma cópia com as mudanças, tire o arquivo do cofre primeiro.</span>':op('pdfSalvar','Salvar uma cópia com as mudanças',''))+op('pdfDesfaz','Desfazer as mudanças',''):'<span class="sub">Girar e mudar a ordem valem só na tela, até você salvar uma cópia. O arquivo original não muda.</span>')+'<button class="btn vazado" data-a="x">Fechar</button>')}
+const pdfData=t=>{const m=/^D:(\d{4})(\d\d)?(\d\d)?/.exec(t||'');return m?dataDe(new Date(+m[1],(+m[2]||1)-1,+m[3]||1).getTime()):''};
+function pdfDetalhes(){if(!V||!V.pdf||!pdfDoc)return;let r={};try{r=JSON.parse(App.pdfInfo())||{}}catch(e){}const vez=pdfVez;folha('<b>Detalhes</b><span class="sub">Lendo…</span>');
+pdfDoc.getMetadata().catch(()=>({})).then(md=>{if(vez!==pdfVez||!V)return;const i=(md&&md.info)||{},t=V.tam[0]||V.base,cm=x=>(x/72*2.54).toFixed(1).replace('.',','),a4=Math.abs(Math.min(t[0],t[1])-595)<3&&Math.abs(Math.max(t[0],t[1])-842)<3;
+ const L=(k,val)=>val?`<div class="kv"><span class="sub">${k}</span><span>${esc(String(val))}</span></div>`:'';
+ folha(`<b style="overflow-wrap:anywhere">${esc(V.nome)}</b>`+L('Tipo','PDF (.pdf)'+(i.PDFFormatVersion?' · versão '+i.PDFFormatVersion:''))+L('Tamanho',r.tam?fmt(r.tam):'')+L('Páginas',V.n)+L('Tamanho da página',cm(t[0])+' × '+cm(t[1])+' cm'+(a4?' (A4)':''))+L('Local',r.cofre?'Cofre':(r.local||'Armazenamento interno'))+L('Modificado em',r.mod?dataDe(r.mod):'')+L('Título',i.Title)+L('Autor',i.Author)+L('Assunto',i.Subject)+L('Criado em',pdfData(i.CreationDate))+L('Feito com',[i.Creator,i.Producer].filter(Boolean).join(' · '))+L('Com senha',i.IsEncrypted?'Sim':'')+'<button class="btn vazado" data-a="x">Fechar</button>')})}
+// salvar cópia: lê o arquivo inteiro, aplica giro e ordem com a pdf-lib e grava ao lado do original, com outro nome
+const paraB64=u=>{let t='';for(let i=0;i<u.length;i+=32768)t+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(t)},respira=()=>new Promise(r=>setTimeout(r,0));
+let PDFLIB=null;
+async function pdfSalvar(){if(!V||!V.pdf||V.cofre||!pdfMudou()||V.salvando)return;const vez=pdfVez,ordem=V.ordem.slice(),gira=Object.assign({},V.gira),n=V.n;let aberto=false;V.salvando=true;
+const erro=t=>folha(`<b>Não consegui salvar a cópia</b><span class="sub">${t} O arquivo original continua igual.</span><button class="btn vazado" data-a="x">Fechar</button>`);
+try{let r={};try{r=JSON.parse(App.pdfInfo())||{}}catch(e){}
+ if(!r.tam)return erro('Não achei o arquivo.');if(r.tam>150e6)return erro('Este PDF tem '+fmt(r.tam)+'. Por enquanto só regravo até 150 MB.');
+ folha('<b>Salvando a cópia…</b><span class="sub">Pode levar um pouco em arquivos grandes. Não feche o app.</span>');await respira();
+ if(!PDFLIB)PDFLIB=script('pdf-lib.min.js');try{await PDFLIB}catch(e){PDFLIB=null;throw e}
+ const u=new Uint8Array(r.tam);for(let p=0;p<r.tam;p+=1048576){const d=deB64(App.pdfLer(p,Math.min(1048576,r.tam-p)));if(!d.length)throw new Error('leitura');u.set(d,p);if(p%4194304===0)await respira()}
+ let doc;try{doc=await PDFLib.PDFDocument.load(u,{updateMetadata:false})}catch(e){return erro(/encrypt/i.test(String(e&&e.message))?'Este PDF tem senha ou proteção contra mudanças.':'Não consegui ler a estrutura deste PDF.')}
+ const pags=doc.getPages();if(pags.length!==n)return erro('A contagem de páginas não bateu.');
+ // cada página leva junto o que herdava da "pasta" de páginas, para poder mudar de lugar sem perder nada
+ pags.forEach(pg=>{['Resources','MediaBox','CropBox','Rotate'].forEach(k=>{const nome=PDFLib.PDFName.of(k);if(!pg.node.get(nome)){const val=pg.node.getInheritableAttribute(nome);if(val)pg.node.set(nome,val)}})});
+ Object.keys(gira).forEach(o=>{const g=((gira[o]%360)+360)%360;if(g&&pags[o])pags[o].setRotation(PDFLib.degrees((pags[o].getRotation().angle+g)%360))});
+ if(ordem.some((o,k)=>o!==k)){for(let i=n-1;i>=0;i--)doc.removePage(i);ordem.forEach((o,k)=>doc.insertPage(k,pags[o]))}
+ await respira();const saida=await doc.save();
+ if(!App.pdfSalvarIni())return erro('Não consegui criar o arquivo nesta pasta.');aberto=true;
+ for(let p=0;p<saida.length;p+=524288){if(!App.pdfSalvarParte(paraB64(saida.subarray(p,p+524288))))throw new Error('gravação');if(p%2097152===0)await respira()}
+ let fim={};try{fim=JSON.parse(App.pdfSalvarFim(true))||{}}catch(e){}aberto=false;if(fim.erro||!fim.nome)return erro('Não consegui terminar a gravação.');
+ if(vez===pdfVez&&V)V.salvou=true;try{if(A.itens)lerPasta()}catch(e){}
+ folha(`<b>Cópia salva</b><span style="overflow-wrap:anywhere">${esc(fim.nome)}</span><span class="sub">Ficou na mesma pasta do original (${fmt(fim.tam||saida.length)}). O original não foi alterado.</span><button class="btn" data-a="x">Fechar</button>`)}
+catch(e){if(aberto){try{App.pdfSalvarFim(false)}catch(_){}}erro('Algo deu errado no meio do caminho.')}
+finally{if(V)V.salvando=false}}
+v.addEventListener('scroll',()=>{if(!V||!V.pdf||!V.js)return;const hz=V.dir==='h',y=hz?v.scrollLeft+v.clientWidth*0.5:v.scrollTop+v.clientHeight*0.35;let pg=1;v.querySelectorAll('.pag').forEach(e=>{if((hz?e.parentNode.offsetLeft:e.offsetTop)<=y)pg=+e.dataset.p+1});if(pg!==V.pag){V.pag=pg;const s2=document.getElementById('pgn');if(s2)s2.textContent=pg+' / '+V.n}},{passive:true});
 function pedirPagina(){if(!V||!V.pdf||V.js||V.pedindo)return;const k=V.urls.length;if(k>=V.ate)return;V.pedindo=true;App.pdfPagina(++pid,k)}
 function verP(){if(V.js)return;const y=v.scrollTop;v.hidden=false;v.className='pdf';
 v.innerHTML=barraPdf()+`<div class="pgs">${V.urls.map((u,i)=>u?`<img class="pg" src="${esc(u)}" alt="Página ${i+1}" style="width:${V.zoom?220:100}%">`:`<div class="sub" style="padding:20px">Não consegui mostrar a página ${i+1}.</div>`).join('')}${V.urls.length<V.ate?'<div class="sub" style="padding:20px;align-self:center">Carregando…</div>':V.ate<V.n?`<button class="btn" data-x="maisPag" style="width:auto;padding:0 20px;align-self:center">Mostrar mais páginas (${V.n-V.ate})</button>`:''}</div>`;v.scrollTop=y}
@@ -387,7 +463,7 @@ v.innerHTML=h}
 let ini=null;
 v.addEventListener('pointerdown',e=>{ini={x:e.clientX,y:e.clientY,alvo:e.target}});
 v.addEventListener('pointerup',e=>{if(!ini||!V)return;const dx=e.clientX-ini.x,dy=e.clientY-ini.y,alvo=ini.alvo;ini=null;
-const bt=alvo.closest('[data-x]');if(bt){if(Math.abs(dx)<12&&Math.abs(dy)<12){segurou=true;if(bt.dataset.x==='irpag'){const i=+bt.dataset.p;minisPdf();const el=v.querySelector('.pag[data-p="'+i+'"]');if(el)v.scrollTop=el.offsetTop-70}else acaoV(bt.dataset.x)}return}
+const bt=alvo.closest('[data-x]');if(bt){if(Math.abs(dx)<12&&Math.abs(dy)<12){segurou=true;if(bt.dataset.x==='irpag'){const i=+bt.dataset.p;minisPdf();irPag(i)}else if(bt.dataset.x==='orgSel')orgSel(bt);else acaoV(bt.dataset.x)}return}
 if(alvo.closest('button,video,.dados')||V.pdf)return;
 if(V.cofre){if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)){const p=Math.max(0,Math.min(V.l.length-1,V.p+(dx<0?1:-1)));if(p!==V.p){V.p=p;ver()}}else if(dy>80)history.back();return}
 if(Math.abs(dy)>60&&Math.abs(dy)>Math.abs(dx)){if(dy<0)V.info=true;else if(V.info)V.info=false;else return history.back()}
@@ -395,7 +471,7 @@ else if(Math.abs(dx)>60){const p=Math.max(0,Math.min(V.l.length-1,V.p+(dx<0?1:-1
 else if(Math.abs(dx)<12&&Math.abs(dy)<12){if(V.info)V.info=false;else V.barras=!V.barras}
 ver()});
 // os botões da tela cheia respondem ao soltar o dedo (não dependem do clique)
-function acaoV(a){if(!V)return;if(a==='voltar')return history.back();if(V.pdf){const Z=[1,1.5,2,3,4,5];if(a==='zmais')zoomPdf(Z.find(z=>z>V.zoom+0.01)||5);if(a==='zmenos')zoomPdf([...Z].reverse().find(z=>z<V.zoom-0.01)||1);if(a==='pminis')minisPdf();if(a==='zoom'){V.zoom=!V.zoom;verP()}if(a==='maisPag'){V.ate=Math.min(V.n,V.ate+8);verP();pedirPagina()}return}if(V.cofre){if(a==='cmais')cofreOpc(V.l[V.p]);return}const i=V.l[V.p],x=G.itens[i];
+function acaoV(a){if(!V)return;if(a==='voltar')return history.back();if(V.pdf){if(a==='pconf')pdfConf();if(a.startsWith('org'))orgAcao(a);if(a==='pminis'){if(V.org)orgAcao('orgPronto');else minisPdf()}if(a==='zoom'){V.zoom=!V.zoom;verP()}if(a==='maisPag'){V.ate=Math.min(V.n,V.ate+8);verP();pedirPagina()}return}if(V.cofre){if(a==='cmais')cofreOpc(V.l[V.p]);return}const i=V.l[V.p],x=G.itens[i];
 if(a==='voltar')return history.back();
 if(a==='tocar'){V.toca=true;ver()}
 if(a==='tudo'){V.tudo=!V.tudo;ver()}
@@ -405,7 +481,7 @@ if(a==='fav'){acoes.fav(i);ver();desenhar()}
 if(a==='editar')folha('<b>Editar</b><span class="sub">Converter, cortar e girar estão em construção.</span><button class="btn vazado" data-a="x">Fechar</button>');
 if(a==='lixo')acoes.lixoUm(i);
 if(a==='mais')folha(`<b style="overflow-wrap:anywhere">${esc(nomeDe(x.c))}</b>`+op('renomear','Renomear',i)+op('novoAlbum','Criar álbum',i)+(G.dados.albuns.length?op('addAlbum','Adicionar a um álbum',i):'')+op('cofreUm','Mover para o cofre',i)+cancela)}
-addEventListener('popstate',()=>{if(V){if(V.pdf&&V.minis){minisPdf();history.pushState({v:1},'');return}V=null;fechar();ver();desenhar()}});
+addEventListener('popstate',()=>{if(V){if(V.pdf&&V.org){fechar();orgAcao('orgPronto');history.pushState({v:1},'');return}if(V.pdf&&V.minis){minisPdf();history.pushState({v:1},'');return}V=null;fechar();ver();desenhar()}});
 const fresco=t=>t&&Date.now()-t<12000;
 // Cada tela se atualiza sozinha ao abrir e quando o app volta para a frente (sem atrapalhar o que estiver marcado ou aberto).
 function atualizarTela(){if(!S.acesso||!window.App)return;const t=rota()[0],livre=f.hidden&&!V&&!M;
@@ -455,8 +531,12 @@ arqFiltrar:()=>{const P=(on,t)=>(on?'● ':'')+t,ex=[...new Set(A.itens.filter(x
 arqOrdem:k=>{if(A.ordem===k)A.desc=!A.desc;else{A.ordem=k;A.desc=k!=='nome'}fechar()},arqFiltro:e=>{A.filtro=e;fechar()},
 arqNova:()=>pedirNome('Nome da nova pasta','Nova pasta',t=>{let r;try{r=JSON.parse(App.arqNovaPasta(t))}catch(e){r={erro:true}}if(r.erro)folha('<b>Não deu para criar</b><span class="sub">O nome já existe ou tem caractere que não pode.</span><button class="btn vazado" data-a="x">Fechar</button>');else{A.msg='';lerPasta()}desenhar()}),
 arqVer:i=>{fechar();verCaminho(juntar(A.rel,A.itens[i].n))},
+pdfDir:d=>{if(!V||!V.pdf)return;G.dados.pdfDir=d;salvar();if(V.dir!==d){V.dir=d;V.zoom=1;remontar()}pdfConf()},
+pdfGirar:()=>{if(!V||!V.pdf)return;V.ordem.forEach(o=>{V.gira[o]=(giroDe(o)+90)%360});remontar();pdfConf()},
+pdfOrg:()=>{if(V&&V.pdf)orgPdf()},pdfDet:()=>pdfDetalhes(),pdfSalvar:()=>{pdfSalvar()},
+pdfDesfaz:()=>{if(!V||!V.pdf)return;const o=pgDe(V.pag-1);V.gira={};V.ordem=V.ordem.map((_,i)=>i);fechar();montarPdf();irPag(o)},
 arqPdf:i=>{fechar();let r;try{r=JSON.parse(App.pdfArq(+i))}catch(e){r={erro:true}}abrirPdf(A.itens[i].n,r)},
-cofrePdf:id=>{fechar();const x=C.itens.find(y=>y.id===id);let r;try{r=JSON.parse(App.pdfCofre(id))}catch(e){r={erro:true}}abrirPdf(x?x.n:'PDF',r)},
+cofrePdf:id=>{fechar();const x=C.itens.find(y=>y.id===id);let r;try{r=JSON.parse(App.pdfCofre(id))}catch(e){r={erro:true}}abrirPdf(x?x.n:'PDF',r,true)},
 arqMovUm:i=>{M={ids:[+i],rel:A.rel};seletor()},arqSelMov:()=>{M={ids:marcados(A.sel).map(Number),rel:A.rel};seletor()},
 movEntrar:k=>{M.rel=juntar(M.rel,M.pastas[+k]);seletor()},movSubir:()=>{M.rel=M.rel.includes('/')?M.rel.slice(0,M.rel.lastIndexOf('/')):'';seletor()},
 movAqui:()=>{const m2=M;M=null;fechar();A.ocupado=true;A.msg='';App.arqMover(JSON.stringify(m2.ids),m2.rel)},
