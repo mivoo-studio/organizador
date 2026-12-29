@@ -879,9 +879,13 @@ public class MainActivity extends Activity {
         }
         String f2 = "png".equals(fmt) ? "png" : "webp".equals(fmt) ? "webp" : "jpg", saida = "", rp = r.getPath() + File.separator;
         boolean[] reduziu = { false };
+        boolean um = rels.size() == 1, semNome = nome == null || nome.trim().length() == 0;
+        // um arquivo só, e o nome de saída já existe: pergunta o nome em vez de inventar um
+        if (um && semNome && (("img".equals(tipo) && Converter.conflito(r, rels.get(0), f2, false)) || ("txtpdf".equals(tipo) && Converter.conflito(r, rels.get(0), "pdf", false)) || ("pdfimg".equals(tipo) && Converter.conflito(r, rels.get(0), "png".equals(fmt) ? "png" : "jpg", true))))
+          return new JSONObject().put("conflito", true).put("base", Converter.semExt(new File(rels.get(0)).getName())).put("tipo", tipo).toString();
         if ("img".equals(tipo)) {
           for (String c : rels) {
-            File o = Converter.imagem(r, c, f2, q, reduziu);
+            File o = Converter.imagem(r, c, f2, q, reduziu, um ? nome : null);
             if (o != null) { n++; saida = o.getName(); novos.add(o.getPath().substring(rp.length())); } else falhou++;
           }
         } else if ("imgpdf".equals(tipo)) {
@@ -891,15 +895,12 @@ public class MainActivity extends Activity {
           falhou += fl[0];
           if (o != null) { n = rels.size() - fl[0]; saida = o.getName(); } else falhou = idx.length();
         } else if ("pdfimg".equals(tipo) && rels.size() == 1) {
-          int[] feitas = { 0 };
-          File pasta = Converter.pdfParaImagens(r, rels.get(0), "png".equals(fmt) ? "png" : "jpg", feitas);
-          if (pasta != null) {
-            n = feitas[0]; saida = pasta.getName();
-            String[] fs = pasta.list();
-            if (fs != null) for (String x : fs) novos.add(new File(pasta, x).getPath().substring(rp.length()));
-          } else falhou++;
+          List<File> fs = Converter.pdfParaImagens(r, rels.get(0), "png".equals(fmt) ? "png" : "jpg", nome);
+          n = fs.size();
+          if (n == 0) falhou++;
+          for (File x : fs) { saida = x.getName(); novos.add(x.getPath().substring(rp.length())); }
         } else if ("txtpdf".equals(tipo) && rels.size() == 1) {
-          File o = Converter.textoParaPdf(r, rels.get(0));
+          File o = Converter.textoParaPdf(r, rels.get(0), nome);
           if (o != null) { n = 1; saida = o.getName(); } else falhou++;
         } else return "{\"erro\":true}";
         reler(r, novos);

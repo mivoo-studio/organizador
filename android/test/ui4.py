@@ -43,7 +43,7 @@ try:
     def linha(n): return f'[data-a=arqToque] >> nth={nomes().index(n)}'
     g.tap(linha('fotos.zip')); W(); t=g.inner_text('#f'); print('toque no zip abre o conteudo','3 arquivos · 3,0 KB' in t and '<b>jantar<b>' in t and 'e mais 1' in t)
     g.tap('#f [data-a=zipExtrair]'); W(400); print('extraiu',g.evaluate('window.__log.filter(x=>x[0]==="extrair").length'),'Extraído para a pasta "fotos"' in g.inner_text('main'))
-    g.tap(linha('praia.jpg')); g.wait_for_selector('#v .palco img'); print('toque na foto abre direto',g.is_visible('#v') and not g.is_visible('#f')); g.go_back(); W(); print('voltou para arquivos','Arquivos' in g.inner_text('main') and not g.is_visible('#v'))
+    g.tap(linha('praia.jpg')); g.wait_for_selector('#v .sl.at img'); print('toque na foto abre direto',g.is_visible('#v') and not g.is_visible('#f')); g.go_back(); W(); print('voltou para arquivos','Arquivos' in g.inner_text('main') and not g.is_visible('#v'))
     g.tap(linha('contrato.pdf')); W(600); print('toque no pdf abre direto',g.locator('#v .pg').count(),'11 pág.' in g.inner_text('#v')); g.tap('[data-x=maisPag]'); W(500); print('mais paginas',g.locator('#v .pg').count()); g.go_back(); W(); print('fechou pdf',not g.is_visible('#v'))
     g.tap(linha('recado.m4a')); W(); print('audio toca dentro do app',g.locator('#f audio').count()==1, g.locator('#f audio').get_attribute('src')); g.tap('#f [data-a=x]'); W(); print('fechar para o audio',g.locator('audio').count()==0)
     g.tap(linha('notas.txt')); W(); print('texto abre dentro do app','linha <um>' in g.inner_text('#f .txt') and g.locator('#f .txt um').count()==0); g.tap('#f [data-a=x]'); W()

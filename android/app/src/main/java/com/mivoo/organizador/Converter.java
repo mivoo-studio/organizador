@@ -37,6 +37,24 @@ final class Converter {
     } catch (java.io.IOException e) { return null; }
   }
 
+  /** Nome de saída (sem extensão): o que a pessoa escolheu, se for válido; senão o do original. */
+  static String base(File f, String nome) {
+    String n = nome == null ? "" : nome.trim();
+    return n.length() > 0 && Galeria.nomeValido(n + ".x") ? n : semExt(f.getName());
+  }
+
+  /** Já existe, ao lado do original, um arquivo com o nome que a conversão usaria? */
+  static boolean conflito(File raiz, String rel, String ext, boolean paginas) {
+    File f = origem(raiz, rel);
+    if (f == null) return false;
+    String b = semExt(f.getName());
+    if (new File(f.getParentFile(), b + "." + ext).exists()) return true;
+    if (!paginas) return false;
+    String[] l = f.getParentFile().list();
+    if (l != null) for (String x : l) if (x.startsWith(b + " - pág ") && x.endsWith("." + ext)) return true;
+    return false;
+  }
+
   static String semExt(String n) { int p = n.lastIndexOf('.'); return p > 0 ? n.substring(0, p) : n; }
 
   private static int giroDe(File f) {
@@ -85,7 +103,7 @@ final class Converter {
   }
 
   /** Imagem para JPG, PNG ou WEBP. Devolve o arquivo novo, ou null. */
-  static File imagem(File raiz, String rel, String fmt, int q, boolean[] reduziu) {
+  static File imagem(File raiz, String rel, String fmt, int q, boolean[] reduziu, String nome) {
     File f = origem(raiz, rel), tmp = null;
     if (f == null) return null;
     Bitmap b = null;
@@ -95,7 +113,7 @@ final class Converter {
       File dir = f.getParentFile();
       tmp = new File(dir, ".organizador-" + System.nanoTime() + ".parte");
       if (!gravar(b, fmt, q, tmp)) { tmp.delete(); return null; }
-      File fim = Arquivos.livre(dir, semExt(f.getName()), "." + (fmt.equals("jpeg") ? "jpg" : fmt));
+      File fim = Arquivos.livre(dir, base(f, nome), "." + (fmt.equals("jpeg") ? "jpg" : fmt));
       if (fim == null || !tmp.renameTo(fim)) { tmp.delete(); return null; }
       fim.setLastModified(f.lastModified());
       return fim;
@@ -135,40 +153,41 @@ final class Converter {
     finally { for (File j : provisorios) j.delete(); }
   }
 
-  /** Cada página do PDF vira uma imagem numa pasta nova ao lado dele. Devolve a pasta, ou null. */
-  static File pdfParaImagens(File raiz, String rel, String fmt, int[] feitas) {
+  /** Cada página do PDF vira uma imagem ao lado dele (uma página: "nome.jpg"; várias: "nome - pág 01.jpg"…). Devolve as imagens criadas. */
+  static List<File> pdfParaImagens(File raiz, String rel, String fmt, String nome) {
+    List<File> feitas = new java.util.ArrayList<File>();
     File f = origem(raiz, rel);
-    if (f == null) return null;
-    File pasta = null;
+    if (f == null) return feitas;
     PdfRenderer r = null;
     try {
       r = new PdfRenderer(ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY));
       int n = r.getPageCount();
-      if (n < 1 || n > 500) return null;
-      String base = semExt(f.getName());
-      pasta = Arquivos.livre(f.getParentFile(), base + " (páginas)", "");
-      if (pasta == null || !pasta.mkdir()) return null;
-      int casas = String.valueOf(n).length();
+      if (n < 1 || n > 500) return feitas;
+      String b0 = base(f, nome);
+      File dir = f.getParentFile();
+      int casas = Math.max(2, String.valueOf(n).length());
       for (int i = 0; i < n; i++) {
         PdfRenderer.Page p = r.openPage(i);
         Bitmap b = null;
+        File tmp = new File(dir, ".organizador-" + System.nanoTime() + ".parte");
         try {
           double e = Math.min(2000.0 / Math.max(1, p.getWidth()), 2800.0 / Math.max(1, p.getHeight()));
           int w = Math.max(1, (int) Math.round(p.getWidth() * e)), h = Math.max(1, (int) Math.round(p.getHeight() * e));
           b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
           b.eraseColor(Color.WHITE);
           p.render(b, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT);
-          File s = new File(pasta, String.format(java.util.Locale.US, "%s - pág %0" + casas + "d.%s", base, i + 1, fmt));
-          if (gravar(b, fmt, 92, s)) feitas[0]++;
-        } finally { p.close(); if (b != null) b.recycle(); }
+          File s = Arquivos.livre(dir, n == 1 ? b0 : b0 + String.format(java.util.Locale.US, " - pág %0" + casas + "d", i + 1), "." + fmt);
+          if (s != null && gravar(b, fmt, 92, tmp) && tmp.renameTo(s)) feitas.add(s); else tmp.delete();
+        } catch (Throwable t) { tmp.delete(); }
+        finally { p.close(); if (b != null) b.recycle(); }
       }
-      return feitas[0] > 0 ? pasta : null;
-    } catch (Throwable t) { return feitas[0] > 0 ? pasta : null; }
+    } catch (Throwable t) { }
     finally { try { if (r != null) r.close(); } catch (Throwable t) { } }
+    return feitas;
   }
 
   /** Arquivo de texto para PDF em folhas A4, com texto de verdade (dá para selecionar e copiar). */
-  static File textoParaPdf(File raiz, String rel) {
+  static File textoParaPdf(File raiz, String rel, String nome) {
     File f = origem(raiz, rel), tmp = null;
     if (f == null || f.length() > 2 * 1024 * 1024) return null;
     PdfDocument doc = null;
@@ -204,7 +223,7 @@ final class Converter {
       tmp = new File(dir, ".organizador-" + System.nanoTime() + ".parte");
       FileOutputStream o = new FileOutputStream(tmp);
       try { doc.writeTo(o); o.getFD().sync(); } finally { o.close(); }
-      File fim = Arquivos.livre(dir, semExt(f.getName()), ".pdf");
+      File fim = Arquivos.livre(dir, base(f, nome), ".pdf");
       if (fim == null || !tmp.renameTo(fim)) { tmp.delete(); return null; }
       return fim;
     } catch (Throwable t) { if (tmp != null) tmp.delete(); return null; }
