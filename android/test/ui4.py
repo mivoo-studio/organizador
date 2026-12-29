@@ -31,7 +31,7 @@ try:
     g.on('pageerror',lambda e:er.append(str(e)))
     cdp=c.new_cdp_session(g); W=lambda ms=250: g.wait_for_timeout(ms); L=lambda: g.evaluate('window.__log.slice(-1)[0]')
     def segura(sel):
-      bb=g.locator(sel).first.bounding_box(); x=bb['x']+bb['width']/2; y=bb['y']+bb['height']/2
+      g.locator(sel).first.scroll_into_view_if_needed(); g.wait_for_timeout(150); bb=g.locator(sel).first.bounding_box(); x=bb['x']+bb['width']/2; y=bb['y']+bb['height']/2
       cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y}]}); g.wait_for_timeout(650); cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]}); W()
     nomes=lambda: g.locator('main .card b').all_inner_texts()
     g.goto(U); g.tap('nav a >> nth=2'); g.wait_for_selector('[data-a=arqToque]'); print('raiz',nomes(),'2 pastas · 1 arquivo' in g.inner_text('main'))
@@ -48,9 +48,9 @@ try:
     g.tap(linha('recado.m4a')); W(); print('audio toca dentro do app',g.locator('#f audio').count()==1, g.locator('#f audio').get_attribute('src')); g.tap('#f [data-a=x]'); W(); print('fechar para o audio',g.locator('audio').count()==0)
     g.tap(linha('notas.txt')); W(); print('texto abre dentro do app','linha <um>' in g.inner_text('#f .txt') and g.locator('#f .txt um').count()==0); g.tap('#f [data-a=x]'); W()
     g.tap(linha('planilha.xlsx')); W(); print('outros tipos vao para Abrir com',g.evaluate('window.__log.filter(x=>x[0]==="fora")'))
-    segura(linha('contrato.pdf')); t=g.inner_text('#f'); print('segurar mostra opcoes',all(x in t for x in ['Abrir','Abrir com outro app','Mover para…','Renomear','Selecionar vários','Mover para o cofre','Mover para a lixeira']), 'icones:',g.locator('#f .op .oi svg').count()); g.screenshot(path='/home/claude/work/f2.png')
+    segura(linha('contrato.pdf')); t=g.inner_text('#f'); print('segurar mostra opcoes',all(x in t for x in ['Abrir','Copiar','Mover','Abrir com outro app','Renomear','Selecionar vários','Mover para o cofre','Mover para a lixeira']), 'icones:',g.locator('#f .op .oi svg').count()+g.locator('#f .rap svg').count()); g.screenshot(path='/home/claude/work/f2.png')
     g.tap('#f [data-a=arqRen]'); print('renomear sem extensao',g.input_value('#campo')); g.fill('#campo','acordo'); g.tap('#f [data-a=ok]'); W(); print('renomeou',g.evaluate('window.__log.filter(x=>x[0]==="renomear")[0]'))
-    segura('[data-a=arqToque] >> nth=0'); t=g.inner_text('#f'); print('segurar pasta','Abrir' in t and 'Informações' in t and g.evaluate('location.hash').endswith('Download')); g.tap('#f [data-a=arqInfo]'); W(); t=g.inner_text('#f'); print('info pasta','Arquivos' in t and 'Subpastas' in t and 'Loja & Cia' in t and g.locator('#f .cartao .kv').count()>=5); g.tap('#f [data-a=x]'); W()
+    segura('[data-a=arqToque] >> nth=0'); t=g.inner_text('#f'); print('segurar pasta','Abrir' in t and 'Detalhes' in t and g.evaluate('location.hash').endswith('Download')); g.tap('#f [data-a=arqInfo]'); W(); t=g.inner_text('#f'); print('info pasta','Arquivos' in t and 'Subpastas' in t and 'Loja & Cia' in t and g.locator('#f .cartao .kv').count()>=5); g.tap('#f [data-a=x]'); W()
     segura('[data-a=arqToque] >> nth=0'); g.tap('#f [data-a=arqSel]'); W(); g.tap('[data-a=arqToque] >> nth=2'); W(); print('selecao','Mover 2 para a lixeira' in g.inner_text('main'),g.evaluate('location.hash').endswith('Download')); g.tap('[data-a=arqSelLixo]'); W(); g.tap('#f [data-a=arqLixoJa]'); W(400); print('lixo',g.evaluate('window.__log.filter(x=>x[0]==="lixo")[0][1]'),'2 arquivos foram para a lixeira' in g.inner_text('main'))
     g.tap('[data-a=arqNova]'); g.fill('#campo','Clientes'); g.tap('#f [data-a=ok]'); W(); print('nova pasta',g.evaluate('window.__log.filter(x=>x[0]==="nova")[0]'))
     segura(linha('contrato.pdf')); g.tap('#f [data-a=arqMovUm]'); W(); t=g.inner_text('#f'); print('seletor','Mover 1 item para…' in t and 'Loja & Cia' in t and 'Os itens já estão aqui' in t)

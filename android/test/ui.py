@@ -13,7 +13,7 @@ try:
   with sync_playwright() as p:
     b=p.chromium.launch(); c=b.new_context(viewport={'width':412,'height':880}); c.add_init_script(MOCK); g=c.new_page(); er=[]
     g.on('pageerror',lambda e:er.append(str(e))); g.on('console',lambda m:m.type=='error' and er.append(m.text))
-    g.goto('http://localhost:8780/index.html'); t=g.inner_text('main'); print('inicio','182,0 GB' in t and '71% usado' in t); g.screenshot(path='/home/claude/work/a1.png')
+    g.goto('http://localhost:8780/index.html'); t=g.inner_text('main'); print('inicio','182,0 GB' in t and '71%' in t and 'livres' in t); g.screenshot(path='/home/claude/work/a1.png')
     g.click('a[href="#detalhes"]'); g.wait_for_selector('a[href="#lista/videos"]'); t=g.inner_text('main'); print('detalhes','74,0 GB' in t and '43,0 GB' in t); g.screenshot(path='/home/claude/work/a2.png')
     g.click('a[href="#lista/videos"]'); g.wait_for_selector('[data-a=sel]'); t=g.inner_text('main'); print('lista','festa.mp4' in t and '<img src=x' in t and 'mostrando os 2 maiores' in t, 'xss', g.evaluate('window.xss'), g.locator('main img').count())
     g.go_back(); g.go_back(); g.click('a[href="#vazias"]'); g.click('[data-a=procurar]'); g.wait_for_selector('[data-a=marca]'); t=g.inner_text('main'); print('vazias','3 pastas encontradas' in t and '<b>Temp<b>' in t and 'Apagar 3 marcadas' in t)
