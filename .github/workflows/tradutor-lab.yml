@@ -2,7 +2,7 @@ name: Laboratório do tradutor
 on:
   push:
     branches: [app]
-    paths: ['.github/workflows/tradutor-lab.yml', 'testes-ia/tradutor_lab.py']
+    paths: ['.github/workflows/tradutor-lab.yml', 'testes-ia/tradutor_lab.py', 'testes-ia/pacotes_traducao.py']
 permissions:
   contents: write
 jobs:
@@ -25,7 +25,12 @@ jobs:
         run: |
           pip install -q --extra-index-url https://download.pytorch.org/whl/cpu torch
           pip install -q "optimum[onnxruntime]" transformers sentencepiece sacremoses onnxruntime
-          python testes-ia/tradutor_lab.py
+          python testes-ia/pacotes_traducao.py
+          ls -l organizador-pacote-*.zip
+      - name: Publicar os pacotes para baixar
+        run: |
+          gh release view pacotes-ia >/dev/null 2>&1 || gh release create pacotes-ia --title "Pacotes de IA do Organizador" --notes "Modelos que o Organizador usa sem internet."
+          gh release upload pacotes-ia organizador-pacote-traducao-*.zip --clobber
       - name: Guardar o relatório
         if: always()
         run: |
