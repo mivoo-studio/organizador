@@ -27,6 +27,29 @@ jobs:
           mkdir -p android/app/libs
           gh release download v2.0.4 -R k2-fsa/sherpa-onnx -p 'sherpa-onnx-2.0.4.aar' -O android/app/libs/sherpa-onnx.aar
           ls -la android/app/libs
+      - name: Preparar o motor de tradução (versão fixa, com nome próprio)
+        run: |
+          # A parte Java do onnxruntime (1.28.0) exige a cópia do motor com a mesma versão dela; a biblioteca de áudio traz a 1.28.2.
+          # As duas não se misturam, então a cópia da tradução entra com outro nome de arquivo (mesmo tamanho de nome, troca direta nos bytes).
+          mkdir ort && cd ort
+          curl -fsSL -o o.aar https://repo1.maven.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/1.28.0/onnxruntime-android-1.28.0.aar
+          echo "$(curl -fsSL https://repo1.maven.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/1.28.0/onnxruntime-android-1.28.0.aar.sha1)  o.aar" | sha1sum -c -
+          unzip -q o.aar -d a && rm o.aar
+          find a/jni -mindepth 1 -maxdepth 1 ! -name arm64-v8a -exec rm -rf {} +
+          python3 - <<'PY'
+          import os
+          d='a/jni/arm64-v8a/'; velho=b'libonnxruntime.so\0'; novo=b'libonnxruntimj.so\0'
+          for n in ('libonnxruntime.so','libonnxruntime4j_jni.so'):
+              b=open(d+n,'rb').read(); k=b.count(velho); assert k>=1,(n,k)
+              open(d+n,'wb').write(b.replace(velho,novo)); print(n,'trocas',k)
+          os.rename(d+'libonnxruntime.so',d+'libonnxruntimj.so')
+          PY
+          readelf -d a/jni/arm64-v8a/libonnxruntimj.so | grep -q 'soname: \[libonnxruntimj.so\]'
+          readelf -d a/jni/arm64-v8a/libonnxruntime4j_jni.so | grep -q 'NEEDED.*\[libonnxruntimj.so\]'
+          ! readelf -d a/jni/arm64-v8a/libonnxruntime4j_jni.so | grep -q '\[libonnxruntime.so\]'
+          readelf -V a/jni/arm64-v8a/libonnxruntime4j_jni.so | grep -A2 'File: libonnxruntimj.so'
+          (cd a && zip -q -r ../../android/app/libs/onnxruntime-java.aar .)
+          ls -la ../android/app/libs
       - name: Compilar (sem assinatura)
         run: gradle -p android assembleRelease --no-daemon
       - name: Guardar o APK no ramo "apk"

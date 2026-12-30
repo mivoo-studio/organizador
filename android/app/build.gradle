@@ -20,8 +20,6 @@ android {
   buildTypes { release { minifyEnabled false } }
   compileOptions { sourceCompatibility JavaVersion.VERSION_11; targetCompatibility JavaVersion.VERSION_11 }
   lint { checkReleaseBuilds false; abortOnError false }
-  // as duas bibliotecas trazem o mesmo motor; fica uma cópia só
-  packaging { jniLibs { pickFirsts += ['**/libonnxruntime.so'] } }
 }
 
 dependencies {
@@ -31,5 +29,6 @@ dependencies {
   implementation files('libs/sherpa-onnx.aar')
   implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.0.21'
   // Traduzir sem internet: o mesmo motor (onnxruntime) que a biblioteca de áudio já traz, agora com a parte Java. Modelos em pacotes.
-  implementation 'com.microsoft.onnxruntime:onnxruntime-android:1.28.0'
+  // (vem de app/libs, preparado pela montagem: a cópia do motor dela ganha outro nome para não brigar com a da biblioteca de áudio)
+  implementation files('libs/onnxruntime-java.aar')
 }
