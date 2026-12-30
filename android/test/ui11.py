@@ -87,6 +87,16 @@ with sync_playwright() as p:
   g.tap('main [data-a=iaRemover] >> nth=0'); W(400); ck('remove um pacote',['remover','traducao-en-pt'] in E('window.__c'))
   g.screenshot(path='/home/claude/work/ia.png')
   E("location.hash='#inicio'"); W(500); ck('início leva para Inteligência',g.locator('main a[href="#ia"]').count()==1)
+  # ----- legenda curta e tradução da legenda -----
+  r=E("""(()=>{const longa='Hello everyone and welcome back to the channel, today we are going to talk about something really important. I hope you enjoy it and stay until the end of the video.';const c=srtCurta([[10,20,longa],[20,21,'Ok.']]);return [c.length,c.every(x=>x[2].length<=84),c[0][0],Math.round(c[c.length-2][1]),c.slice(0,-1).map(x=>x[2]).join(' ')===longa,c[c.length-1][2],c.slice(0,-1).every((x,i,a)=>i===0||Math.abs(x[0]-a[i-1][1])<1e-9)]})()""")
+  ck('legenda comprida vira pedaços de até duas linhas, sem perder palavra nem tempo',r[0]>=4 and r[1] and r[2]==10 and r[3]==20 and r[4] and r[5]=='Ok.' and r[6],str(r))
+  E("location.hash='#arquivos'"); W(700); E("window.__est.pacotes=[{id:'traducao-en-pt',tam:35e7}];window.__est.pecas.traducao=true;void(App.traduzirLegenda=(g,p,i)=>{window.__c.push(['traduzirLeg',g,p,i])})")
+  E("arqOpc(A.itens.findIndex(x=>x.n==='clipe.mp4'))"); W(300); ck('vídeo com legenda oferece Traduzir a legenda','Traduzir a legenda' in g.inner_text('#f'))
+  E("arqOpc(A.itens.findIndex(x=>x.n==='rap.mp3'))"); W(300); ck('sem legenda não oferece','Traduzir a legenda' not in g.inner_text('#f'))
+  E("arqOpc(A.itens.findIndex(x=>x.n==='clipe.mp4'))"); W(300); g.tap('#f [data-a=arqTl]'); W(300); g.tap('#f [data-a=tlIdioma][data-v=en]'); W(200); g.tap('#f [data-a=tlIr]'); W(300)
+  ck('manda traduzir a legenda',E('window.__c')[-1][0]=='traduzirLeg' and E('window.__c')[-1][3]=='en',str(E('window.__c')[-1]))
+  E("window.__ev('traduziuLeg',{falas:12,seg:20,saida:'clipe.pt.srt',amostra:'Hi\\n→ Oi',galeria:false})"); W(400); t=g.inner_text('#f'); ck('fim: avisa e mostra amostra','Legenda traduzida' in t and '12 falas' in t and '→ Oi' in t and E("G.dados.legIdi")=='pt',t[:100].replace('\n','|')); g.tap('#f .fx'); W(300)
+  E("window.__ev('traduziuLeg',{semLegenda:true})"); W(300); ck('sem legenda: manda criar primeiro','ainda não tem legenda' in g.inner_text('#f')); g.tap('#f .fx'); W(300)
   # ----- traduzir o texto de uma imagem -----
   E("location.hash='#arquivos'"); W(700); E("window.__est.pacotes=[{id:'traducao-en-pt',tam:35e7}];window.__est.pecas.traducao=true;void(App.traduzirImagem=(g,p,i)=>{window.__c.push(['traduzirImg',g,p,i])})")
   E("arqOpc(A.itens.findIndex(x=>x.n==='foto1.jpg'))"); W(300); ck('foto oferece Traduzir o texto','Traduzir o texto' in g.inner_text('#f') and 'Ler o texto' in g.inner_text('#f'))
@@ -102,24 +112,24 @@ with sync_playwright() as p:
   # ----- tocador de vídeo e progresso em segundo plano -----
   r=E("""(()=>{const sv=V,o={};G.dados.legOff=false;G.dados.tradOff=false;G.dados.tradIdi='pt';
    G.itens=[{c:'DCIM/a.mp4',t:1,m:1,v:true,g:'LTfr',i:0}];V={l:[0],p:0,cofre:false,toca:true,ctl:false,url:{},meta:{},tira:{0:['data:image/gif;base64,R0lGODlhAQABAAAAACw=','']}};
-   App.legendaDe=()=>'1\\n00:00:01,000 --> 00:00:09,000\\nFala';App.telaDe=()=>JSON.stringify({falas:[{a:0,z:9,x:.2,y:.8,w:.6,h:.1,o:'Bonjour',t:'Olá',e:'Hello',f:true}]});App.quadroFoto=(i,s)=>{window.__q=[i,s]};
+   App.legendaDe=()=>'1\\n00:00:01,000 --> 00:00:09,000\\nFala';App.legendaPtDe=()=>'1\\n00:00:01,000 --> 00:00:09,000\\nFala PT';G.dados.legIdi='pt';App.telaDe=()=>JSON.stringify({falas:[{a:0,z:9,x:.2,y:.8,w:.6,h:.1,o:'Bonjour',t:'Olá',e:'Hello',f:true}]});App.quadroFoto=(i,s)=>{window.__q=[i,s]};
    const h=document.getElementById('v');h.hidden=false;h.innerHTML='<div class="trilho" id="tr"><div class="sl at" style="position:absolute;inset:0"><video></video></div></div>';const vd=h.querySelector('video');
    let ct=12;Object.defineProperty(vd,'duration',{value:80});Object.defineProperty(vd,'currentTime',{get:()=>ct,set:x=>{ct=x}});let pausado=false;Object.defineProperty(vd,'paused',{get:()=>pausado});vd.play=()=>{pausado=false};vd.pause=()=>{pausado=true};
    pvDesenha();o.limpo=h.querySelectorAll('.pv button').length;
    V.ctl=true;pvDesenha();o.botoes=[...h.querySelectorAll('.pv [data-x]')].map(b=>b.dataset.x).join(',');o.tempo=document.getElementById('pva').textContent+'/'+document.getElementById('pvd').textContent;o.pos=document.getElementById('pvp').style.left;o.tira=h.querySelectorAll('.pvt img').length;
    pvAcao('pvMais');o.mais=ct;pvAcao('pvMenos');pvAcao('pvMenos');o.menos=ct;pvAcao('pvPlay');o.pausou=pausado;o.icone=h.querySelector('[data-x=pvPlay]').getAttribute('aria-label');pvAcao('pvPlay');
-   ct=2;vd.dispatchEvent(new Event('timeupdate'));o.leg=(h.querySelector('.leg')||{}).textContent;o.trad=(h.querySelector('.tela div')||{}).textContent;
+   ct=2;vd.dispatchEvent(new Event('timeupdate'));o.leg=(h.querySelector('.leg')||{}).textContent;pvAcao('pvLegIdi');ct=2;vd.dispatchEvent(new Event('timeupdate'));o.orig=(h.querySelector('.leg')||{}).textContent;o.trad=(h.querySelector('.tela div')||{}).textContent;
    pvAcao('pvIdi');o.en=(h.querySelector('.tela div')||{}).textContent;o.idi=h.querySelector('[data-x=pvIdi]').textContent;pvAcao('pvIdi');
    pvAcao('pvTrad');o.semTrad=!h.querySelector('.tela');o.legFica=(h.querySelector('.leg')||{}).textContent;pvAcao('pvLeg');o.semLeg=!h.querySelector('.leg');pvAcao('pvTrad');pvAcao('pvLeg');
    const st=document.getElementById('pvt'),rc=st.getBoundingClientRect();st.onpointerdown({pointerId:1,clientX:rc.left+rc.width/2});st.onpointerup();o.meio=Math.round(ct);
    pvAcao('pvFoto');o.foto=window.__q;
    h.innerHTML='';h.hidden=true;V=sv;return o})()""")
   ck('vídeo tocando: tela limpa, sem botão nenhum',r['limpo']==0,str(r['limpo']))
-  ck('toque: voltar, opções, legenda, tradução, idioma, print, -10, pausar, +10',r['botoes']=='voltar,mais,pvLeg,pvTrad,pvIdi,pvFoto,pvMenos,pvPlay,pvMais',r['botoes'])
+  ck('toque: voltar, opções, legenda, tradução, idioma, print, -10, pausar, +10',r['botoes']=='voltar,mais,pvLeg,pvLegIdi,pvTrad,pvIdi,pvFoto,pvMenos,pvPlay,pvMais',r['botoes'])
   ck('mostra o tempo, a posição e a tira de miniaturas',r['tempo']=='0:12/1:20' and r['pos']=='15%' and r['tira']==1,str([r['tempo'],r['pos'],r['tira']]))
   ck('avança e volta 10 segundos',r['mais']==22 and r['menos']==2,str([r['mais'],r['menos']]))
   ck('pausa e oferece continuar',r['pausou']==True and r['icone']=='Continuar')
-  ck('legenda e tradução aparecem juntas',r['leg']=='Fala' and r['trad']=='Olá',str([r['leg'],r['trad']]))
+  ck('legenda em português por padrão; o botão troca para a original; tradução da tela junto',r['leg']=='Fala PT' and r['orig']=='Fala' and r['trad']=='Olá',str([r['leg'],r['orig'],r['trad']]))
   ck('troca o idioma da tradução para inglês',r['en']=='Hello' and r['idi']=='EN',str([r['en'],r['idi']]))
   ck('ocultar a tradução deixa a legenda; ocultar a legenda tira a legenda',r['semTrad'] and r['legFica']=='Fala' and r['semLeg'])
   ck('tocar no meio da tira leva ao meio do vídeo',r['meio']==40,str(r['meio']))

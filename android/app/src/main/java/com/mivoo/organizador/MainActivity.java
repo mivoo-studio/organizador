@@ -66,6 +66,13 @@ public class MainActivity extends Activity {
   private void progresso(String tipo, double parte, String texto) {
     try { caixa.put("iaProg", new JSONObject().put("tipo", tipo).put("parte", parte).put("texto", texto).toString()); avisar("iaProg"); } catch (Throwable t) { }
   }
+  private static String lerArquivo(File l, int max) throws java.io.IOException {
+    byte[] b = new byte[(int) Math.min(l.length(), max)];
+    FileInputStream in = new FileInputStream(l);
+    int n = 0;
+    try { while (n < b.length) { int k = in.read(b, n, b.length - n); if (k < 0) break; n += k; } } finally { in.close(); }
+    return new String(b, 0, n, "UTF-8");
+  }
   private void telaAcesa(final boolean sim) {
     runOnUiThread(new Runnable() { public void run() {
       try { if (sim) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); } catch (Throwable t) { }
@@ -1258,6 +1265,60 @@ public class MainActivity extends Activity {
           return new JSONObject().put("falas", falas.size()).put("lidos", lidos).put("seg", (System.currentTimeMillis() - t0) / 1000).put("dur", dur).put("amostra", amostra.toString().trim()).put("galeria", daGaleria).toString();
         } catch (Throwable e) { if (tmp != null) tmp.delete(); return new JSONObject().put("erro", true).put("motivo", String.valueOf(e)).toString(); }
         finally { try { mm.release(); } catch (Throwable e) { } }
+      } });
+    }
+
+    /** A legenda já traduzida para português ("nome.pt.srt"), ou vazio. */
+    @JavascriptInterface public String legendaPtDe(boolean daGaleria, int idx) {
+      try {
+        File f = Converter.origem(raiz(), caminhoPara(daGaleria, idx));
+        File l = f == null ? null : Srt.traduzida(f);
+        return l != null && l.isFile() ? lerArquivo(l, 400 * 1024) : "";
+      } catch (Throwable t) { return ""; }
+    }
+
+    /** Traduz para português a legenda da fala (.srt) de um vídeo ou áudio e grava "nome.pt.srt" ao lado. A legenda original fica como está. */
+    @JavascriptInterface public void traduzirLegenda(final boolean daGaleria, final int p, final String idioma) {
+      tarefaIa("traduziuLeg", new java.util.concurrent.Callable<String>() { public String call() throws Exception {
+        Tradutor tr = tradutor();
+        if (tr == null) return "{\"indisponivel\":true}";
+        boolean fr = "fr".equals(idioma);
+        File enpt = Pacotes.instalado(baseIa(), "traducao-en-pt"), fren = fr ? Pacotes.instalado(baseIa(), "traducao-fr-en") : null;
+        if (enpt == null || (fr && fren == null)) return "{\"semPacote\":true}";
+        File f = Converter.origem(raiz(), caminhoPara(daGaleria, p));
+        File leg = f == null ? null : Srt.aoLado(f);
+        if (leg == null) return "{\"semLegenda\":true}";
+        java.util.List<Srt.Fala> falas = Srt.ler(lerArquivo(leg, 2 * 1024 * 1024));
+        if (falas.isEmpty()) return "{\"vazio\":true}";
+        long t0 = System.currentTimeMillis();
+        File tmp = null;
+        try {
+          tr.abrir(fr ? new File[] { fren, enpt } : new File[] { enpt });
+          Srt sai = new Srt();
+          StringBuilder amostra = new StringBuilder();
+          int n = 0;
+          long ultimo = 0;
+          try {
+            for (Srt.Fala x : falas) {
+              if (iaParar) return "{\"cancelado\":true}";
+              String t = tr.traduzir(TextoTela.paraTraduzir(x.texto));
+              sai.juntar(x.a, x.z, t);
+              if (n < 4) amostra.append(x.texto.replace('\n', ' ')).append("\n→ ").append(t).append("\n\n");
+              n++;
+              long agora = System.currentTimeMillis();
+              if (agora - ultimo >= 400) { ultimo = agora; progresso("traduz", (double) n / falas.size(), t); }
+            }
+          } finally { tr.fechar(); }
+          File fim = Srt.traduzida(f);
+          tmp = new File(f.getParentFile(), ".organizador-" + System.nanoTime() + ".parte");
+          FileOutputStream o = new FileOutputStream(tmp);
+          try { o.write(sai.toString().getBytes("UTF-8")); o.getFD().sync(); } finally { o.close(); }
+          // refazer troca a tradução anterior (arquivo feito pelo app); a legenda original e o vídeo não são tocados
+          if (fim.exists() && !fim.delete()) { tmp.delete(); return "{\"erro\":true}"; }
+          if (!tmp.renameTo(fim)) { tmp.delete(); return "{\"erro\":true}"; }
+          if (!daGaleria) listaAtual = null;
+          return new JSONObject().put("falas", sai.falas()).put("seg", (System.currentTimeMillis() - t0) / 1000).put("saida", fim.getName()).put("amostra", amostra.toString().trim()).put("galeria", daGaleria).toString();
+        } catch (Throwable e) { if (tmp != null) tmp.delete(); return new JSONObject().put("erro", true).put("motivo", String.valueOf(e)).toString(); }
       } });
     }
 

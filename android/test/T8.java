@@ -17,6 +17,10 @@ public class T8 {
     s.juntar(1.0, 2.5, "  Primeira fala.  "); s.juntar(2.0, 4.0, "Segunda, que começaria antes do fim da primeira."); s.juntar(5, 5.05, "Curtinha"); s.juntar(6, 7, "   "); s.juntar(6, 7, null);
     String t = s.toString();
     ok(s.falas() == 3 && t.startsWith("1\n00:00:01,000 --> 00:00:02,500\nPrimeira fala.\n\n2\n00:00:02,500 --> 00:00:04,000\n") && t.contains("3\n00:00:05,000 --> 00:00:05,300\nCurtinha\n"), "numera, não sobrepõe, dá duração mínima e ignora fala vazia");
+    java.util.List<Srt.Fala> lidas = Srt.ler(t + "\n\nlixo sem tempo\n\n9\r\n00:01:00.250 --> 00:01:03,000\r\nDuas\r\nlinhas\r\n");
+    ok(lidas.size() == 4 && lidas.get(0).a == 1.0 && lidas.get(0).z == 2.5 && lidas.get(0).texto.equals("Primeira fala.") && lidas.get(3).a == 60.25 && lidas.get(3).texto.equals("Duas\nlinhas"), "lê de volta o .srt (tempos e texto), ignora bloco sem tempo");
+    java.io.File vv = new java.io.File(a[0], "meu.video.mp4");
+    ok(Srt.traduzida(vv).getName().equals("meu.video.pt.srt"), "nome da legenda traduzida");
 
     File d = new File(a[0]).getCanonicalFile(), dl = new File(d, "Download"), base = new File(d, "ia"); dl.mkdirs();
     ok("legendas-rapido".equals(Pacotes.idDe("organizador-pacote-legendas-rapido.zip")) && "legendas-rapido".equals(Pacotes.idDe("organizador-pacote-legendas-rapido (1).zip")) && Pacotes.idDe("fotos.zip") == null && Pacotes.idDe("organizador-pacote-../x.zip") == null && Pacotes.idDe(null) == null, "reconhece pacote pelo nome (inclusive baixado duas vezes) e recusa o resto");

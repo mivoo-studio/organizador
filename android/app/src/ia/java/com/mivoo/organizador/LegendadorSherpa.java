@@ -33,7 +33,7 @@ public final class LegendadorSherpa implements Legendador {
     sv.setMinSilenceDuration(0.35f);
     sv.setMinSpeechDuration(0.25f);
     sv.setWindowSize(512);
-    sv.setMaxSpeechDuration(9f);             // falas curtas: uma legenda por frase, não um parágrafo
+    sv.setMaxSpeechDuration(6f);             // falas curtas: uma legenda por frase, não um parágrafo
     VadModelConfig vc = new VadModelConfig();
     vc.setSileroVadModelConfig(sv);
     vc.setSampleRate(TAXA);
