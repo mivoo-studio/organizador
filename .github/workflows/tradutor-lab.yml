@@ -1,0 +1,35 @@
+name: Laboratório do tradutor
+on:
+  push:
+    branches: [app]
+    paths: ['.github/workflows/tradutor-lab.yml', 'testes-ia/tradutor_lab.py']
+permissions:
+  contents: write
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - name: Que versão do motor (onnxruntime) já vai dentro do app
+        run: |
+          mkdir -p resultado aar && cd aar
+          gh release download v2.0.4 -R k2-fsa/sherpa-onnx -p 'sherpa-onnx-2.0.4.aar' && unzip -q sherpa-onnx-2.0.4.aar
+          { echo "## Motor dentro do app"; echo '```'; strings -a jni/arm64-v8a/libonnxruntime.so | grep -E "^(ORT_API_VERSION|VERS_)?1\.[0-9]{1,2}\.[0-9]{1,2}$|onnxruntime.*1\.[0-9]{2}\.[0-9]" | sort -u | head -8; nm -D --defined-only jni/arm64-v8a/libonnxruntime.so | grep -c " T " ; nm -D --defined-only jni/arm64-v8a/libonnxruntime.so | grep -E "OrtGetApiBase|OrtSessionOptionsAppend" | head -5; echo '```'; } >> ../resultado/tradutor.md
+          curl -s https://repo1.maven.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/maven-metadata.xml | grep -oE "<version>[^<]+" | tail -8 | tr '\n' ' ' >> ../resultado/tradutor.md; echo >> ../resultado/tradutor.md
+      - name: Converter e testar
+        run: |
+          pip install -q --extra-index-url https://download.pytorch.org/whl/cpu torch
+          pip install -q "optimum[onnxruntime]" transformers sentencepiece sacremoses onnxruntime
+          python testes-ia/tradutor_lab.py
+      - name: Guardar o relatório
+        if: always()
+        run: |
+          cd resultado && [ -f tradutor.md ] || echo "não terminou" > tradutor.md
+          git init -q -b tmp && git config user.name "github-actions" && git config user.email "actions@users.noreply.github.com"
+          git add -A && git commit -q -m "Tradutor ${{ github.sha }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" tmp:testes-ia-tradutor
