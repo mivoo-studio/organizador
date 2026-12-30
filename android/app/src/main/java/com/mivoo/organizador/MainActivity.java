@@ -271,7 +271,7 @@ public class MainActivity extends Activity {
     ultimaGaleria = l;
     JSONArray a = new JSONArray();
     java.util.HashMap<String, java.util.HashSet<String>> pastas = new java.util.HashMap<String, java.util.HashSet<String>>();
-    for (Galeria.Item i : l) a.put(new JSONArray().put(i.caminho).put(i.tam).put(i.mod).put(i.video ? 1 : 0).put(i.video ? marcas(i.caminho, pastas) : ""));
+    for (Galeria.Item i : l) a.put(new JSONArray().put(i.caminho).put(i.tam).put(i.mod).put(i.tipo).put(i.video ? marcas(i.caminho, pastas) : ""));
     return new JSONObject().put("itens", a).toString();
   }
 
@@ -378,7 +378,7 @@ public class MainActivity extends Activity {
       if (!e.equals("pdf") && !Galeria.FOTO.contains(e) && !Galeria.VIDEO.contains(e)) return null;
       File dir = new File(getCacheDir(), "mini");
       dir.mkdirs();
-      File out = new File(dir, chave(new Galeria.Item("a:" + rel, f.length(), f.lastModified(), false)) + ".jpg");
+      File out = new File(dir, chave(new Galeria.Item("a:" + rel, f.length(), f.lastModified(), 0)) + ".jpg");
       if (out.isFile() && out.length() > 0) return out;
       Bitmap q = imagemPequena(f, e);
       if (q == null) return null;
@@ -395,6 +395,7 @@ public class MainActivity extends Activity {
       File out = new File(dir, chave(it) + ".jpg");
       if (out.isFile() && out.length() > 0) return out;
       File f = new File(r, it.caminho);
+      if (it.tipo >= 2) return null;                       // áudio e documento não têm miniatura
       Bitmap b = it.video ? ThumbnailUtils.createVideoThumbnail(f.getPath(), 1) : decodificar(f, 256);
       if (b == null) return null;
       int lado = Math.min(b.getWidth(), b.getHeight());
@@ -943,6 +944,40 @@ public class MainActivity extends Activity {
         File f = c == null || ehPasta(idx) ? null : new File(raiz(), c);
         return f == null || !f.isFile() ? "{\"erro\":true}" : abrirPdf(f, false);
       } catch (Throwable t) { return "{\"erro\":true}"; }
+    }
+
+    /** Abre no leitor do app um PDF da galeria (aba Documentos). */
+    @JavascriptInterface public String pdfGal(int idx) {
+      try {
+        Galeria.Item it = item(idx);
+        File f = it == null ? null : new File(raiz(), it.caminho);
+        return f == null || !f.isFile() ? "{\"erro\":true}" : abrirPdf(f, false);
+      } catch (Throwable t) { return "{\"erro\":true}"; }
+    }
+
+    /** Começo de um documento de texto da galeria (até 300 KB). */
+    @JavascriptInterface public String galTexto(int idx) {
+      try {
+        Galeria.Item it = item(idx);
+        File f = it == null ? null : new File(raiz(), it.caminho);
+        if (f == null || !f.isFile()) return "{\"erro\":true}";
+        return new JSONObject().put("texto", lerArquivo(f, 300 * 1024)).put("cortado", f.length() > 300 * 1024).toString();
+      } catch (Throwable t) { return "{\"erro\":true}"; }
+    }
+
+    /** Entrega um arquivo da galeria ao app que o usuário escolher na tela "Abrir com" do sistema. */
+    @JavascriptInterface public boolean galFora(int idx) {
+      try {
+        Galeria.Item it = item(idx);
+        File f = it == null ? null : new File(raiz(), it.caminho);
+        if (f == null || !f.isFile()) return false;
+        final Intent i = new Intent(Intent.ACTION_VIEW);
+        i.setDataAndType(Porta.liberar(f), Porta.tipo(f.getName()));
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        final Intent escolha = Intent.createChooser(i, "Abrir com");
+        runOnUiThread(new Runnable() { public void run() { try { startActivity(escolha); } catch (Throwable t) { } } });
+        return true;
+      } catch (Throwable t) { return false; }
     }
 
     @JavascriptInterface public String pdfCofre(String id) {

@@ -12,14 +12,20 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-/** Lista fotos e vídeos e renomeia. Não apaga nada. */
+/** Lista fotos, vídeos, áudios e documentos e renomeia. Não apaga nada. */
 public class Galeria {
   static final Set<String> FOTO = new HashSet<String>(Arrays.asList("jpg", "jpeg", "png", "webp", "heic", "heif", "gif", "bmp"));
   static final Set<String> VIDEO = new HashSet<String>(Arrays.asList("mp4", "mkv", "mov", "3gp", "webm", "m4v"));
+  static final Set<String> AUDIO = new HashSet<String>(Arrays.asList("mp3", "m4a", "wav", "ogg", "flac", "aac", "opus", "amr", "wma"));
+  static final Set<String> DOC = new HashSet<String>(Arrays.asList("pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "odt", "ods", "odp", "rtf", "txt", "csv", "md", "epub"));
 
   public static class Item {
-    public String caminho; public final long tam, mod; public final boolean video;
-    Item(String c, long t, long m, boolean v) { caminho = c; tam = t; mod = m; video = v; }
+    public String caminho; public final long tam, mod;
+    /** 0 = foto, 1 = vídeo, 2 = áudio, 3 = documento. */
+    public final int tipo;
+    /** Vídeo ou áudio: os detalhes (duração etc.) são lidos do mesmo jeito. */
+    public final boolean video;
+    Item(String c, long t, long m, int tipo) { caminho = c; tam = t; mod = m; this.tipo = tipo; video = tipo == 1 || tipo == 2; }
   }
 
   static String ext(String nome) { int p = nome.lastIndexOf('.'); return p <= 0 ? "" : nome.substring(p + 1).toLowerCase(Locale.ROOT); }
@@ -40,9 +46,9 @@ public class Galeria {
         if (n.startsWith(".") || (naRaiz && n.equals("Android"))) continue;
         if (f.isDirectory()) { if (!Scanner.ehLink(f)) pilha.push(f); continue; }
         String e = ext(n);
-        boolean v = VIDEO.contains(e);
-        if (!v && !FOTO.contains(e)) continue;
-        l.add(new Item(f.getPath().substring(corte), f.length(), f.lastModified(), v));
+        int tipo = FOTO.contains(e) ? 0 : VIDEO.contains(e) ? 1 : AUDIO.contains(e) ? 2 : DOC.contains(e) ? 3 : -1;
+        if (tipo < 0) continue;
+        l.add(new Item(f.getPath().substring(corte), f.length(), f.lastModified(), tipo));
       }
     }
     Collections.sort(l, new Comparator<Item>() { public int compare(Item a, Item b) {

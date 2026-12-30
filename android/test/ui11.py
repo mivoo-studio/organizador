@@ -154,5 +154,21 @@ with sync_playwright() as p:
   ck('a pílula acompanha o progresso e some no fim',r['prog']=='Lendo o texto da tela… 30%|30%' and r['fim']==True,str([r['prog'],r['fim']]))
   ck('ao terminar, o vídeo ganha o selo na hora',r['marca']=='Ten',r['marca'])
   g.tap('#f .fx'); W(300)
+  # ----- galeria com áudio e documento -----
+  r=E("""(()=>{const o={};window.__ab=[];App.pdfGal=i=>{window.__ab.push(['pdf',i]);return '{"erro":true}'};App.galTexto=i=>JSON.stringify({texto:'linha <b>1</b>',cortado:false});App.galFora=i=>{window.__ab.push(['fora',i]);return true};App.abrir=()=>{};
+   G.itens=[['DCIM/a.jpg',5,9,0,''],['DCIM/v.mp4',5,8,1,'L'],['Music/rap.mp3',5,7,2,''],['Music/b.m4a',5,6,2,''],['Documents/c.pdf',5,5,3,''],['Documents/n.txt',5,4,3,''],['Download/p.docx',5,3,3,'']].map((a,i)=>({c:a[0],t:a[1],m:a[2],v:a[3]===1,k:a[3],g:a[4],i}));
+   G.album=null;G.sub='albuns';G.sel=null;G.dados.albuns=[];const T=t=>{acoes.tipo(t);desenhar();return [...document.querySelectorAll('main .alb b')].map(b=>b.textContent).join(',')};
+   o.botoes=[...document.querySelectorAll('main .tp')].map(b=>b.dataset.v).join(',');o.foto=T('foto');o.video=T('video');o.audio=T('audio');o.doc=T('doc');o.capa=!!document.querySelector('main .alb .tipoA');o.etq=document.querySelector('main .alb .etq').textContent;
+   acoes.sub('todas');desenhar();o.lista=[...document.querySelectorAll('main [data-a=abrir]')].map(b=>b.querySelector('b').textContent).join(',');o.grade=!!document.querySelector('main .gr .cel[data-a=abrir]');
+   abrirItem(4);o.pdf=JSON.stringify(window.__ab);fechar();abrirItem(5);o.txt=document.getElementById('f').textContent.includes('linha <b>1</b>')&&!document.querySelector('#f .txt b');fechar();abrirItem(6);o.fora=JSON.stringify(window.__ab[window.__ab.length-1]);
+   opcoes(6);o.opDoc=document.getElementById('f').textContent;fechar();opcoes(2);o.opAud=document.getElementById('f').textContent;fechar();
+   acoes.tipo('audio');acoes.sub('todas');desenhar();abrirItem(2);o.antes=!!document.querySelector('#v .aud');V.url[2]='data:audio/mp3;base64,AAAA';ver();o.som=!!document.querySelector('#v .aud')&&!!document.querySelector('#v video.som')&&document.querySelectorAll('#v .pv [data-x]').length>0;o.lista2=V&&V.l.join(',');V=null;ver();return o})()""")
+  ck('galeria tem quatro tipos: foto, vídeo, áudio e documento',r['botoes']=='foto,video,audio,doc',r['botoes'])
+  ck('cada tipo mostra só as pastas que têm aquele tipo',r['foto']=='DCIM' and r['video']=='DCIM' and r['audio']=='Music' and set(r['doc'].split(','))=={'Documents','Download'},str([r['foto'],r['video'],r['audio'],r['doc']]))
+  ck('álbum de documento tem capa com ícone e a contagem',r['capa'] and r['etq'].startswith(('1','2')),r['etq'])
+  ck('documentos aparecem em lista com o nome',r['lista']=='c.pdf,n.txt,p.docx' and not r['grade'],r['lista'])
+  ck('PDF abre no leitor do app, texto abre na folha, o resto vai para outro app',r['pdf']=='[["pdf",4]]' and r['txt'] and r['fora']=='["fora",6]',str([r['pdf'],r['txt'],r['fora']]))
+  ck('opções de documento e de áudio','Abrir com outro app' in r['opDoc'] and 'Converter' not in r['opDoc'] and 'Criar legenda' in r['opAud'] and 'Traduzir texto do vídeo' not in r['opAud'],r['opAud'][:80])
+  ck('áudio abre o tocador com os controles, só entre os áudios',r['som'] and r['lista2']=='2,3',str([r['som'],r['lista2']]))
   ck('sem erro de script',not er,str(er[:3])); b.close()
 print('TOTAL ok',OK[0],'erros',OK[1])
