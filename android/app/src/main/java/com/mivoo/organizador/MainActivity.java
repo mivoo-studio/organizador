@@ -1862,7 +1862,56 @@ public class MainActivity extends Activity {
      * Junta os PDFs marcados, na ordem recebida, num arquivo novo na mesma pasta ("nome do primeiro (junto).pdf").
      * Cada PDF entra inteiro, um atrás do outro. Os originais não são tocados. Avisa o fim com "juntouPdf".
      */
-    @JavascriptInterface public boolean juntarPdfs(String posicoes) {
+    @JavascriptInterface public boolean juntarPdfs(String posicoes) { return juntarOsPdfs(posicoes, false); }
+    /** O mesmo, com PDFs marcados na Galeria (posições da última leitura da galeria). */
+    @JavascriptInterface public boolean galJuntarPdfs(String posicoes) { return juntarOsPdfs(posicoes, true); }
+    @JavascriptInterface public String galPdfContar(String posicoes) {
+      try {
+        org.json.JSONArray a = new org.json.JSONArray(posicoes), r = new org.json.JSONArray();
+        for (int i = 0; i < a.length() && i < 50; i++) { File f = arquivoGal(a.getInt(i)); r.put(f == null ? -1 : contarPaginas(f)); }
+        return r.toString();
+      } catch (Throwable t) { return "[]"; }
+    }
+    private File arquivoGal(int idx) throws Exception {
+      Galeria.Item it = item(idx);
+      File f = it == null ? null : new File(raiz(), it.caminho);
+      return f != null && f.isFile() && f.getCanonicalPath().equals(f.getAbsolutePath()) ? f : null;
+    }
+
+    /**
+     * Procura, da pasta "rel" para dentro, os arquivos com a extensão pedida. Pastas ocultas e as de outros apps ficam de fora.
+     * Resposta em "busca": {ext, rel, itens:[[caminho, tamanho, data]...], cortou}.
+     */
+    @JavascriptInterface public void buscarExt(final String rel, final String ext) {
+      tarefa("busca", new java.util.concurrent.Callable<String>() { public String call() throws Exception {
+        String e = ext == null ? "" : ext.trim().toLowerCase(java.util.Locale.ROOT);
+        File r = raiz(), d = Arquivos.pasta(r, rel);
+        if (d == null || !e.matches("[a-z0-9]{1,10}")) return "{\"erro\":true}";
+        String fimNome = "." + e;
+        org.json.JSONArray l = new org.json.JSONArray();
+        java.util.ArrayDeque<File> pilha = new java.util.ArrayDeque<File>();
+        pilha.push(d);
+        boolean cortou = false;
+        int vistas = 0;
+        while (!pilha.isEmpty() && !cortou) {
+          File p = pilha.pop();
+          File[] fs = p.listFiles();
+          if (fs == null || ++vistas > 200000) continue;
+          for (File f : fs) {
+            String n = f.getName();
+            if (n.startsWith(".") || (p.equals(r) && n.equals("Android"))) continue;
+            if (f.isDirectory()) { if (f.getCanonicalPath().equals(f.getAbsolutePath())) pilha.push(f); }
+            else if (n.length() > fimNome.length() && n.toLowerCase(java.util.Locale.ROOT).endsWith(fimNome)) {
+              if (l.length() >= 3000) { cortou = true; break; }
+              l.put(new org.json.JSONArray().put(Arquivos.rel(r, f)).put(f.length()).put(f.lastModified()));
+            }
+          }
+        }
+        return new JSONObject().put("ext", e).put("rel", rel).put("itens", l).put("cortou", cortou).toString();
+      } });
+    }
+
+    private boolean juntarOsPdfs(String posicoes, boolean daGaleria) {
       final EditorPdf ed = editorPdf();
       if (ed == null) return false;
       final File[] de;
@@ -1875,7 +1924,7 @@ public class MainActivity extends Activity {
         for (int i = 0; i < de.length; i++) {
           int idx = a.getInt(i);
           if (!visto.add(idx)) return false;
-          de[i] = arquivoDe(idx);
+          de[i] = daGaleria ? arquivoGal(idx) : arquivoDe(idx);
           if (de[i] == null || !de[i].getName().toLowerCase(java.util.Locale.ROOT).endsWith(".pdf")) return false;
         }
       } catch (Throwable t) { return false; }

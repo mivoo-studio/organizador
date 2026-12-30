@@ -6,11 +6,13 @@ MOCK = """
 window.__log=[];const L=(...a)=>{window.__log.push(a)};
 const MAPA={cats:[{id:'videos',total:74e9,qtd:2,arqs:[{c:'Movies/festa.mp4',t:2.1e9},{c:'Movies/outro.mp4',t:9e8}]},{id:'zip',total:4e9,qtd:3,arqs:[{c:'Download/a.zip',t:4e9},{c:'Download/b.zip',t:3e9},{c:'solto.zip',t:1e9}]},{id:'imagens',total:1,qtd:0,arqs:[]},{id:'docs',total:1,qtd:0,arqs:[]},{id:'audio',total:1,qtd:0,arqs:[]},{id:'apk',total:0,qtd:0,arqs:[]},{id:'outros',total:1,qtd:0,arqs:[]}],soma:80e9};
 const PASTAS={'Docs':[['b.pdf',0,5e6,1e12,0],['a.pdf',0,7e6,1e12,0],['x.zip',0,1e6,1e12,0]],'Download':[['Sub',1,0,1e12,2],['a.zip',0,4e9,1e12,0],['b.zip',0,3e9,1e12,0]],'':[['Download',1,0,1e12,3],['solto.zip',0,1e9,1e12,0]]};
-const GAL=[['DCIM/Camera/f1.jpg',1e6,1e12,0],['DCIM/Camera/f2.jpg',1e6,1e12,0],['Pictures/Zap/z1.jpg',1e6,1e12,0]];
+const GAL=[['DCIM/Camera/f1.jpg',1e6,1e12,0],['DCIM/Camera/f2.jpg',1e6,1e12,0],['Pictures/Zap/z1.jpg',1e6,1e12,0],['DCIM/Novo/livro b.pdf',3e8,1e12,3],['DCIM/Novo/livro a.pdf',7e8,1e12,3],['DCIM/Novo/nota.txt',1e3,1e12,3]];
+window.GALX=GAL;
 window.App=new Proxy({temAcesso:()=>true,espaco:()=>JSON.stringify({total:256e9,livre:74e9}),
- iniciar:k=>setTimeout(()=>chegou(k),30),pegar:k=>JSON.stringify(k==='mapa'?MAPA:k==='galeria'?{itens:GAL}:k==='pasta'?window.__pasta:{}),
+ iniciar:k=>setTimeout(()=>chegou(k),30),pegar:k=>JSON.stringify(k==='mapa'?MAPA:k==='galeria'?{itens:GAL}:k==='pasta'?window.__pasta:k==='busca'?window.__b:{}),
  listarPasta:r=>{window.__pasta={rel:r,itens:PASTAS[r]||[]};setTimeout(()=>chegou('pasta'),30)},
  listarGaleria:()=>setTimeout(()=>chegou('galeria'),30),
+ galPdfContar:j=>JSON.stringify(JSON.parse(j).map(i=>i===4?261:130)),galJuntarPdfs:j=>{L('galJuntarPdfs',j);return true},buscarExt:(r,e)=>{L('buscarExt',r,e);window.__b={ext:e,rel:r,itens:[['Docs/b.pdf',5e6,1e12],['Docs/a.pdf',7e6,1e12],['Download/Sub/z.pdf',1e6,1e12]],cortou:false};setTimeout(()=>chegou('busca'),40)},
  pdfContar:j=>JSON.stringify(JSON.parse(j).map(i=>i===1?261:130)),juntarPdfs:j=>{L('juntarPdfs',j);return true},
  compartilhar:i=>{L('compartilhar',i);return true},galCompartilhar:i=>{L('galCompartilhar',i);return true},
  dados:()=>'',guardar:()=>{},vibrar:()=>{},mini:()=>{},iaEstado:()=>'{}'},{get:(o,k)=>k in o?o[k]:(...a)=>{L(k,...a);return ''}});
@@ -52,7 +54,30 @@ with sync_playwright() as p:
   g.mouse.move(c1['x']+c1['width']/2,c1['y']+c1['height']/2); g.mouse.down(); g.mouse.move(c2['x']+c2['width']/2,c2['y']+c2['height']/2,steps=8); g.mouse.up(); W(200)
   ck('arrastar troca a ordem dos grupos',g.evaluate("[...document.querySelectorAll('#ordp .pgc')].map(e=>e.querySelector('i').textContent+e.dataset.id).join(',')")=='10,21',g.evaluate("[...document.querySelectorAll('#ordp .pgc')].map(e=>e.querySelector('i').textContent+e.dataset.id).join(',')"))
   g.tap('#f [data-a=jnIr]'); W(300); ck('manda juntar na ordem escolhida (b depois a) e sai da seleção',LOG('juntarPdfs')==[['juntarPdfs','[0,1]']] and 'Juntando' in g.inner_text('#f') and g.evaluate('A.sel')==None,str(LOG('juntarPdfs')))
-  g.evaluate("window.__r={nome:'b (junto).pdf',tam:1100e6,paginas:391,quantos:2};App.pegar=k=>JSON.stringify(k==='juntouPdf'?window.__r:k==='pasta'?window.__pasta:{});chegou('juntouPdf');0"); W(300); f=g.inner_text('#f')
+  g.evaluate("window.__r={nome:'b (junto).pdf',tam:1100e6,paginas:391,quantos:2};App.pegar=k=>JSON.stringify(k==='juntouPdf'?window.__r:k==='pasta'?window.__pasta:k==='busca'?window.__b:k==='galeria'?{itens:window.GALX}:{});chegou('juntouPdf');0"); W(300); f=g.inner_text('#f')
   ck('fim: diz quantos, páginas, tamanho e nome','2 PDFs · 391 páginas' in f and 'b (junto).pdf' in f and 'originais continuam' in f,f.replace('\n','|'))
   g.evaluate("window.__r={erro:'senha'};chegou('juntouPdf');0"); W(300); ck('PDF com senha: explica e não cria','tem senha' in g.inner_text('#f') and 'originais continuam' in g.inner_text('#f'))
+  # procurar por extensão
+  g.evaluate("fechar();0"); g.goto(U+'#arquivos/Docs'); g.wait_for_selector('[data-a=arqBuscar]'); g.tap('[data-a=arqBuscar]'); W(300)
+  ck('campo de procurar por extensão abre com sugestões','Procurar por extensão' in g.inner_text('#f') and 'em "Docs"' in g.inner_text('#f') and g.locator('#f [data-a=arqBuscaIr]').count()>=5,g.inner_text('#f')[:120])
+  g.fill('#campo','.PDF'); g.tap('#f .op[data-a=arqBuscaIr]'); W(500); t=T()
+  ck('procura a extensão digitada (sem ponto, minúscula) a partir da pasta aberta',LOG('buscarExt')==[['buscarExt','Docs','pdf']] and g.evaluate('location.hash')=='#busca',str(LOG('buscarExt')))
+  ck('resultado: título, quantidade, total e arquivos em ordem de nome com a pasta','Arquivos .pdf' in t and '3 arquivos' in t and t.index('a.pdf')<t.index('b.pdf')<t.index('z.pdf') and 'Download / Sub' in t.replace('›','/') ,t.replace('\n','|')[:300])
+  ck('a aba Arquivos continua acesa no resultado',g.evaluate("document.querySelector('nav a.on').getAttribute('href')")=='#arquivos')
+  g.screenshot(path='/home/claude/work/busca.png')
+  g.tap('[data-a=buscaOpc][data-v="1"]'); g.wait_for_selector('#f:not([hidden])'); W(250); ck('os três pontinhos abrem as opções do arquivo certo, na pasta dele','b.pdf' in g.inner_text('#f') and 'Renomear' in g.inner_text('#f') and g.evaluate('location.hash')=='#arquivos/Docs',g.inner_text('#f')[:60])
+  g.evaluate("fechar();history.back();0"); W(500); ck('voltar traz o resultado de volta sem procurar de novo','Arquivos .pdf' in T() and len(LOG('buscarExt'))==1,T()[:80])
+  g.evaluate("window.__ab=null;const an=abrirArq;abrirArq=i=>{window.__ab=A.itens[i].n};0"); g.tap('[data-a=buscaAbrir][data-v="0"]'); W(600); ck('tocar no nome abre o arquivo',g.evaluate('window.__ab')=='a.pdf',str(g.evaluate('window.__ab')))
+  g.goto(U+'#arquivos'); g.wait_for_selector('[data-a=arqBuscar]'); g.tap('[data-a=arqBuscar]'); W(200); g.fill('#campo','a b'); g.tap('#f .op[data-a=arqBuscaIr]'); W(300); ck('texto que não é extensão é recusado',len(LOG('buscarExt'))==1)
+  g.evaluate("fechar();0"); g.tap('[data-a=arqBuscar]'); W(200); g.tap('#f .chips [data-a=arqBuscaIr][data-v=zip]'); W(400); ck('sugestão procura direto, no armazenamento todo',LOG('buscarExt')[-1]==['buscarExt','','zip'],str(LOG('buscarExt')[-1]))
+  # galeria: Marcar, marcar todos e juntar PDFs
+  g.goto(U+'#inicio'); W(); g.tap('nav a >> nth=1'); g.wait_for_selector('.alb'); g.evaluate("acoes.tipo('doc');desenhar();0"); W(400); g.tap('.alb'); W(500); t=T()
+  ck('álbum de documentos mostra Marcar no lugar do aviso','Marcar' in t and 'segure para ver' not in t and g.locator('[data-a=galMarcar]').count()==1,t[:160].replace('\n','|'))
+  g.tap('[data-a=galMarcar]'); W(300); ck('Marcar abre os quadrados na frente e o Marcar todos em cima',g.locator('[data-a=selTudo] .cx').count()==1 and g.locator('main .card.linha .cx').count()==3 and g.locator('[data-a=selJuntar]').count()==0,str(g.locator('main .card.linha .cx').count()))
+  g.screenshot(path='/home/claude/work/galsel.png')
+  g.tap('main .card.linha >> nth=0'); W(200); ck('um PDF só: ainda não oferece juntar',g.locator('[data-a=selJuntar]').count()==0 and g.locator('main .card.linha.sel').count()==1)
+  g.tap('[data-a=selTudo]'); W(200); ck('marcar todos marca os 3 e aparece Juntar (há 2 PDFs)',g.locator('main .card.linha.sel').count()==3 and g.locator('[data-a=selJuntar]').count()==1 and '3 de 3' in T())
+  g.tap('[data-a=selJuntar]'); W(300); ck('a lista de juntar traz só os PDFs, com páginas',g.evaluate("[...document.querySelectorAll('#ordp .pgc em')].map(e=>e.textContent).join('|')")=='livro a.pdf · 261 pág.|livro b.pdf · 130 pág.',g.evaluate("[...document.querySelectorAll('#ordp .pgc em')].map(e=>e.textContent).join('|')"))
+  g.tap('#f [data-a=jnIr]'); W(300); ck('manda juntar pela galeria, na ordem mostrada, e sai da seleção',LOG('galJuntarPdfs')==[['galJuntarPdfs','[4,3]']] and g.evaluate('G.sel')==None,str(LOG('galJuntarPdfs')))
+  g.evaluate("fechar();acoes.galMarcar();acoes.selTudo();acoes.selTudo();desenhar();0"); W(200); ck('marcar todos de novo desmarca tudo',g.locator('main .card.linha.sel').count()==0)
   ck('sem erros de script',pe==[],str(pe)); print('TOTAL ok',ok,'erros',er); b.close()
