@@ -66,7 +66,7 @@ with sync_playwright() as p:
   E("arqOpc(A.itens.findIndex(x=>x.n==='clipe.mp4'))"); W(300); t=g.inner_text('#f'); ck('vídeo oferece Traduzir texto do vídeo e Ver a tradução','Traduzir texto do vídeo' in t and 'Ver a tradução' in t)
   E("arqOpc(A.itens.findIndex(x=>x.n==='rap.mp3'))"); W(300); ck('áudio não oferece traduzir texto','Traduzir texto' not in g.inner_text('#f'))
   E("arqOpc(A.itens.findIndex(x=>x.n==='clipe.mp4'))"); W(300); g.tap('#f [data-a=arqTv]'); W(400); t=g.inner_text('#f'); ck('pergunta o idioma do texto da tela','Inglês' in t and 'Francês' in t and 'O vídeo não é alterado' in t)
-  ck('vem marcado Só a legenda, com a opção Todo texto da tela','Só a legenda' in t and 'Todo texto da tela' in t and 'Ignora o que está no cenário' in t)
+  ck('vem marcado Legenda e balões, com a opção Todo texto da tela','Legenda e balões' in t and 'Todo texto da tela' in t and 'Tenta ignorar o que é do cenário' in t)
   g.tap('#f [data-a=tvTudo][data-v="1"]'); W(250); ck('trocar explica o outro modo','inclusive placa' in g.inner_text('#f')); g.tap('#f [data-a=tvTudo][data-v="0"]'); W(250)
   g.tap('#f [data-a=tvIdioma][data-v=fr]'); W(250); g.tap('#f [data-a=tvIr]'); W(400); t=g.inner_text('#f'); ck('francês sem pacotes: pede os dois','Faltam os pacotes de tradução' in t and 'Tradução · francês' in t and 'Tradução · inglês' in t and 'usa os dois' in t,t[:200].replace('\n','|'))
   g.tap('#f .fx'); W(400); E("window.__est.pacotes=[{id:'traducao-en-pt',tam:35e7}];window.__est.zips=[{nome:'organizador-pacote-traducao-fr-en.zip',id:'traducao-fr-en',tam:14e7},{nome:'organizador-pacote-traducao-en-pt.zip',id:'traducao-en-pt',tam:35e7}]")

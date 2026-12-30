@@ -1100,7 +1100,7 @@ public class MainActivity extends Activity {
           }
           java.util.List<TextoTela.Fala> falas = ag.fim();
           int lidos = falas.size();
-          if (soLegenda) falas = TextoTela.frases(TextoTela.soLegenda(falas));
+          if (soLegenda) falas = TextoTela.frases(TextoTela.sobreposto(falas));
           if (falas.isEmpty()) return lidos > 0 ? "{\"vazio\":true,\"soCenario\":true}" : "{\"vazio\":true}";
           if (falas.size() > 3000) falas = falas.subList(0, 3000);
           progresso("traduz", 0.7, "");
@@ -1114,7 +1114,7 @@ public class MainActivity extends Activity {
               String o = TextoTela.paraTraduzir(x.o), t = feito.get(o);
               if (t == null) { t = tr.traduzir(o); feito.put(o, t); }
               x.t = t;
-              arr.put(new JSONObject().put("a", Math.round(x.a * 100) / 100.0).put("z", Math.round(x.z * 100) / 100.0).put("x", x.x).put("y", x.y).put("w", x.w).put("h", x.h).put("o", x.o).put("t", t).put("f", soLegenda));
+              arr.put(new JSONObject().put("a", Math.round(x.a * 100) / 100.0).put("z", Math.round(x.z * 100) / 100.0).put("x", x.x).put("y", x.y).put("w", x.w).put("h", x.h).put("o", x.o).put("t", t).put("f", x.faixa));
               n++;
               long agora = System.currentTimeMillis();
               if (agora - ultimo >= 400) { ultimo = agora; progresso("traduz", 0.7 + 0.3 * n / falas.size(), t); }

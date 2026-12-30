@@ -27,6 +27,11 @@ public final class TextoTela {
     public String o, t = "";
     public float x, y, w, h;
     public float ang, linha;
+    /** Quantos quadros viram este texto, quanto ele andou na tela desde a primeira vez, e se faz parte da faixa fixa de legenda. */
+    public int vistos = 1;
+    public float deriva;
+    public boolean faixa;
+    float cx0, cy0;
     int falhas;
     String chave;
   }
@@ -96,12 +101,13 @@ public final class TextoTela {
           if (!visto[i] && perto && parecido(f.chave, k)) { igual = f; visto[i] = true; }
         }
         if (igual != null) {
-          igual.z = t + passo; igual.falhas = 0;
+          igual.z = t + passo; igual.falhas = 0; igual.vistos++;
+          igual.deriva = Math.max(igual.deriva, Math.max(Math.abs(r.x + r.w / 2 - igual.cx0), Math.abs(r.y + r.h / 2 - igual.cy0)));
           float x2 = Math.max(igual.x + igual.w, r.x + r.w), y2 = Math.max(igual.y + igual.h, r.y + r.h);
           igual.x = Math.min(igual.x, r.x); igual.y = Math.min(igual.y, r.y); igual.w = x2 - igual.x; igual.h = y2 - igual.y;
         } else {
           Fala f = new Fala();
-          f.a = t; f.z = t + passo; f.o = r.texto.trim(); f.chave = k; f.x = r.x; f.y = r.y; f.w = r.w; f.h = r.h; f.ang = Math.abs(r.ang); f.linha = r.linha;
+          f.a = t; f.z = t + passo; f.o = r.texto.trim(); f.chave = k; f.x = r.x; f.y = r.y; f.w = r.w; f.h = r.h; f.ang = Math.abs(r.ang); f.linha = r.linha; f.cx0 = r.x + r.w / 2; f.cy0 = r.y + r.h / 2;
           novas.add(f);
         }
       }
@@ -119,10 +125,23 @@ public final class TextoTela {
   }
 
   /**
-   * Fica só com a legenda: texto reto, centralizado e que aparece sempre na mesma altura da tela com o mesmo tamanho de letra.
-   * Texto do cenário (embalagem, placa, tatuagem) costuma estar torto, fora do centro ou mudando de lugar, e sai.
-   * Se não der para reconhecer uma faixa de legenda, devolve o texto reto que houver.
+   * Fica só com o texto posto POR CIMA do vídeo: a legenda (reta, no centro, sempre na mesma altura e tamanho)
+   * e os balões e letreiros (retos e parados no lugar enquanto aparecem, em qualquer ponto da tela).
+   * Texto do cenário (embalagem, placa, tatuagem) costuma estar torto ou andar junto com a câmera, e sai.
+   * Se não der para reconhecer nada assim, devolve o texto reto que houver.
    */
+  public static List<Fala> sobreposto(List<Fala> todas) {
+    List<Fala> o = new ArrayList<Fala>(soLegenda(todas));
+    boolean achouFaixa = false;
+    for (Fala f : o) if (f.faixa) achouFaixa = true;
+    if (!achouFaixa) o.clear();
+    for (Fala f : todas) if (!o.contains(f) && f.ang <= 8f && f.vistos >= 2 && f.deriva <= 0.012f) o.add(f);
+    if (o.isEmpty()) for (Fala f : todas) if (f.ang <= 8f) o.add(f);
+    Collections.sort(o, new Comparator<Fala>() { public int compare(Fala p, Fala q) { return Double.compare(p.a, q.a); } });
+    return o;
+  }
+
+  /** A faixa fixa de legenda (marca cada fala dela com "faixa"). Sem faixa reconhecível, devolve o texto reto, sem marcar. */
   public static List<Fala> soLegenda(List<Fala> todas) {
     List<Fala> retas = new ArrayList<Fala>(), cand = new ArrayList<Fala>();
     for (Fala f : todas) if (f.ang <= 8f) { retas.add(f); if (Math.abs(f.x + f.w / 2 - 0.5f) <= 0.15f) cand.add(f); }
@@ -143,7 +162,7 @@ public final class TextoTela {
       for (Fala f : cand) if (Math.abs(faixa(f, passo) - b) <= 1) alturas.add(f.linha);
       Collections.sort(alturas);
       float meio = alturas.get(alturas.size() / 2);
-      for (Fala f : cand) if (Math.abs(faixa(f, passo) - b) <= 1 && f.linha >= meio * 0.7f && f.linha <= meio * 1.45f && !o.contains(f)) o.add(f);
+      for (Fala f : cand) if (Math.abs(faixa(f, passo) - b) <= 1 && f.linha >= meio * 0.7f && f.linha <= meio * 1.45f && !o.contains(f)) { f.faixa = true; o.add(f); }
     }
     Collections.sort(o, new Comparator<Fala>() { public int compare(Fala p, Fala q) { return Double.compare(p.a, q.a); } });
     return o;
@@ -161,13 +180,14 @@ public final class TextoTela {
     Fala g = null;
     int palavras = 0;
     for (Fala f : falas) {
+      if (!f.faixa) { o.add(f); continue; }          // balão ou letreiro: fica inteiro, no lugar e na hora dele
       String t = f.o.replaceAll("\\s+", " ").trim();
       int n = t.isEmpty() ? 0 : t.split(" ").length;
       boolean junta = g != null && f.a - g.z <= 0.7 && f.a >= g.a && f.z - g.a <= 6.0 && palavras + n <= 14
-          && Math.abs((f.y + f.linha / 2) - (g.y + g.linha / 2)) <= 0.05f && !g.o.matches(".*[.!?…]$");
+          && g.faixa && f.faixa && Math.abs((f.y + f.linha / 2) - (g.y + g.linha / 2)) <= 0.05f && !g.o.matches(".*[.!?…]$");
       if (!junta) {
         g = new Fala();
-        g.a = f.a; g.z = f.z; g.o = t; g.x = f.x; g.y = f.y; g.w = f.w; g.h = f.h; g.ang = f.ang; g.linha = f.linha; g.chave = f.chave;
+        g.a = f.a; g.z = f.z; g.o = t; g.x = f.x; g.y = f.y; g.w = f.w; g.h = f.h; g.ang = f.ang; g.linha = f.linha; g.chave = f.chave; g.faixa = f.faixa; g.vistos = f.vistos; g.deriva = f.deriva;
         palavras = n;
         o.add(g);
       } else {
@@ -178,6 +198,7 @@ public final class TextoTela {
         g.x = Math.min(g.x, f.x); g.y = Math.min(g.y, f.y); g.w = x2 - g.x; g.h = y2 - g.y;
       }
     }
+    Collections.sort(o, new Comparator<Fala>() { public int compare(Fala p, Fala q) { return Double.compare(p.a, q.a); } });
     return o;
   }
 
