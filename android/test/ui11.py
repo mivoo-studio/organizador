@@ -87,6 +87,18 @@ with sync_playwright() as p:
   g.tap('main [data-a=iaRemover] >> nth=0'); W(400); ck('remove um pacote',['remover','traducao-en-pt'] in E('window.__c'))
   g.screenshot(path='/home/claude/work/ia.png')
   E("location.hash='#inicio'"); W(500); ck('início leva para Inteligência',g.locator('main a[href="#ia"]').count()==1)
+  # ----- traduzir o texto de uma imagem -----
+  E("location.hash='#arquivos'"); W(700); E("window.__est.pacotes=[{id:'traducao-en-pt',tam:35e7}];window.__est.pecas.traducao=true;void(App.traduzirImagem=(g,p,i)=>{window.__c.push(['traduzirImg',g,p,i])})")
+  E("arqOpc(A.itens.findIndex(x=>x.n==='foto1.jpg'))"); W(300); ck('foto oferece Traduzir o texto','Traduzir o texto' in g.inner_text('#f') and 'Ler o texto' in g.inner_text('#f'))
+  g.tap('#f [data-a=arqTi]'); W(300); g.tap('#f [data-a=tiIdioma][data-v=en]'); W(200); g.tap('#f [data-a=tiIr]'); W(300)
+  ck('manda traduzir a imagem com o idioma',E('window.__c')[-1][0]=='traduzirImg' and E('window.__c')[-1][3]=='en',str(E('window.__c')[-1]))
+  E("window.__ev('traduziuImg',{blocos:[{x:.1,y:.2,w:.5,h:.1,o:'SALE\\nTODAY',t:'Promoção <b>hoje</b>',e:''}],texto:'Promoção hoje',nome:'foto1.jpg',galeria:false,p:2})"); W(400); t=g.inner_text('#f')
+  ck('mostra original e tradução, com copiar e salvar','SALE TODAY' in t and '→ Promoção <b>hoje</b>' in t and 'Copiar a tradução' in t and 'Salvar em .txt' in t and g.locator('#f .txt b').count()==0 and E('document.getElementById("iap").hidden'),t[:120].replace('\n','|'))
+  g.tap('#f [data-a=txtCopiar]'); W(300); ck('copia a tradução',['copiar','Promoção hoje'] in E('window.__c'))
+  r=E("""(()=>{const sv=V;TiB={5:[{x:.1,y:.2,w:.5,h:.1,t:'Promoção',e:'',n:1}]};V={l:[5],p:0,cofre:false,url:{},meta:{}};const h=document.getElementById('v');h.hidden=false;h.innerHTML='<div class="sl at" style="position:absolute;left:0;top:0;width:400px;height:800px"><div class="zm" style="width:400px;height:800px;position:relative"><img class="fit"></div></div>';
+   const im=h.querySelector('img');Object.defineProperty(im,'naturalWidth',{value:800});Object.defineProperty(im,'naturalHeight',{value:800});imgTrad();const b=h.querySelector('.timg div');const o=[b.textContent,Math.round(parseFloat(b.style.left)),Math.round(parseFloat(b.style.top)),Math.round(parseFloat(b.style.width))];
+   V.tiOff=true;imgTrad();o.push(!h.querySelector('.timg'));h.innerHTML='';h.hidden=true;V=sv;return o})()""")
+  ck('na foto aberta, a tradução cobre o lugar do texto e dá para ocultar',r==['Promoção',38,279,204,True],str(r))
   # ----- tocador de vídeo e progresso em segundo plano -----
   r=E("""(()=>{const sv=V,o={};G.dados.legOff=false;G.dados.tradOff=false;G.dados.tradIdi='pt';
    G.itens=[{c:'DCIM/a.mp4',t:1,m:1,v:true,g:'LTfr',i:0}];V={l:[0],p:0,cofre:false,toca:true,ctl:false,url:{},meta:{},tira:{0:['data:image/gif;base64,R0lGODlhAQABAAAAACw=','']}};

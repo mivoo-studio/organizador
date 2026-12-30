@@ -1079,6 +1079,45 @@ public class MainActivity extends Activity {
 
     @JavascriptInterface public void iaCancelar() { iaParar = true; }
 
+    /** Lê o texto de uma imagem, traduz para português bloco a bloco e devolve cada bloco com o lugar dele (nada é gravado). */
+    @JavascriptInterface public void traduzirImagem(final boolean daGaleria, final int p, final String idioma) {
+      tarefaIa("traduziuImg", new java.util.concurrent.Callable<String>() { public String call() throws Exception {
+        LeitorTexto lt = leitor();
+        Tradutor tr = tradutor();
+        if (lt == null || tr == null) return "{\"indisponivel\":true}";
+        boolean fr = "fr".equals(idioma);
+        File enpt = Pacotes.instalado(baseIa(), "traducao-en-pt"), fren = fr ? Pacotes.instalado(baseIa(), "traducao-fr-en") : null;
+        if (enpt == null || (fr && fren == null)) return "{\"semPacote\":true}";
+        File f = Converter.origem(raiz(), caminhoPara(daGaleria, p));
+        Bitmap b = f == null ? null : Converter.abrirReduzida(f, 2600);
+        if (b == null) return "{\"erro\":true}";
+        java.util.List<TextoTela.Trecho> lidos;
+        try { lidos = lt.trechos(b); } finally { b.recycle(); }
+        java.util.List<TextoTela.Trecho> bons = new java.util.ArrayList<TextoTela.Trecho>();
+        for (TextoTela.Trecho t : lidos) if (t.texto != null && TextoTela.vale(t.texto)) bons.add(t);
+        if (bons.isEmpty()) return "{\"vazio\":true}";
+        if (bons.size() > 400) bons = bons.subList(0, 400);
+        try {
+          progresso("traduz", 0.05, "");
+          tr.abrir(fr ? new File[] { fren, enpt } : new File[] { enpt });
+          JSONArray arr = new JSONArray();
+          StringBuilder txt = new StringBuilder();
+          int n = 0;
+          try {
+            for (TextoTela.Trecho t : bons) {
+              if (iaParar) return "{\"cancelado\":true}";
+              String[] ps = tr.passos(TextoTela.paraTraduzir(t.texto));
+              String pt = ps[ps.length - 1];
+              arr.put(new JSONObject().put("x", t.x).put("y", t.y).put("w", t.w).put("h", t.h).put("o", t.texto).put("t", pt).put("e", fr && ps.length > 1 ? ps[0] : ""));
+              txt.append(pt).append("\n\n");
+              progresso("traduz", 0.05 + 0.95 * ++n / bons.size(), pt);
+            }
+          } finally { tr.fechar(); }
+          return new JSONObject().put("blocos", arr).put("texto", txt.toString().trim()).put("nome", f.getName()).put("galeria", daGaleria).put("p", p).toString();
+        } catch (Throwable e) { return new JSONObject().put("erro", true).put("motivo", String.valueOf(e)).toString(); }
+      } });
+    }
+
     /** Dez quadros pequenos ao longo do vídeo, para a tira de miniaturas do tocador. */
     @JavascriptInterface public void tiraVideo(final int idx) {
       filaMini.execute(new Runnable() { public void run() {
