@@ -1236,6 +1236,17 @@ public class MainActivity extends Activity {
       } });
     }
 
+    /** Grava a tradução (já reordenada pelo leitor) ao lado do PDF que está aberto, depois de salvar páginas trocadas de lugar ou apagadas. */
+    @JavascriptInterface public boolean pdfTelaGravar(String json) {
+      try {
+        File f = pdfAtual;
+        if (f == null || pdfDoCofre || json == null || json.length() > 32 * 1024 * 1024) return false;
+        JSONObject o = new JSONObject(json);
+        JSONArray p = o.getJSONArray("paginas");
+        return gravarTela(f, "fr".equals(o.optString("de")) ? "fr" : "en", p);
+      } catch (Throwable t) { return false; }
+    }
+
     /** A tradução guardada ao lado do PDF que está aberto (JSON), ou vazio. */
     @JavascriptInterface public String pdfTela() {
       try {

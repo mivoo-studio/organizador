@@ -38,9 +38,24 @@ with sync_playwright() as p:
   ck('ocultar tira as faixas',g.locator('.pag .timg').count()==0); E("acoes.pdfTradAlt()"); W(300); ck('mostrar traz de volta',g.locator('.pag[data-p="0"] .timg div').count()==2)
   E("acoes.pdfGirar()"); W(900); ck('página girada não leva a faixa (os lugares não bateriam)',g.locator('.pag[data-p="0"] .timg').count()==0)
   E("acoes.pdfGirar()"); W(600); E("acoes.pdfGirar()"); W(600); E("acoes.pdfGirar()"); W(900)
-  E("acoes.pdfDir('h')"); W(700); E("acoes.pdfTradAlt()"); W(300); pref=E("JSON.stringify(G.dados.pdfPref)"); ck('PDF: o sentido e a tradução oculta ficam guardados para este arquivo','manual.pdf|' in pref and '"d":"h"' in pref and '"t":1' in pref,pref)
-  E("history.back()"); W(600); E("G.dados.pdfDir='v'"); g.tap('[data-a=arqToque]'); g.wait_for_selector('.pag canvas',timeout=20000); W(800)
-  ck('abrir o mesmo PDF de novo volta com a configuração dele',E("V.dir")=='h' and E("V.tradOff")==True and g.locator('.pag .timg').count()==0,str([E("V.dir"),E("V.tradOff")]))
+  # apagar página e a tradução acompanhando a nova ordem
+  E("window.__tela=JSON.stringify({v:2,tipo:'pdf',de:'en',paginas:[[{x:.1,y:.05,w:.5,h:.02,t:'Da primeira',g:0,bg:'#FFFFFF',fg:'#111111'}],[{x:.1,y:.05,w:.3,h:.02,t:'Da segunda',g:0,bg:'#FFFFFF',fg:'#111111'}]]});pdfTradLer();orgPdf()"); W(600)
+  ck('organizar páginas mostra o botão Apagar ao tocar numa página',g.locator('#og .pc').count()==2 and 'Apagar' in g.inner_text('#ob'))
+  E("orgSel(document.querySelector('#og .pc'));orgAcao('orgApagar')"); W(400)
+  ck('apagar tira a página da grade e marca que há o que salvar',g.locator('#og .pc').count()==1 and E("V.ordem.join(',')")=='1' and E("V.n")==1 and E("pdfMudou()")==True and 'sv' in E("document.getElementById('obp').className"),str([E("V.ordem.join(',')"),E("V.n")]))
+  E("orgSel(document.querySelector('#og .pc'));orgAcao('orgApagar')"); W(300); ck('não deixa apagar a última página',g.locator('#og .pc').count()==1 and E("V.n")==1)
+  E("orgAcao('orgPronto')"); W(500); ck('ao concluir oferece salvar; o leitor já mostra só a página que ficou','Salvar uma cópia' in g.inner_text('#f') and g.locator('.pag').count()==1,str(g.locator('.pag').count()))
+  E("window.__salvo=null;App.pdfSalvarIni=()=>{window.__out=[];return true};App.pdfSalvarParte=b=>{window.__out.push(b);return true};App.pdfSalvarFim=(ok,s)=>JSON.stringify({nome:'manual (editado).pdf',tam:1,substituiu:false});App.pdfAbrirSalvo=()=>{const bin=atob(window.__out.join(''));window.__novo=bin;return JSON.stringify({paginas:1,tam:bin.length})};App.pdfTelaGravar=j=>{window.__salvo=j;window.__tela=j;return true};const antigo=App.pdfLer;App.pdfLer=(i,n)=>window.__novo?btoa(window.__novo.slice(i,i+n)):antigo(i,n);App.pdfArq=()=>JSON.stringify({paginas:1,tam:window.__novo.length});0")
+  g.tap('#f [data-a=pdfSalvar]')
+  for _ in range(60):
+    W(500)
+    if E("window.__salvo!==null"): break
+  W(2500)
+  sv=json.loads(E("window.__salvo")); ck('a tradução salva junto fica só com a página que sobrou, na posição nova',len(sv['paginas'])==1 and sv['paginas'][0][0]['t']=='Da segunda' and sv['de']=='en',str(sv)[:160])
+  ck('o PDF salvo tem uma página e abre com a tradução certa por cima',E("V.n")==1 and g.locator('.pag[data-p=\"0\"] .timg div').count()==1 and g.inner_text('.pag[data-p=\"0\"] .timg div')=='Da segunda',str(E("V.n")))
+  E("acoes.pdfDir('h')"); W(700); E("acoes.pdfTradAlt()"); W(300); pref=E("JSON.stringify(G.dados.pdfPref)"); ck('PDF: o sentido e a tradução oculta ficam guardados para este arquivo','manual (editado).pdf|' in pref and '"d":"h"' in pref and '"t":1' in pref,pref)
+  chave=E("V.chave"); E("history.back()"); W(600); E("G.dados.pdfDir='v'"); E("abrirPdf('manual (editado).pdf',JSON.parse(App.pdfArq()))"); g.wait_for_selector('.pag canvas',timeout=20000); W(800)
+  ck('abrir o mesmo PDF de novo volta com a configuração dele',E("V.chave")==chave and E("V.dir")=='h' and E("V.tradOff")==True and g.locator('.pag .timg').count()==0,str([E("V.dir"),E("V.tradOff")]))
   ck('sem erro de script',not er,str(er[:3])); g.context.close()
   # reabrir com a tradução já guardada
   g,er=abre(pdf,2); g.evaluate("window.__tela=JSON.stringify({v:2,tipo:'pdf',de:'en',paginas:[[{x:.1,y:.05,w:.5,h:.02,t:'Guardada',g:0,bg:'#FFFFFF',fg:'#111111'}],[]]})"); g.tap('[data-a=arqToque]'); g.wait_for_selector('.pag canvas',timeout=20000); g.wait_for_timeout(900)

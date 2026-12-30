@@ -670,13 +670,13 @@ carregarPdfjs().then(lib=>{if(vez!==pdfVez)return;
  // o leitor às vezes pede um pedaço grande de uma vez (uma foto inteira de página); a ponte só entrega até 4 MB por pedido, então busca de 1 em 1 MB e junta
    tr.requestDataRange=(ini,fim)=>{setTimeout(()=>{if(vez!==pdfVez)return;let d;try{const n=fim-ini;if(n<=1048576)d=deB64(App.pdfLer(ini,n));else{d=new Uint8Array(n);let p=0;while(p<n){const parte=deB64(App.pdfLer(ini+p,Math.min(1048576,n-p)));if(!parte.length)break;d.set(parte,p);p+=parte.length}if(p<n)d=d.subarray(0,p)}}catch(e){d=new Uint8Array(0)}tr.onDataRange(ini,d)},0)};
  return lib.getDocument({range:tr,rangeChunkSize:262144,disableStream:true,disableAutoFetch:true,isEvalSupported:false,useSystemFonts:true}).promise.then(doc=>{
-  if(vez!==pdfVez){doc.destroy();return}pdfDoc=doc;V.n=doc.numPages;V.ordem=Array.from({length:V.n},(_,i)=>i);
+  if(vez!==pdfVez){doc.destroy();return}pdfDoc=doc;V.n=doc.numPages;V.tot=V.n;V.ordem=Array.from({length:V.n},(_,i)=>i);
   return doc.getPage(1).then(p=>{if(vez!==pdfVez)return;const t=p.getViewport({scale:1});V.base=[t.width,t.height];montarPdf();if(V.ir){irPag(Math.min(V.n-1,V.ir));V.ir=0}})})}).catch(antigo)}
 function barraPdf(){return `<div class="barra"><button class="rd" data-x="voltar" aria-label="Voltar">‹</button><b>${esc(V.nome)}</b><span class="sub" id="pgn" style="white-space:nowrap">${V.js?V.pag+' / '+V.n:V.n+' pág.'}</span>${V.js?`${pdfMudou()&&!V.cofre?`<button class="rd sv" data-x="psalvar" aria-label="Salvar as mudanças">${svg(IC.salvar,'currentColor',20)}</button>`:''}<button class="rd" data-x="pminis" aria-label="Miniaturas das páginas">▦</button><button class="rd" data-x="pconf" aria-label="Opções do PDF">${svg(IC.engrenagem,'currentColor',20)}</button>`:`<button class="rd" data-x="zoom" aria-label="${V.zoom?'Diminuir':'Aumentar'}">${V.zoom?'−':'+'}</button>`}</div>`}
 const largPdf=()=>Math.min(v.clientWidth,900)*V.zoom;
 // A tela mostra as páginas na ordem de V.ordem (posição -> página do arquivo) e com o giro extra de V.gira; o arquivo só muda se salvar uma cópia.
 const pgDe=k=>V.ordem?V.ordem[k]:k,giroDe=o=>(((V.gira[o]||0)%360)+360)%360;
-const pdfMudou=()=>!!V.ordem&&(V.ordem.some((o,k)=>o!==k)||Object.keys(V.gira).some(o=>giroDe(o)));
+const pdfMudou=()=>!!V.ordem&&((V.tot!==undefined&&V.ordem.length!==V.tot)||V.ordem.some((o,k)=>o!==k)||Object.keys(V.gira).some(o=>giroDe(o)));
 function dimPag(k){const o=pgDe(k),t=V.tam[o]||V.base;return giroDe(o)%180?[t[1],t[0]]:t}
 const umaPor=()=>V.dir==='h'||V.folha;
 function tamPag(k){const t=dimPag(k);if(umaPor()){const s=Math.min((v.clientWidth-8)/t[0],(v.clientHeight-88)/t[1])*V.zoom;return [t[0]*s,t[1]*s]}const w=largPdf();return [w,w*t[1]/t[0]]}
@@ -709,7 +709,7 @@ pm.innerHTML=Array.from({length:V.n},(_,i)=>`<button data-x="irpag" data-p="${i}
 vigiarMinis(pm);const at=pm.querySelector('.on');if(at)at.scrollIntoView({block:'center'})}
 // organizar as páginas: segurar e arrastar, ou tocar numa página e usar os botões de baixo
 function orgPdf(){fechar();const pm=document.getElementById('pm');if(pm)pm.remove();V.minis=false;let po=document.getElementById('po');if(po)po.remove();V.org=true;V.olho=pgDe(V.pag-1);po=document.createElement('div');po.id='po';
-po.innerHTML=`<div class="oh"><span class="sub">Segure uma página e arraste para mudar de lugar. Toque para escolher.</span><button class="rd" data-x="orgPronto" id="obp" aria-label="Concluir"></button></div><div class="og" id="og">${V.ordem.map((o,k)=>`<div class="pc" data-x="orgSel" data-o="${o}"><canvas data-t="${o}" width="10" height="14"></canvas><span>${k+1}</span></div>`).join('')}</div><div class="ob" id="ob" hidden><button data-x="orgAntes">‹ Antes</button><button data-x="orgGirar">↻ Girar</button><button data-x="orgDepois">Depois ›</button></div>`;
+po.innerHTML=`<div class="oh"><span class="sub">Segure uma página e arraste para mudar de lugar. Toque para escolher, girar ou apagar. Nada muda no arquivo até você salvar.</span><button class="rd" data-x="orgPronto" id="obp" aria-label="Concluir"></button></div><div class="og" id="og">${V.ordem.map((o,k)=>`<div class="pc" data-x="orgSel" data-o="${o}"><canvas data-t="${o}" width="10" height="14"></canvas><span>${k+1}</span></div>`).join('')}</div><div class="ob" id="ob" hidden><button data-x="orgAntes">‹ Antes</button><button data-x="orgGirar">↻ Girar</button><button data-x="orgDepois">Depois ›</button><button data-x="orgApagar" style="color:#FF8FA3">Apagar</button></div>`;
 v.appendChild(po);vigiarMinis(po);orgRotulo()}
 function orgNum(){const og=document.getElementById('og');if(!og)return;V.ordem=[...og.children].map(e=>+e.dataset.o);[...og.children].forEach((e,k)=>{e.lastElementChild.textContent=k+1});orgRotulo()}
 function orgRotulo(){const b=document.getElementById('obp');if(!b)return;const s2=pdfMudou()&&!V.cofre;b.className='rd'+(s2?' sv':'');b.setAttribute('aria-label',s2?'Salvar as mudanças':'Concluir');b.innerHTML=svg(s2?IC.salvar:IC.certo,'currentColor',22)}
@@ -717,7 +717,8 @@ function pdfOpSalvar(){if(!V||!V.pdf||!pdfMudou())return;if(V.cofre)return pdfCo
 function orgSel(el){const era=el.classList.contains('on');document.querySelectorAll('#og .pc.on').forEach(e=>e.classList.remove('on'));if(!era)el.classList.add('on');document.getElementById('ob').hidden=era}
 function orgAcao(a){const el=document.querySelector('#og .pc.on');if(a==='orgPronto'){const po=document.getElementById('po');if(po)po.remove();V.org=false;montarPdf();irPag(Math.max(0,V.ordem.indexOf(V.olho)));if(pdfMudou())pdfOpSalvar();return}
 if(!el)return;
-if(a==='orgGirar'){const o=+el.dataset.o;V.gira[o]=(giroDe(o)+90)%360;const c=el.querySelector('canvas'),n=c.cloneNode();n.width=10;n.height=14;c.replaceWith(n);pintarMini(n,o);orgRotulo();return}
+if(a==='orgApagar'){const og=el.parentNode;if(og.children.length<=1)return aviso('O PDF precisa ficar com pelo menos uma página.');const era=+el.dataset.o;el.remove();document.getElementById('ob').hidden=true;orgNum();V.n=V.ordem.length;if(V.olho===era)V.olho=V.ordem[0];V.pag=Math.min(V.pag,V.n);aviso('Página tirada. Só some do arquivo quando você salvar.');return}
+  if(a==='orgGirar'){const o=+el.dataset.o;V.gira[o]=(giroDe(o)+90)%360;const c=el.querySelector('canvas'),n=c.cloneNode();n.width=10;n.height=14;c.replaceWith(n);pintarMini(n,o);orgRotulo();return}
 if(a==='orgAntes'&&el.previousElementSibling)el.parentNode.insertBefore(el,el.previousElementSibling);
 if(a==='orgDepois'&&el.nextElementSibling)el.parentNode.insertBefore(el.nextElementSibling,el);
 orgNum();el.scrollIntoView({block:'nearest'})}
@@ -731,7 +732,7 @@ const soltaP=()=>{clearTimeout(lpp);lpp=null;if(!arp)return;arp.classList.remove
 v.addEventListener('pointerup',soltaP);v.addEventListener('pointercancel',soltaP);
 // opções do PDF (engrenagem)
 function pdfConf(){if(!V||!V.pdf||!V.js)return;const m=pdfMudou(),D=(d,t)=>`<button class="${V.dir===d?'on':''}" data-a="pdfDir" data-v="${d}">${t}</button>`;
-folha(`<b style="overflow-wrap:anywhere">${esc(V.nome)}</b>`+op('pdfDet','Detalhes do arquivo','')+`<span class="sub">Sentido da leitura</span><div class="chips">${D('v','↕ Vertical')}${D('h','↔ Horizontal')}</div>`+(V.dir==='h'?'<span class="sub">Uma folha por vez, centralizada: a próxima vem da direita para a esquerda.</span>':`<span class="sub">Folhas</span><div class="chips"><button class="${V.folha?'':'on'}" data-a="pdfFolha" data-v="">Seguidas</button><button class="${V.folha?'on':''}" data-a="pdfFolha" data-v="1">Uma por vez</button></div><span class="sub">${V.folha?'Uma folha por vez, centralizada: você passa e a próxima sobe.':'As folhas sobem uma atrás da outra.'}</span>`)+(V.cofre?'':(V.trad&&V.trad.length<V.n?op('pdfTradMais','Continuar a tradução (faltam '+(V.n-V.trad.length)+' páginas)',''):'')+op('pdfTrad',V.trad?'Traduzir de novo, do começo':'Traduzir este PDF','')+(V.trad?op('pdfTradAlt',V.tradOff?'Mostrar a tradução':'Ocultar a tradução',''):''))+op('pdfGirar','Girar todas as páginas','')+op('pdfOrg','Mudar a ordem das páginas','')+(m?(V.cofre?'<span class="sub">Para salvar as mudanças, tire o arquivo do cofre primeiro.</span>':'<span class="sub">Para gravar as mudanças, use o ícone de salvar lá em cima.</span>')+op('pdfDesfaz','Desfazer as mudanças',''):'<span class="sub">Girar e mudar a ordem valem só na tela, até você salvar uma cópia. O arquivo original não muda.</span>')+'')}
+folha(`<b style="overflow-wrap:anywhere">${esc(V.nome)}</b>`+op('pdfDet','Detalhes do arquivo','')+`<span class="sub">Sentido da leitura</span><div class="chips">${D('v','↕ Vertical')}${D('h','↔ Horizontal')}</div>`+(V.dir==='h'?'<span class="sub">Uma folha por vez, centralizada: a próxima vem da direita para a esquerda.</span>':`<span class="sub">Folhas</span><div class="chips"><button class="${V.folha?'':'on'}" data-a="pdfFolha" data-v="">Seguidas</button><button class="${V.folha?'on':''}" data-a="pdfFolha" data-v="1">Uma por vez</button></div><span class="sub">${V.folha?'Uma folha por vez, centralizada: você passa e a próxima sobe.':'As folhas sobem uma atrás da outra.'}</span>`)+(V.cofre?'':(V.trad&&V.trad.length<V.n&&V.n===V.tot?op('pdfTradMais','Continuar a tradução (faltam '+(V.n-V.trad.length)+' páginas)',''):'')+op('pdfTrad',V.trad?'Traduzir de novo, do começo':'Traduzir este PDF','')+(V.trad?op('pdfTradAlt',V.tradOff?'Mostrar a tradução':'Ocultar a tradução',''):''))+op('pdfGirar','Girar todas as páginas','')+op('pdfOrg','Mudar a ordem das páginas','')+(m?(V.cofre?'<span class="sub">Para salvar as mudanças, tire o arquivo do cofre primeiro.</span>':'<span class="sub">Para gravar as mudanças, use o ícone de salvar lá em cima.</span>')+op('pdfDesfaz','Desfazer as mudanças',''):'<span class="sub">Girar e mudar a ordem valem só na tela, até você salvar uma cópia. O arquivo original não muda.</span>')+'')}
 const pdfData=t=>{const m=/^D:(\d{4})(\d\d)?(\d\d)?/.exec(t||'');return m?dataDe(new Date(+m[1],(+m[2]||1)-1,+m[3]||1).getTime()):''};
 function pdfDetalhes(){if(!V||!V.pdf||!pdfDoc)return;let r={};try{r=JSON.parse(App.pdfInfo())||{}}catch(e){}const vez=pdfVez;
 pdfDoc.getMetadata().catch(()=>({})).then(md=>{if(vez!==pdfVez||!V)return;const i=(md&&md.info)||{},t=V.tam[0]||V.base,cm=x=>(x/72*2.54).toFixed(1).replace('.',','),a4=Math.abs(Math.min(t[0],t[1])-595)<3&&Math.abs(Math.max(t[0],t[1])-842)<3;
@@ -740,7 +741,7 @@ pdfDoc.getMetadata().catch(()=>({})).then(md=>{if(vez!==pdfVez||!V)return;const 
 // salvar cópia: lê o arquivo inteiro, aplica giro e ordem com a pdf-lib e grava ao lado do original, com outro nome
 const paraB64=u=>{let t='';for(let i=0;i<u.length;i+=32768)t+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(t)},respira=()=>new Promise(r=>setTimeout(r,0));
 let PDFLIB=null;
-async function pdfSalvar(subst){if(!V||!V.pdf||V.cofre||!pdfMudou()||V.salvando)return;const vez=pdfVez,ordem=V.ordem.slice(),gira=Object.assign({},V.gira),n=V.n;let aberto=false;V.salvando=true;
+async function pdfSalvar(subst){if(!V||!V.pdf||V.cofre||!pdfMudou()||V.salvando)return;const vez=pdfVez,ordem=V.ordem.slice(),gira=Object.assign({},V.gira),n=V.tot||V.n,tradAnt=V.trad,deAnt=V.tradDe;let aberto=false;V.salvando=true;
 const erro=t=>folha(`<b>Não consegui salvar a cópia</b><span class="sub">${t} O arquivo original continua igual.</span>`);
 try{let r={};try{r=JSON.parse(App.pdfInfo())||{}}catch(e){}
  if(!r.tam)return erro('Não achei o arquivo.');if(r.tam>150e6)return erro('Este PDF tem '+fmt(r.tam)+'. Por enquanto só regravo até 150 MB.');
@@ -752,13 +753,15 @@ try{let r={};try{r=JSON.parse(App.pdfInfo())||{}}catch(e){}
  // cada página leva junto o que herdava da "pasta" de páginas, para poder mudar de lugar sem perder nada
  pags.forEach(pg=>{['Resources','MediaBox','CropBox','Rotate'].forEach(k=>{const nome=PDFLib.PDFName.of(k);if(!pg.node.get(nome)){const val=pg.node.getInheritableAttribute(nome);if(val)pg.node.set(nome,val)}})});
  Object.keys(gira).forEach(o=>{const g=((gira[o]%360)+360)%360;if(g&&pags[o])pags[o].setRotation(PDFLib.degrees((pags[o].getRotation().angle+g)%360))});
- if(ordem.some((o,k)=>o!==k)){for(let i=n-1;i>=0;i--)doc.removePage(i);ordem.forEach((o,k)=>doc.insertPage(k,pags[o]))}
+ if(ordem.length!==n||ordem.some((o,k)=>o!==k)){for(let i=n-1;i>=0;i--)doc.removePage(i);ordem.forEach((o,k)=>doc.insertPage(k,pags[o]))}
  await respira();const saida=await doc.save();
  if(!App.pdfSalvarIni())return erro('Não consegui criar o arquivo nesta pasta.');aberto=true;
  for(let p=0;p<saida.length;p+=524288){if(!App.pdfSalvarParte(paraB64(saida.subarray(p,p+524288))))throw new Error('gravação');if(p%2097152===0)await respira()}
  let fim={};try{fim=JSON.parse(App.pdfSalvarFim(true,!!subst))||{}}catch(e){}aberto=false;if(fim.erro||!fim.nome)return erro('Não consegui terminar a gravação.');
  try{if(A.itens)lerPasta()}catch(e){}
  let r2=null;try{r2=JSON.parse(App.pdfAbrirSalvo())}catch(e){}
+   // a tradução acompanha as páginas: mesma ordem nova, sem as apagadas; página girada perde as faixas (os lugares não bateriam mais)
+   if(tradAnt&&r2&&!r2.erro&&App.pdfTelaGravar){try{App.pdfTelaGravar(JSON.stringify({v:2,tipo:'pdf',de:deAnt||'en',paginas:ordem.map(o=>((gira[o]||0)%360)||!tradAnt[o]?[]:tradAnt[o].map(f=>({x:f.x,y:f.y,w:f.w,h:f.h,t:f.t,g:f.g?1:0,bg:f.bg,fg:f.fg})))}))}catch(e){}}
  if(vez===pdfVez&&V&&V.pdf&&r2&&!r2.erro&&r2.paginas){const pg=V.pag-1;V.salvando=false;fechar();abrirPdf(fim.nome,r2,false,true);V.ir=pg;aviso(fim.substituiu?'Original substituído. O antigo está na lixeira do app.':(subst?'Não deu para substituir; salvei como cópia: ':'Cópia salva. Você já está nela: ')+fim.nome)}
  else{fechar();aviso('Cópia salva na mesma pasta: '+fim.nome)}}
 catch(e){if(aberto){try{App.pdfSalvarFim(false,false)}catch(_){}}erro('Algo deu errado no meio do caminho.')}
