@@ -132,6 +132,9 @@ public class MainActivity extends Activity {
     web = new WebView(this);
     web.setBackgroundColor(0xff07090d);
     WebSettings s = web.getSettings();
+    // por padrão o WebView não desenha letra menor que 8: a tradução por cima de texto miúdo precisa de menos
+    s.setMinimumFontSize(1);
+    s.setMinimumLogicalFontSize(1);
     s.setJavaScriptEnabled(true);
     s.setBlockNetworkLoads(true);
     s.setAllowContentAccess(false);
