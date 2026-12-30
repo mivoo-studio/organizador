@@ -106,7 +106,8 @@ input{min-height:48px;border-radius:14px;border:1px solid #A69BFF;background:#0A
 .ic.on{background:#A69BFF;color:#0B0E1A}
 .tp{width:48px;height:48px;border-radius:16px;background:#FFFFFF12;border:2px solid transparent}
 .tp.foto{color:#FF7FA0}.tp.video{color:#C79BFF}.tp.audio{color:#7EE0A1}.tp.doc{color:#8FB8FF}.tp.audio.on{background:#173326;border-color:#7EE0A1}.tp.doc.on{background:#1B2A45;border-color:#8FB8FF}
-.tipoA{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;background:#FFFFFF12;font-size:11px;font-weight:700}.tipoA.mini{width:56px;height:56px;border-radius:14px;flex:none}
+.ordp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-height:44vh;overflow-y:auto;padding:2px}.pgc{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:#FFFFFF1F;touch-action:none;user-select:none;display:flex;align-items:flex-end}.pgc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}.pgc i{position:absolute;left:5px;top:5px;min-width:22px;height:22px;border-radius:11px;background:#8B7BFF;color:#0B0E1A;font-style:normal;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;padding:0 5px}.pgc em{position:relative;width:100%;font-style:normal;font-size:10px;line-height:1.2;padding:10px 5px 4px;background:linear-gradient(#0000,#000000CC);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pgc.pega{outline:2px solid #8B7BFF;opacity:.75;transform:scale(1.04)}
+.tipoA{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;background:#FFFFFF12;font-size:11px;font-weight:700}.tipoA.mini{width:56px;height:56px;border-radius:14px;flex:none}.tipoA{position:relative;overflow:hidden}.tipoA img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;background:#fff}.tipoA img:not([src]){display:none}.tipoA em{display:none;position:absolute;left:5px;bottom:5px;padding:1px 5px;border-radius:6px;background:#0A0D1CD9;color:#8FB8FF;font-style:normal;font-size:9px}.tipoA img[src]+em{display:block}
 .aud{display:flex;flex-direction:column;align-items:center;gap:16px;color:#7EE0A1;padding:0 24px;text-align:center}.aud b{color:#F2F4FA;font-size:16px;overflow-wrap:anywhere}#v .sl video.som{position:absolute;width:1px;height:1px;opacity:0}
 .tp.foto.on{background:#3A1D28;border-color:#FF7FA0}.tp.video.on{background:#2D2142;border-color:#C79BFF}
 .chips.fino button{min-height:40px;font-size:13px;padding:0 4px}
@@ -339,11 +340,11 @@ if(G.soFav)l=l.filter(x=>G.dados.fav[x.c]);
 const k=G.ordem==='nome'?(a,b)=>nomeDe(a.c).localeCompare(nomeDe(b.c),'pt',{numeric:true}):G.ordem==='tam'?(a,b)=>a.t-b.t:(a,b)=>a.m-b.m;
 l.sort(k);if(G.desc)l.reverse();return l}
 const selos=x=>{const L=x.g.includes('L'),T=x.g.indexOf('T'),de=T>=0?x.g.slice(T+1,T+3).toUpperCase():'';return `<span class="selos" style="top:${G.dados.fav[x.c]?30:6}px">${L?'<span class="selo" style="border-color:#7EE0A1">'+svg(IC.legenda,'#7EE0A1',14)+'</span>':''}${T>=0?'<span class="selo" style="border-color:#FFB86B">'+svg(IC.traduz,'#FFB86B',14)+'</span>':''}</span>${T>=0&&de?'<span class="idi">'+de+'→PT</span>':''}`};
-const imgMini=(i,cl)=>G.itens[i]&&G.itens[i].k>=2?`<span class="tipoA ${cl||''}" style="color:${G.itens[i].k===2?'#7EE0A1':'#8FB8FF'}">${svg(G.itens[i].k===2?I_NOTA:I_DOC,'currentColor',cl?24:34)}<span>${esc(extDe(G.itens[i].c).slice(0,4).toUpperCase())}</span></span>`:`<img ${cl?'class="'+cl+'"':''} data-m="${i}" alt="" ${G.minis[i]?'src="'+esc(G.minis[i])+'"':G.minis[i]===''?'data-f="1"':''}>`;
+const imgMini=(i,cl)=>G.itens[i]&&G.itens[i].k>=2?`<span class="tipoA ${cl||''}" style="color:${G.itens[i].k===2?'#7EE0A1':'#8FB8FF'}">${svg(G.itens[i].k===2?I_NOTA:I_DOC,'currentColor',cl?24:34)}<span>${esc(extDe(G.itens[i].c).slice(0,4).toUpperCase())}</span>${extDe(G.itens[i].c)==='pdf'?`<img data-m="${i}" alt="" ${G.minis[i]?'src="'+esc(G.minis[i])+'"':G.minis[i]===''?'data-f="1"':''}><em>PDF</em>`:''}</span>`:`<img ${cl?'class="'+cl+'"':''} data-m="${i}" alt="" ${G.minis[i]?'src="'+esc(G.minis[i])+'"':G.minis[i]===''?'data-f="1"':''}>`;
 const nomeAlbum=()=>!G.album?'':G.album.meu!==undefined?(meuAlbum(G.album.meu)||{n:'Álbum'}).n:(nomeDe(G.album.pasta)||'Raiz do celular');
 const ROT={data:'Data',nome:'Nome',tam:'Tamanho'},ROTA={nome:'Nome',data:'Mais recentes',tam:'Tamanho',qtd:'Quantidade',manual:'Manual (arrastar)'};
 const FUNIL='M4 5h16l-6 8v6l-4-2v-4z',PINO='M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4';
-function abrirAlbum(k,info){const a=G.albs[k];if(!a)return;G.album={key:a.key,pasta:a.pasta,meu:a.meu,info:!!info};G.limite=150;G.sel=null;G.msg='';G.filtro='';G.soFav=false;G.capaDe=null;if(info)G.modo='lista';m.scrollTop=0}
+function abrirAlbum(k,info){const a=G.albs[k];if(!a)return;G.album={key:a.key,pasta:a.pasta,meu:a.meu,info:!!info};G.limite=150;G.sel=null;G.msg='';G.filtro='';G.soFav=false;G.capaDe=null;if(info)G.modo='lista';ordAplica();m.scrollTop=0}
 function telaGaleria(){
 if(!S.acesso)return h1('Galeria')+perm();
 if(G.lendo&&!G.itens)return h1('Galeria')+'<div class="sub">Lendo fotos e vídeos…</div>';
@@ -399,6 +400,23 @@ function telaDesenha(v,c,t){const at=c.filter(f=>t>=f.a&&t<f.z);let d=v.parentNo
  const r=v.getBoundingClientRect(),pr=v.parentNode.getBoundingClientRect(),vw=v.videoWidth||r.width,vh=v.videoHeight||r.height,e=Math.min(r.width/vw,r.height/vh),W=vw*e,H=vh*e,L=r.left-pr.left+(r.width-W)/2,T=r.top-pr.top+(r.height-H)/2,en=G.dados.tradIdi==='en',ch=at.map(f=>f.k).join(',')+'|'+Math.round(W)+'x'+Math.round(H)+(en?'e':'');
  if(!d){d=document.createElement('div');d.className='tela';v.parentNode.appendChild(d)}if(d.dataset.k===ch)return;d.dataset.k=ch;d.textContent='';
  for(const f of at){const b=document.createElement('div');b.textContent=(en&&f.e)||f.t;const alt=f.h*H,fs=Math.max(11,Math.min(26,alt/f.n*.74));b.style.cssText=`left:${(L+f.x*W-5).toFixed(1)}px;top:${(T+f.y*H-3).toFixed(1)}px;width:${(f.w*W+10).toFixed(1)}px;min-height:${(alt+6).toFixed(1)}px;font-size:${fs.toFixed(1)}px`;d.appendChild(b)}}
+// ---------- a ordem escolhida em cada álbum fica guardada ----------
+const ordChave=()=>G.album?'a:'+G.album.key:'t:'+G.tipo+':'+G.sub;
+function ordAplica(){const s=G.dados.ord&&G.dados.ord[ordChave()];if(s&&ROT[s.o]){G.ordem=s.o;G.desc=!!s.d}else{G.ordem='data';G.desc=true}}
+function ordGuarda(){G.dados.ord=G.dados.ord||{};G.dados.ord[ordChave()]={o:G.ordem,d:G.desc};salvar()}
+// ---------- ordem das páginas antes de juntar imagens num PDF ----------
+let arrP=null;
+function pgItens(){const c=Cv;return c.ids.map((id,k)=>{const x=c.gal?G.itens[id]:A.itens[id];return {id,nome:c.nomes[k],m:x?x.m:0,mini:c.gal?G.minis[id]:(x&&A.minis[chaveA(x)])}})}
+function pgFolha(){if(!Cv)return;const l=pgItens();
+ folha(`<b>Ordem das páginas</b><span class="sub">Segure e arraste uma imagem para trocar de lugar. O número é a página no PDF.</span><div class="chips"><button data-a="pgNome">Por nome</button><button data-a="pgData">Por data</button><button data-a="pgInv">Inverter</button></div><div class="ordp" id="ordp">${l.map((x,k)=>`<span class="pgc" data-id="${x.id}">${x.mini?`<img src="${esc(x.mini)}" alt="">`:''}<i>${k+1}</i><em>${esc(x.nome)}</em></span>`).join('')}</div><button class="btn" data-a="pgOk">Continuar</button>`)}
+function pgOrdena(f){const l=pgItens();f(l);Cv.ids=l.map(x=>x.id);Cv.nomes=l.map(x=>x.nome);pgFolha()}
+function pgLe(){const g=$('ordp');if(!g||!Cv)return;const ord=[...g.children].map(e=>+e.dataset.id),mapa=new Map(Cv.ids.map((id,k)=>[id,Cv.nomes[k]]));Cv.ids=ord;Cv.nomes=ord.map(id=>mapa.get(id));[...g.children].forEach((e,k)=>{e.querySelector('i').textContent=k+1})}
+document.addEventListener('pointerdown',e=>{const c=e.target.closest&&e.target.closest('.pgc');if(c){arrP=c;c.classList.add('pega');vib(1)}});
+document.addEventListener('pointermove',e=>{if(!arrP)return;const al=document.elementFromPoint(e.clientX,e.clientY),t=al&&al.closest('.pgc');
+ if(t&&t!==arrP&&t.parentNode===arrP.parentNode){const depois=arrP.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_FOLLOWING;arrP.parentNode.insertBefore(arrP,depois?t.nextSibling:t);pgLe()}
+ const g=$('ordp');if(g){const r=g.getBoundingClientRect();if(e.clientY>r.bottom-40)g.scrollTop+=12;else if(e.clientY<r.top+40)g.scrollTop-=12}});
+const soltaPg=()=>{if(!arrP)return;arrP.classList.remove('pega');arrP=null;pgLe()};
+document.addEventListener('pointerup',soltaPg);document.addEventListener('pointercancel',soltaPg);
 // legenda comprida vira pedaços de até duas linhas, com o tempo repartido pelo tamanho de cada pedaço
 function srtCurta(c,max){max=max||84;const o=[];for(const x of c){const t=x[2].replace(/\s+/g,' ').trim();if(t.length<=max){o.push([x[0],x[1],t]);continue}
  const ps=[];let at='';for(const w of t.split(' ')){const nv=at?at+' '+w:w;if(at&&(nv.length>max||(at.length>=max*.5&&/[.!?;:,…]$/.test(at)))){ps.push(at);at=w}else at=nv}if(at)ps.push(at);
@@ -536,6 +554,7 @@ function convFolha(){if(!Cv)return;const n=Cv.ids.length,F=(v,t)=>`<button class
  else h+='<span class="sub">O texto vira um PDF em folhas A4, e continua dando para selecionar e copiar.</span>';
  folha(h+'<span class="sub">O original não é alterado; o resultado aparece na mesma pasta.</span><button class="btn" data-a="convIr">Converter</button>')}
 function convIr(){const c=Cv;if(!c)return;const vai=nome=>{fechar();Cv=null;const tipo=c.tipo==='img'?(c.fmt==='pdf'?'imgpdf':'img'):c.tipo==='pdf'?'pdfimg':'txtpdf';if(c.gal)G.msg='Convertendo…';else{A.ocupado=true;A.msg='Convertendo…'}Cq={c,tipo};App.converter(c.gal,JSON.stringify(c.ids),tipo,c.fmt,c.q,nome||'');desenhar()};
+ if(c.tipo==='img'&&c.fmt==='pdf'&&c.ids.length>1&&!c.ordenou){c.ordenou=true;return pgFolha()}
  if(c.tipo==='img'&&c.fmt==='pdf'){const p=c.nomes[0].lastIndexOf('.'),base=c.ids.length===1?(p>0?c.nomes[0].slice(0,p):c.nomes[0]):'Fotos';folha(`<b>Nome do PDF</b><input id="campo" maxlength="80" value="${esc(base)}"><button class="btn" data-a="ok">Criar o PDF</button>`);acoes.ok=()=>{const t=$('campo').value.trim();if(t)vai(t)};return}
  vai('')}
 const temTelaG=i=>{try{return !!App.telaDe(true,i)}catch(e){return false}};
@@ -913,16 +932,17 @@ arqLixoJa:t=>{fechar();A.ocupado=true;A.msg='';App.arqLixo(JSON.stringify(String
 zipVer:i=>{let r;try{r=JSON.parse(App.zipVer(+i))}catch(e){r={erro:true}}if(r.erro)return folha('<b>Não consegui abrir este zip</b><span class="sub">Ele pode estar com senha ou danificado.</span>');
  folha(`<b>${r.qtd} ${r.qtd===1?'arquivo':'arquivos'} · ${fmt(r.total)}</b>`+r.itens.map(a=>`<div class="meta"><span style="overflow-wrap:anywhere;color:#F2F4FA">${esc(a[0])}</span><span style="white-space:nowrap">${fmt(a[1])}</span></div>`).join('')+(r.qtd>r.itens.length?`<div class="sub">… e mais ${r.qtd-r.itens.length}</div>`:'')+`<button class="btn" data-a="zipExtrair" data-v="${+i}">Extrair aqui</button>`)},
 zipExtrair:i=>{fechar();A.ocupado=true;A.msg='Extraindo…';App.zipExtrair(+i)},
-tipo:t=>{G.tipo=t;G.sub='albuns';G.soFav=false;G.album=null;G.sel=null;G.org=false;G.capaDe=null;G.limite=150;G.msg='';G.filtro='';m.scrollTop=0},
-sub:t=>{G.sub=t;G.sel=null;G.org=false;G.limite=150;G.msg='';G.filtro='';G.soFav=false},
+tipo:t=>{G.tipo=t;G.sub='albuns';G.soFav=false;G.album=null;G.sel=null;G.org=false;G.capaDe=null;G.limite=150;G.msg='';G.filtro='';ordAplica();m.scrollTop=0},
+sub:t=>{G.sub=t;G.sel=null;G.org=false;G.limite=150;G.msg='';G.filtro='';G.soFav=false;ordAplica()},
 album:k=>{if(!G.org)abrirAlbum(+k,false)},
-sairAlbum:()=>{G.album=null;G.sel=null;G.capaDe=null;G.filtro='';G.soFav=false;G.msg=''},
+sairAlbum:()=>{G.album=null;G.sel=null;G.capaDe=null;G.filtro='';G.soFav=false;G.msg='';ordAplica()},
 modo:()=>G.modo=G.modo==='grade'?'lista':'grade',maisItens:()=>G.limite+=300,capaCancela:()=>G.capaDe=null,
 filtrar:()=>{const P=(on,t)=>(on?'● ':'')+t;
  if(!G.album&&G.sub==='albuns')return folha('<b>Ordenar os álbuns por</b>'+Object.keys(ROTA).filter(k=>k!=='manual').map(k=>op('ordAlb',P(G.dados.ordAlb===k,ROTA[k]),k)).join('')+op('organizar',P(G.dados.ordAlb==='manual',G.dados.ordAlb==='manual'?'Manual: editar a organização':'Manual: arrastar os álbuns'),'')+(G.dados.ordAlb==='manual'&&!G.org?op('ordAlb','Usar a organização manual salva','manual'):'')+cancela);
  const ex=[...new Set(baseG().map(x=>extDe(x.c)))].sort();
  folha('<b>Ordenar por</b>'+Object.keys(ROT).map(k=>op('ordem',P(G.ordem===k,ROT[k]+(G.ordem===k?(G.desc?' ↓':' ↑')+' (toque para inverter)':'')),k)).join('')+'<b>Mostrar</b>'+op('filtro',P(!G.filtro,'Todos os tipos'),'')+(G.album?op('filtro',P(G.filtro==='foto','Só fotos'),'foto')+op('filtro',P(G.filtro==='video','Só vídeos'),'video'):'')+ex.map(e=>op('filtro',P(G.filtro===e,'Só .'+esc(e)),esc(e))).join('')+(G.sub==='fav'&&!G.album?'':op('soFav',P(G.soFav,'Só favoritos'),''))+cancela)},
-ordem:k=>{if(G.ordem===k)G.desc=!G.desc;else{G.ordem=k;G.desc=k!=='nome'}fechar()},
+ordem:k=>{if(G.ordem===k)G.desc=!G.desc;else{G.ordem=k;G.desc=k!=='nome'}ordGuarda();fechar()},
+pgNome:()=>pgOrdena(l=>l.sort((a,b)=>a.nome.localeCompare(b.nome,'pt',{numeric:true}))),pgData:()=>pgOrdena(l=>l.sort((a,b)=>a.m-b.m)),pgInv:()=>pgOrdena(l=>l.reverse()),pgOk:()=>{pgLe();convIr()},
 filtro:e=>{G.filtro=e;G.limite=150;fechar()},soFav:()=>{G.soFav=!G.soFav;fechar()},
 ordAlb:k=>{G.dados.ordAlb=k;G.org=false;salvar();fechar()},
 organizar:()=>{if(G.dados.ordAlb!=='manual'&&!G.dados.manual.length)G.dados.manual=G.albs.map(a=>a.key);G.dados.ordAlb='manual';G.org=true;salvar();fechar()},

@@ -154,6 +154,19 @@ with sync_playwright() as p:
   ck('a pílula acompanha o progresso e some no fim',r['prog']=='Lendo o texto da tela… 30%|30%' and r['fim']==True,str([r['prog'],r['fim']]))
   ck('ao terminar, o vídeo ganha o selo na hora',r['marca']=='Ten',r['marca'])
   g.tap('#f .fx'); W(300)
+  # ----- ordem guardada por álbum e ordem das páginas do PDF -----
+  r=E("""(()=>{const o={};G.itens=[['DCIM/b.jpg',5,9,0,''],['DCIM/a.jpg',7,8,0,''],['Pictures/z.jpg',5,7,0,''],['DCIM/c10.jpg',5,6,0,''],['DCIM/c2.jpg',5,5,0,'']].map((a,i)=>({c:a[0],t:a[1],m:a[2],v:false,k:0,g:'',i}));G.dados.ord={};G.dados.albuns=[];acoes.tipo('foto');desenhar();
+   const k=G.albs.findIndex(a=>a.pasta==='DCIM'),k2=G.albs.findIndex(a=>a.pasta==='Pictures');abrirAlbum(k,false);o.padrao=G.ordem+G.desc;acoes.ordem('nome');o.nome=G.ordem+G.desc;desenhar();o.vis=G.vis.map(x=>nomeDe(x.c)).join(',');
+   acoes.sairAlbum();abrirAlbum(k2,false);o.outro=G.ordem+G.desc;acoes.sairAlbum();abrirAlbum(k,false);o.volta=G.ordem+G.desc;o.salvo=window.__sd.includes('"ord"');acoes.sairAlbum();
+   App.converter=(g,ids,tipo,fmt,q,nome)=>{window.__cv=[ids,tipo,nome]};convAbrir(true,[0,1,3,4]);Cv.fmt='pdf';convIr();o.tela=document.getElementById('f').textContent.includes('Ordem das páginas');const N=()=>[...document.querySelectorAll('#ordp .pgc')].map(e=>e.querySelector('i').textContent+':'+e.querySelector('em').textContent).join(',');o.ini=N();
+   acoes.pgNome();o.porNome=N();acoes.pgInv();o.inv=N();
+   const cs=[...document.querySelectorAll('#ordp .pgc')],r0=cs[0].getBoundingClientRect(),r2=cs[2].getBoundingClientRect();cs[0].dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,clientX:r0.left+5,clientY:r0.top+5}));document.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,clientX:r2.left+r2.width/2,clientY:r2.top+r2.height/2}));document.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));o.arr=N();o.ids=Cv.ids.join(',');
+   acoes.pgOk();o.pedeNome=!!document.getElementById('campo');acoes.ok();o.conv=JSON.stringify(window.__cv);G.msg='';return o})()""")
+  ck('a ordem escolhida num álbum fica guardada só para ele e volta quando abre de novo',r['padrao']=='datatrue' and r['nome']=='nomefalse' and r['outro']=='datatrue' and r['volta']=='nomefalse' and r['salvo'] and r['vis']=='a.jpg,b.jpg,c2.jpg,c10.jpg',str(r))
+  ck('juntar em PDF abre a grade com a ordem das páginas',r['tela'] and r['ini']=='1:b.jpg,2:a.jpg,3:c10.jpg,4:c2.jpg',r['ini'])
+  ck('ordena por nome (com número certo) e inverte',r['porNome']=='1:a.jpg,2:b.jpg,3:c2.jpg,4:c10.jpg' and r['inv']=='1:c10.jpg,2:c2.jpg,3:b.jpg,4:a.jpg',str([r['porNome'],r['inv']]))
+  ck('arrastar troca de lugar e renumera',r['arr']=='1:c2.jpg,2:b.jpg,3:c10.jpg,4:a.jpg' and r['ids']=='4,0,3,1',str([r['arr'],r['ids']]))
+  ck('depois pede o nome e converte na ordem escolhida',r['pedeNome'] and r['conv']=='["[4,0,3,1]","imgpdf","Fotos"]',r['conv'])
   # ----- galeria com áudio e documento -----
   r=E("""(()=>{const o={};window.__ab=[];App.pdfGal=i=>{window.__ab.push(['pdf',i]);return '{"erro":true}'};App.galTexto=i=>JSON.stringify({texto:'linha <b>1</b>',cortado:false});App.galFora=i=>{window.__ab.push(['fora',i]);return true};App.abrir=()=>{};
    G.itens=[['DCIM/a.jpg',5,9,0,''],['DCIM/v.mp4',5,8,1,'L'],['Music/rap.mp3',5,7,2,''],['Music/b.m4a',5,6,2,''],['Documents/c.pdf',5,5,3,''],['Documents/n.txt',5,4,3,''],['Download/p.docx',5,3,3,'']].map((a,i)=>({c:a[0],t:a[1],m:a[2],v:a[3]===1,k:a[3],g:a[4],i}));
@@ -168,6 +181,8 @@ with sync_playwright() as p:
   ck('álbum de documento tem capa com ícone e a contagem',r['capa'] and r['etq'].startswith(('1','2')),r['etq'])
   ck('documentos aparecem em lista com o nome',r['lista']=='c.pdf,n.txt,p.docx' and not r['grade'],r['lista'])
   ck('PDF abre no leitor do app, texto abre na folha, o resto vai para outro app',r['pdf']=='[["pdf",4]]' and r['txt'] and r['fora']=='["fora",6]',str([r['pdf'],r['txt'],r['fora']]))
+  r3=E("""(()=>{G.minis={};const d=document.createElement('div');d.innerHTML=imgMini(4)+imgMini(5)+imgMini(2);document.body.appendChild(d);const o={pede:d.querySelectorAll('img[data-m]:not([src]):not([data-f])').length,idx:(d.querySelector('img[data-m]')||{dataset:{}}).dataset.m,some:getComputedStyle(d.querySelector('img')).display};G.minis[4]='data:image/gif;base64,R0lGODlhAQABAAAAACw=';d.innerHTML=imgMini(4);o.mostra=getComputedStyle(d.querySelector('img')).display!=='none'&&getComputedStyle(d.querySelector('em')).display==='block';d.remove();G.minis={};return o})()""")
+  ck('PDF pede a miniatura da primeira página; texto e áudio ficam com o ícone',r3['pede']==1 and r3['idx']=='4' and r3['some']=='none' and r3['mostra'],str(r3))
   ck('opções de documento e de áudio','Abrir com outro app' in r['opDoc'] and 'Converter' not in r['opDoc'] and 'Criar legenda' in r['opAud'] and 'Traduzir texto do vídeo' not in r['opAud'],r['opAud'][:80])
   ck('áudio abre o tocador com os controles, só entre os áudios',r['som'] and r['lista2']=='2,3',str([r['som'],r['lista2']]))
   ck('sem erro de script',not er,str(er[:3])); b.close()

@@ -39,7 +39,7 @@ def roda(origem):
     segura('relatorio.pdf'); g.tap('#f [data-a=arqConv]'); W(400); g.tap('#f [data-a=convFmt][data-v=png]'); W(200); g.tap('#f [data-a=convIr]'); W(500); ck('pede PDF para imagens PNG',g.evaluate('window.__conv')[2:4]==['pdfimg','png'])
     segura('foto1.jpg'); g.tap('#f [data-a=arqSel]'); W(400); g.tap('[data-a=arqToque] >> nth=%d'%nomes().index('foto2.jpg')); W(300)
     g.tap('[data-a=arqSelConv]'); W(400); t=g.inner_text('#f'); ck('duas fotos JPG já sugerem PDF','2 imagens' in t and 'um PDF só' in t); g.screenshot(path='/home/claude/work/k3.png')
-    g.tap('#f [data-a=convIr]'); W(400); ck('pede o nome do PDF',g.input_value('#campo')=='Fotos'); g.fill('#campo','Obra dezembro'); g.tap('#f [data-a=ok]'); W(500)
+    g.tap('#f [data-a=convIr]'); W(400); ck('várias imagens: mostra a ordem das páginas antes',g.locator('#ordp .pgc').count()==2); g.tap('#f [data-a=pgOk]'); W(400); ck('pede o nome do PDF',g.input_value('#campo')=='Fotos'); g.fill('#campo','Obra dezembro'); g.tap('#f [data-a=ok]'); W(500)
     c2=g.evaluate('window.__conv'); ck('pede fotos para PDF com o nome',c2[2]=='imgpdf' and c2[5]=='Obra dezembro' and sorted(json.loads(c2[1]))==[1,2],str(c2))
     ck('sai do modo de seleção e avisa','PDF criado com 2 páginas: Obra dezembro.pdf' in g.inner_text('#t') and g.locator('[data-a=arqSelConv]').count()==0,g.inner_text('#t'))
     segura('relatorio.pdf'); g.tap('#f [data-a=arqSel]'); W(300); g.tap('[data-a=arqToque] >> nth=%d'%nomes().index('notas.txt')); g.tap('[data-a=arqSelConv]'); W(400); ck('mistura que não dá é explicada','Não dá para converter isso junto' in g.inner_text('#f')); g.tap('#f .fx'); W(300); g.tap('[data-a=arqSelCancela]'); W(300)

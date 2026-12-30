@@ -395,7 +395,27 @@ public class MainActivity extends Activity {
       File out = new File(dir, chave(it) + ".jpg");
       if (out.isFile() && out.length() > 0) return out;
       File f = new File(r, it.caminho);
-      if (it.tipo >= 2) return null;                       // áudio e documento não têm miniatura
+      if (it.tipo == 3 && f.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".pdf")) {
+        // PDF: a primeira página, a partir do topo, em fundo branco
+        android.os.ParcelFileDescriptor pfd = android.os.ParcelFileDescriptor.open(f, android.os.ParcelFileDescriptor.MODE_READ_ONLY);
+        try {
+          android.graphics.pdf.PdfRenderer pr = new android.graphics.pdf.PdfRenderer(pfd);
+          try {
+            if (pr.getPageCount() < 1) return null;
+            android.graphics.pdf.PdfRenderer.Page pg = pr.openPage(0);
+            try {
+              int w = 256, h = Math.max(1, Math.min(1024, Math.round(256f * pg.getHeight() / Math.max(1, pg.getWidth()))));
+              Bitmap pb = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+              pb.eraseColor(0xFFFFFFFF);
+              pg.render(pb, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
+              int lado = Math.min(w, h);
+              Bitmap q = Bitmap.createBitmap(pb, (w - lado) / 2, 0, lado, lado);
+              return gravar(q, out, 82) ? out : null;
+            } finally { pg.close(); }
+          } finally { pr.close(); }
+        } finally { try { pfd.close(); } catch (Throwable t) { } }
+      }
+      if (it.tipo >= 2) return null;                       // áudio e os outros documentos não têm miniatura
       Bitmap b = it.video ? ThumbnailUtils.createVideoThumbnail(f.getPath(), 1) : decodificar(f, 256);
       if (b == null) return null;
       int lado = Math.min(b.getWidth(), b.getHeight());
