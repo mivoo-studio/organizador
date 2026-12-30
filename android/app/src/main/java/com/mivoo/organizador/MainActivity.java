@@ -121,6 +121,18 @@ public class MainActivity extends Activity {
     java.util.Arrays.sort(r); java.util.Arrays.sort(g); java.util.Arrays.sort(bl);
     return (r[24] << 16) | (g[24] << 8) | bl[24];
   }
+  /** Guarda ao lado do PDF a tradução das páginas feitas até agora (troca o arquivo anterior, que também é do app). */
+  private static boolean gravarTela(File pdf, String de, JSONArray pags) {
+    File tmp = new File(pdf.getParentFile(), ".organizador-" + System.nanoTime() + ".parte");
+    try {
+      FileOutputStream o = new FileOutputStream(tmp);
+      try { o.write(new JSONObject().put("v", 2).put("tipo", "pdf").put("de", de).put("paginas", pags).toString().getBytes("UTF-8")); o.getFD().sync(); } finally { o.close(); }
+      File fim = arquivoTela(pdf);
+      if (fim.exists() && !fim.delete()) { tmp.delete(); return false; }
+      if (!tmp.renameTo(fim)) { tmp.delete(); return false; }
+      return true;
+    } catch (Throwable t) { tmp.delete(); return false; }
+  }
   private static String lerArquivo(File l, int max) throws java.io.IOException {
     byte[] b = new byte[(int) Math.min(l.length(), max)];
     FileInputStream in = new FileInputStream(l);
@@ -1229,7 +1241,7 @@ public class MainActivity extends Activity {
       try {
         File f = pdfAtual;
         File l = f == null || pdfDoCofre ? null : arquivoTela(f);
-        return l != null && l.isFile() && l.length() < 8 * 1024 * 1024 ? lerArquivo(l, 8 * 1024 * 1024) : "";
+        return l != null && l.isFile() && l.length() < 32 * 1024 * 1024 ? lerArquivo(l, 32 * 1024 * 1024) : "";
       } catch (Throwable t) { return ""; }
     }
 
@@ -1237,7 +1249,7 @@ public class MainActivity extends Activity {
      * Traduz o PDF que está aberto, página por página: desenha a página, lê as linhas, traduz e guarda ao lado do PDF
      * cada linha com o lugar dela. O PDF não é alterado; o leitor do app mostra a tradução por cima.
      */
-    @JavascriptInterface public void traduzirPdf(final String idioma) {
+    @JavascriptInterface public void traduzirPdf(final String idioma, final boolean continuar) {
       tarefaIa("traduziuPdf", new java.util.concurrent.Callable<String>() { public String call() throws Exception {
         LeitorTexto lt = leitor();
         Tradutor tr = tradutor();
@@ -1252,12 +1264,24 @@ public class MainActivity extends Activity {
         PdfRenderer pr = null;
         try {
           pr = new PdfRenderer(ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY));
-          int n = pr.getPageCount(), feitas = Math.min(n, 80), linhas = 0;
-          tr.abrir(fr ? new File[] { fren, enpt } : new File[] { enpt });
+          int n = pr.getPageCount(), feitas = Math.min(n, 3000), linhas = 0, ini = 0;
           JSONArray pags = new JSONArray();
+          final String de = fr ? "fr" : "en";
+          if (continuar) {
+            // segue de onde parou: aproveita as páginas já traduzidas do mesmo idioma
+            try {
+              JSONObject ant = new JSONObject(lerArquivo(arquivoTela(f), 32 * 1024 * 1024));
+              if ("pdf".equals(ant.optString("tipo")) && de.equals(ant.optString("de"))) {
+                JSONArray a = ant.getJSONArray("paginas");
+                for (int k = 0; k < a.length() && k < feitas; k++) { pags.put(a.getJSONArray(k)); linhas += a.getJSONArray(k).length(); }
+                ini = pags.length();
+              }
+            } catch (Throwable e) { pags = new JSONArray(); ini = 0; linhas = 0; }
+          }
+          tr.abrir(fr ? new File[] { fren, enpt } : new File[] { enpt });
           StringBuilder amostra = new StringBuilder();
           try {
-            for (int i = 0; i < feitas; i++) {
+            for (int i = ini; i < feitas; i++) {
               PdfRenderer.Page pg = pr.openPage(i);
               Bitmap b;
               try {
@@ -1268,20 +1292,19 @@ public class MainActivity extends Activity {
                 pg.render(b, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
               } finally { pg.close(); }
               JSONArray pares = new JSONArray(), arr;
-              try { arr = linhasTraduzidas(b, lt, tr, pares, new StringBuilder(), (double) i / feitas, 1.0 / feitas); } finally { b.recycle(); }
-              if (arr == null) return "{\"cancelado\":true}";
+              try { arr = linhasTraduzidas(b, lt, tr, pares, new StringBuilder(), (double) (i - ini) / Math.max(1, feitas - ini), 1.0 / Math.max(1, feitas - ini)); } finally { b.recycle(); }
+              if (arr == null) {                                   // cancelou: o que já foi feito fica guardado
+                if (pags.length() > 0) gravarTela(f, de, pags);
+                return new JSONObject().put("cancelado", true).put("paginas", pags.length()).put("total", n).toString();
+              }
               pags.put(arr);
+              if (pags.length() % 10 == 0) gravarTela(f, de, pags);   // guarda de dez em dez, para não perder se o app fechar
               linhas += arr.length();
               for (int k = 0; k < pares.length() && amostra.length() < 500; k++) amostra.append(pares.getJSONObject(k).getString("o")).append("\n→ ").append(pares.getJSONObject(k).getString("t")).append("\n\n");
             }
           } finally { tr.fechar(); }
           if (linhas == 0) return "{\"vazio\":true}";
-          File fim = arquivoTela(f);
-          tmp = new File(f.getParentFile(), ".organizador-" + System.nanoTime() + ".parte");
-          FileOutputStream o = new FileOutputStream(tmp);
-          try { o.write(new JSONObject().put("v", 2).put("tipo", "pdf").put("de", fr ? "fr" : "en").put("paginas", pags).toString().getBytes("UTF-8")); o.getFD().sync(); } finally { o.close(); }
-          if (fim.exists() && !fim.delete()) { tmp.delete(); return "{\"erro\":true}"; }
-          if (!tmp.renameTo(fim)) { tmp.delete(); return "{\"erro\":true}"; }
+          if (!gravarTela(f, de, pags)) return "{\"erro\":true}";
           listaAtual = null;
           return new JSONObject().put("paginas", feitas).put("total", n).put("linhas", linhas).put("seg", (System.currentTimeMillis() - t0) / 1000).put("amostra", amostra.toString().trim()).toString();
         } catch (Throwable e) { if (tmp != null) tmp.delete(); return new JSONObject().put("erro", true).put("motivo", String.valueOf(e)).toString(); }
