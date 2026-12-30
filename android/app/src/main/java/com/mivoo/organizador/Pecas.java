@@ -68,7 +68,14 @@ public final class Pecas {
   public int[] ids(String texto) {
     String t = Normalizer.normalize(texto == null ? "" : texto, Normalizer.Form.NFKC).trim();
     StringBuilder sb = new StringBuilder();
-    if (!t.isEmpty()) for (String w : t.split("(?U)\\s+")) if (!w.isEmpty()) sb.append('\u2581').append(w);
+    // separa nas brancas de qualquer tipo (sem expressão regular: o Android não aceita a opção de Unicode que o computador aceita)
+    boolean dentro = false;
+    for (int i = 0; i < t.length(); i++) {
+      char c = t.charAt(i);
+      if (Character.isWhitespace(c) || Character.isSpaceChar(c)) { dentro = false; continue; }
+      if (!dentro) { sb.append('\u2581'); dentro = true; }
+      sb.append(c);
+    }
     String tudo = sb.toString();
     int n = tudo.codePointCount(0, tudo.length());
     int[] cp = new int[n];
