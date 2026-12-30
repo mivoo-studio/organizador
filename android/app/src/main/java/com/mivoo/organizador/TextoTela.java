@@ -216,4 +216,51 @@ public final class TextoTela {
     }
     return a + " " + b;
   }
+
+  /**
+   * Agrupa as linhas de um bloco em "unidades" para traduzir: uma linha que continua na de baixo (a de baixo começa
+   * com letra minúscula e a de cima não terminou a frase) fica junto; item de lista, título e linha de cardápio ficam sozinhos.
+   * Devolve, para cada unidade, os índices das linhas dela.
+   */
+  public static List<int[]> unidades(List<String> linhas) {
+    List<int[]> o = new ArrayList<int[]>();
+    int ini = 0;
+    for (int i = 1; i <= linhas.size(); i++) {
+      boolean continua = false;
+      if (i < linhas.size()) {
+        String a = linhas.get(i - 1).trim(), b = linhas.get(i).trim();
+        continua = !a.isEmpty() && !b.isEmpty() && Character.isLowerCase(b.charAt(0)) && !a.matches(".*[.!?:;]$") && i - ini < 8;
+      }
+      if (!continua) {
+        int[] u = new int[i - ini];
+        for (int k = 0; k < u.length; k++) u[k] = ini + k;
+        o.add(u);
+        ini = i;
+      }
+    }
+    return o;
+  }
+
+  /** Reparte a tradução de uma unidade pelas linhas dela, cada linha com um pedaço proporcional à largura que tinha. */
+  public static String[] repartir(String traducao, float[] larguras) {
+    String[] o = new String[larguras.length];
+    String t = traducao.replaceAll("\\s+", " ").trim();
+    if (o.length == 1) { o[0] = t; return o; }
+    String[] p = t.isEmpty() ? new String[0] : t.split(" ");
+    float total = 0;
+    for (float l : larguras) total += Math.max(l, 0.0001f);
+    int letras = t.length(), k = 0;
+    for (int i = 0; i < o.length; i++) {
+      StringBuilder b = new StringBuilder();
+      float cota = letras * Math.max(larguras[i], 0.0001f) / total;
+      int faltam = o.length - 1 - i;
+      while (k < p.length - faltam || (i == o.length - 1 && k < p.length)) {
+        if (i < o.length - 1 && b.length() > 0 && b.length() + 1 + p[k].length() > cota + 2) break;
+        if (b.length() > 0) b.append(' ');
+        b.append(p[k++]);
+      }
+      o[i] = b.toString();
+    }
+    return o;
+  }
 }

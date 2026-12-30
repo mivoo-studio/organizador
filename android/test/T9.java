@@ -49,6 +49,14 @@ public class T9 {
     ok(fz.size() == 2 && fz.get(0).o.equals("I want a burger.") && fz.get(1).o.equals("Good choice"), "legenda que desliza não repete palavras, e ponto final fecha a frase: " + fz.get(0).o);
     List<TextoTela.Fala> pouco = TextoTela.sobreposto(Arrays.asList(p1, p3));
     ok(pouco.size() == 2, "com pouco texto não arrisca: mantém o que é reto");
+    List<int[]> un = TextoTela.unidades(Arrays.asList("67. Porc aux champignons chinois", "68. Porc aux noix de cajou", "Tous nos plats sont servis avec", "une portion de riz blanc.", "Veuillez compter 2,00", "de supplément", "Desserts"));
+    StringBuilder su = new StringBuilder();
+    for (int[] u : un) su.append(u.length);
+    ok(su.toString().equals("11221"), "item de cardápio fica sozinho; frase que continua na linha de baixo fica junta: " + su);
+    String[] rp = TextoTela.repartir("Todos os nossos pratos são servidos com uma porção de arroz branco.", new float[] { 0.5f, 0.4f });
+    ok(rp.length == 2 && (rp[0] + " " + rp[1]).equals("Todos os nossos pratos são servidos com uma porção de arroz branco.") && rp[0].length() > rp[1].length() && rp[1].length() > 10, "reparte a tradução pelas linhas conforme a largura: " + rp[0] + " | " + rp[1]);
+    String[] r1 = TextoTela.repartir("  Sobremesas  ", new float[] { 0.3f }), r3 = TextoTela.repartir("Oi", new float[] { 0.3f, 0.3f, 0.3f });
+    ok(r1[0].equals("Sobremesas") && r3.length == 3 && (r3[0] + r3[1] + r3[2]).equals("Oi"), "linha única fica inteira; tradução curta não quebra");
     if (a.length > 1) {
       // confere o cortador em Java contra os vetores gravados pelo GitHub (biblioteca original)
       for (String id : new String[] { "traducao-en-pt", "traducao-fr-en" }) {

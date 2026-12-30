@@ -102,13 +102,18 @@ with sync_playwright() as p:
   E("arqOpc(A.itens.findIndex(x=>x.n==='foto1.jpg'))"); W(300); ck('foto oferece Traduzir o texto','Traduzir o texto' in g.inner_text('#f') and 'Ler o texto' in g.inner_text('#f'))
   g.tap('#f [data-a=arqTi]'); W(300); g.tap('#f [data-a=tiIdioma][data-v=en]'); W(200); g.tap('#f [data-a=tiIr]'); W(300)
   ck('manda traduzir a imagem com o idioma',E('window.__c')[-1][0]=='traduzirImg' and E('window.__c')[-1][3]=='en',str(E('window.__c')[-1]))
-  E("window.__ev('traduziuImg',{blocos:[{x:.1,y:.2,w:.5,h:.1,o:'SALE\\nTODAY',t:'Promoção <b>hoje</b>',e:''}],texto:'Promoção hoje',nome:'foto1.jpg',galeria:false,p:2})"); W(400); t=g.inner_text('#f')
+  E("window.__ev('traduziuImg',{blocos:[{x:.1,y:.2,w:.5,h:.1,t:'Promoção <b>hoje</b>',bg:'#FFFFFF',fg:'#111111',g:0}],pares:[{o:'SALE\\nTODAY',t:'Promoção <b>hoje</b>'}],texto:'Promoção hoje',nome:'foto1.jpg',galeria:false,p:2})"); W(400); t=g.inner_text('#f')
   ck('mostra original e tradução, com copiar e salvar','SALE TODAY' in t and '→ Promoção <b>hoje</b>' in t and 'Copiar a tradução' in t and 'Salvar em .txt' in t and g.locator('#f .txt b').count()==0 and E('document.getElementById("iap").hidden'),t[:120].replace('\n','|'))
   g.tap('#f [data-a=txtCopiar]'); W(300); ck('copia a tradução',['copiar','Promoção hoje'] in E('window.__c'))
-  r=E("""(()=>{const sv=V;TiB={5:[{x:.1,y:.2,w:.5,h:.1,t:'Promoção',e:'',n:1}]};V={l:[5],p:0,cofre:false,url:{},meta:{}};const h=document.getElementById('v');h.hidden=false;h.innerHTML='<div class="sl at" style="position:absolute;left:0;top:0;width:400px;height:800px"><div class="zm" style="width:400px;height:800px;position:relative"><img class="fit"></div></div>';
-   const im=h.querySelector('img');Object.defineProperty(im,'naturalWidth',{value:800});Object.defineProperty(im,'naturalHeight',{value:800});imgTrad();const b=h.querySelector('.timg div');const o=[b.textContent,Math.round(parseFloat(b.style.left)),Math.round(parseFloat(b.style.top)),Math.round(parseFloat(b.style.width))];
-   V.tiOff=true;imgTrad();o.push(!h.querySelector('.timg'));h.innerHTML='';h.hidden=true;V=sv;return o})()""")
-  ck('na foto aberta, a tradução cobre o lugar do texto e dá para ocultar',r==['Promoção',38,279,204,True],str(r))
+  r=E("""(()=>{const sv=V;TiB={5:[{x:.1,y:.2,w:.5,h:.05,t:'Promoção',bg:'#FAFAFA',fg:'#111111',g:false},{x:.1,y:.3,w:.1,h:.05,t:'Uma frase bem comprida que não cabe na largura',bg:'#202020',fg:'#FFFFFF',g:false},{x:.5,y:.5,w:.2,h:.05,t:'Torto',bg:'#FFFFFF',fg:'#111111',g:true}]};V={l:[5],p:0,cofre:false,url:{5:'data:image/gif;base64,R0lGODlhAQABAAAAACw='},meta:{}};G.itens=[];G.itens[5]={c:'a.jpg',t:1,m:1,v:false,g:'',i:5};const h=document.getElementById('v');h.hidden=false;h.innerHTML='<div class="sl at" style="position:absolute;left:0;top:0;width:400px;height:800px"><div class="zm" style="width:400px;height:800px;position:relative"><img class="fit" src="mini.jpg"></div></div>';
+   const im=h.querySelector('img');Object.defineProperty(im,'naturalWidth',{value:800});Object.defineProperty(im,'naturalHeight',{value:800});imgTrad();const o={mini:!h.querySelector('.timg')};im.setAttribute('src',V.url[5]);imgTrad();
+   const bs=[...h.querySelectorAll('.timg div')],n=x=>Math.round(parseFloat(x));o.q=bs.length;o.a=[bs[0].textContent,n(bs[0].style.left),n(bs[0].style.top),n(bs[0].style.width),n(bs[0].style.height),bs[0].style.background,bs[0].style.color];
+   o.f1=parseFloat(bs[0].style.fontSize);o.f2=parseFloat(bs[1].style.fontSize);o.dentro=bs.every(b=>b.scrollHeight<=b.clientHeight+1&&getComputedStyle(b).overflow==='hidden'&&getComputedStyle(b).whiteSpace==='nowrap');o.cor2=bs[1].style.color;
+   V.tiOff=true;imgTrad();o.off=!h.querySelector('.timg');h.innerHTML='';h.hidden=true;V=sv;return o})()""")
+  ck('não desenha em cima da miniatura (recortada), só da foto inteira',r['mini']==True)
+  ck('cada linha fica exatamente no lugar e do tamanho do texto original, com a cor do papel',r['q']==2 and r['a'][:5]==['Promoção',40,280,200,20] and '250, 250, 250' in r['a'][5] and '17, 17, 17' in r['a'][6],str(r['a']))
+  ck('texto comprido encolhe a letra em vez de passar do lugar; fundo escuro ganha letra clara',15<=r['f1']<=17 and 8<=r['f2']<16 and r['dentro'] and '255, 255, 255' in r['cor2'],str([r['f1'],r['f2'],r['dentro'],r['cor2']]))
+  ck('linha torta não ganha faixa; dá para ocultar tudo',r['off']==True)
   # ----- tocador de vídeo e progresso em segundo plano -----
   r=E("""(()=>{const sv=V,o={};G.dados.legOff=false;G.dados.tradOff=false;G.dados.tradIdi='pt';
    G.itens=[{c:'DCIM/a.mp4',t:1,m:1,v:true,g:'LTfr',i:0}];V={l:[0],p:0,cofre:false,toca:true,ctl:false,url:{},meta:{},tira:{0:['data:image/gif;base64,R0lGODlhAQABAAAAACw=','']}};

@@ -66,6 +66,20 @@ public class MainActivity extends Activity {
   private void progresso(String tipo, double parte, String texto) {
     try { caixa.put("iaProg", new JSONObject().put("tipo", tipo).put("parte", parte).put("texto", texto).toString()); avisar("iaProg"); } catch (Throwable t) { }
   }
+  /** A cor do papel em volta de uma linha de texto: mediana dos pontos logo acima e logo abaixo dela. */
+  private static int corFundo(Bitmap b, TextoTela.Trecho t) {
+    int W = b.getWidth(), H = b.getHeight();
+    int x0 = Math.max(0, (int) (t.x * W)), x1 = Math.min(W - 1, (int) ((t.x + t.w) * W));
+    int[] ys = { Math.max(0, (int) (t.y * H) - 2), Math.min(H - 1, (int) ((t.y + t.h) * H) + 2) };
+    int n = 0;
+    int[] r = new int[48], g = new int[48], bl = new int[48];
+    for (int y : ys) for (int k = 0; k < 24; k++) {
+      int c = b.getPixel(Math.min(W - 1, x0 + (x1 - x0) * k / 23), y);
+      r[n] = (c >> 16) & 255; g[n] = (c >> 8) & 255; bl[n] = c & 255; n++;
+    }
+    java.util.Arrays.sort(r); java.util.Arrays.sort(g); java.util.Arrays.sort(bl);
+    return (r[24] << 16) | (g[24] << 8) | bl[24];
+  }
   private static String lerArquivo(File l, int max) throws java.io.IOException {
     byte[] b = new byte[(int) Math.min(l.length(), max)];
     FileInputStream in = new FileInputStream(l);
@@ -1098,29 +1112,51 @@ public class MainActivity extends Activity {
         File f = Converter.origem(raiz(), caminhoPara(daGaleria, p));
         Bitmap b = f == null ? null : Converter.abrirReduzida(f, 2600);
         if (b == null) return "{\"erro\":true}";
-        java.util.List<TextoTela.Trecho> lidos;
-        try { lidos = lt.trechos(b); } finally { b.recycle(); }
-        java.util.List<TextoTela.Trecho> bons = new java.util.ArrayList<TextoTela.Trecho>();
-        for (TextoTela.Trecho t : lidos) if (t.texto != null && TextoTela.vale(t.texto)) bons.add(t);
-        if (bons.isEmpty()) return "{\"vazio\":true}";
-        if (bons.size() > 400) bons = bons.subList(0, 400);
+        // cada linha lida, com o lugar exato e a cor do fundo em volta dela (para a tradução cobrir só o texto e sumir no papel)
+        java.util.List<java.util.List<TextoTela.Trecho>> blocos;
+        java.util.HashMap<TextoTela.Trecho, Integer> fundo = new java.util.HashMap<TextoTela.Trecho, Integer>();
+        try {
+          blocos = lt.linhas(b);
+          for (java.util.List<TextoTela.Trecho> bl : blocos) for (TextoTela.Trecho t : bl) fundo.put(t, corFundo(b, t));
+        } finally { b.recycle(); }
+        int total = 0;
+        for (java.util.List<TextoTela.Trecho> bl : blocos) for (TextoTela.Trecho t : bl) if (TextoTela.vale(t.texto)) total++;
+        if (total == 0) return "{\"vazio\":true}";
         try {
           progresso("traduz", 0.05, "");
           tr.abrir(fr ? new File[] { fren, enpt } : new File[] { enpt });
-          JSONArray arr = new JSONArray();
+          JSONArray arr = new JSONArray(), pares = new JSONArray();
           StringBuilder txt = new StringBuilder();
           int n = 0;
           try {
-            for (TextoTela.Trecho t : bons) {
-              if (iaParar) return "{\"cancelado\":true}";
-              String[] ps = tr.passos(TextoTela.paraTraduzir(t.texto));
-              String pt = ps[ps.length - 1];
-              arr.put(new JSONObject().put("x", t.x).put("y", t.y).put("w", t.w).put("h", t.h).put("o", t.texto).put("t", pt).put("e", fr && ps.length > 1 ? ps[0] : ""));
-              txt.append(pt).append("\n\n");
-              progresso("traduz", 0.05 + 0.95 * ++n / bons.size(), pt);
+            for (java.util.List<TextoTela.Trecho> bl : blocos) {
+              java.util.List<String> textos = new java.util.ArrayList<String>();
+              for (TextoTela.Trecho t : bl) textos.add(t.texto);
+              for (int[] u : TextoTela.unidades(textos)) {
+                if (iaParar) return "{\"cancelado\":true}";
+                if (arr.length() > 1500) break;
+                StringBuilder o = new StringBuilder();
+                float[] larg = new float[u.length];
+                for (int k = 0; k < u.length; k++) { if (k > 0) o.append(' '); o.append(bl.get(u[k]).texto); larg[k] = bl.get(u[k]).w; }
+                String orig = o.toString();
+                if (!TextoTela.vale(orig)) continue;                       // número solto, preço: fica como está na imagem
+                String pt = tr.traduzir(TextoTela.paraTraduzir(orig));
+                String[] partes = TextoTela.repartir(pt, larg);
+                for (int k = 0; k < u.length; k++) {
+                  TextoTela.Trecho t = bl.get(u[k]);
+                  int cor = fundo.get(t);
+                  int brilho = (((cor >> 16) & 255) * 299 + ((cor >> 8) & 255) * 587 + (cor & 255) * 114) / 1000;
+                  arr.put(new JSONObject().put("x", t.x).put("y", t.y).put("w", t.w).put("h", t.h).put("t", partes[k]).put("g", t.ang > 12 ? 1 : 0)
+                      .put("bg", String.format("#%06X", cor & 0xFFFFFF)).put("fg", brilho > 140 ? "#111111" : "#FFFFFF"));
+                }
+                pares.put(new JSONObject().put("o", orig).put("t", pt));
+                txt.append(pt).append("\n");
+                n += u.length;
+                progresso("traduz", 0.05 + 0.95 * Math.min(1.0, (double) n / total), pt);
+              }
             }
           } finally { tr.fechar(); }
-          return new JSONObject().put("blocos", arr).put("texto", txt.toString().trim()).put("nome", f.getName()).put("galeria", daGaleria).put("p", p).toString();
+          return new JSONObject().put("blocos", arr).put("pares", pares).put("texto", txt.toString().trim()).put("nome", f.getName()).put("galeria", daGaleria).put("p", p).toString();
         } catch (Throwable e) { return new JSONObject().put("erro", true).put("motivo", String.valueOf(e)).toString(); }
       } });
     }

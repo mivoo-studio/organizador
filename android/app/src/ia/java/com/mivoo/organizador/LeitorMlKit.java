@@ -28,6 +28,31 @@ public final class LeitorMlKit implements LeitorTexto {
     return s.toString().trim();
   }
 
+  @Override public synchronized java.util.List<java.util.List<TextoTela.Trecho>> linhas(Bitmap imagem) throws Exception {
+    if (leitor == null) leitor = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
+    Text t = Tasks.await(leitor.process(InputImage.fromBitmap(imagem, 0)), 60, java.util.concurrent.TimeUnit.SECONDS);
+    java.util.List<java.util.List<TextoTela.Trecho>> o = new java.util.ArrayList<java.util.List<TextoTela.Trecho>>();
+    float w = Math.max(1, imagem.getWidth()), h = Math.max(1, imagem.getHeight());
+    for (Text.TextBlock b : t.getTextBlocks()) {
+      java.util.List<TextoTela.Trecho> ls = new java.util.ArrayList<TextoTela.Trecho>();
+      for (Text.Line l : b.getLines()) {
+        android.graphics.Rect r = l.getBoundingBox();
+        if (r == null || l.getText() == null) continue;
+        float ang = 0, alt = r.height() / h;
+        android.graphics.Point[] c = l.getCornerPoints();
+        if (c != null && c.length == 4) {
+          double a = Math.abs(Math.toDegrees(Math.atan2(c[1].y - c[0].y, c[1].x - c[0].x)));
+          if (a > 90) a = 180 - a;
+          ang = (float) a;
+          alt = (float) Math.hypot(c[3].x - c[0].x, c[3].y - c[0].y) / h;
+        }
+        ls.add(new TextoTela.Trecho(l.getText(), r.left / w, r.top / h, r.width() / w, r.height() / h, ang, alt));
+      }
+      if (!ls.isEmpty()) o.add(ls);
+    }
+    return o;
+  }
+
   @Override public synchronized java.util.List<TextoTela.Trecho> trechos(Bitmap imagem) throws Exception {
     if (leitor == null) leitor = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
     Text t = Tasks.await(leitor.process(InputImage.fromBitmap(imagem, 0)), 60, java.util.concurrent.TimeUnit.SECONDS);

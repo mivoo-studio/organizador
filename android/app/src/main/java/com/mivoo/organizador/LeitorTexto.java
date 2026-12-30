@@ -7,4 +7,6 @@ public interface LeitorTexto {
   String ler(Bitmap imagem) throws Exception;
   /** Cada bloco de texto com o lugar dele na imagem (para o texto que aparece em vídeos). */
   java.util.List<TextoTela.Trecho> trechos(Bitmap imagem) throws Exception;
+  /** Cada bloco como a lista das linhas dele, cada linha com o lugar exato (para pôr a tradução em cima de cada linha). */
+  java.util.List<java.util.List<TextoTela.Trecho>> linhas(Bitmap imagem) throws Exception;
 }
