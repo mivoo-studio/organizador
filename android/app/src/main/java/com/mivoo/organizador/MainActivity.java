@@ -133,6 +133,18 @@ public class MainActivity extends Activity {
       return true;
     } catch (Throwable t) { tmp.delete(); return false; }
   }
+  private boolean enviar(File f) {
+    if (f == null || !f.isFile()) return false;
+    android.net.Uri u = Porta.liberar(f);
+    final Intent i = new Intent(Intent.ACTION_SEND);
+    i.setType(Porta.tipo(f.getName()));
+    i.putExtra(Intent.EXTRA_STREAM, u);
+    i.setClipData(android.content.ClipData.newRawUri(f.getName(), u));
+    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+    final Intent escolha = Intent.createChooser(i, "Compartilhar");
+    runOnUiThread(new Runnable() { public void run() { try { startActivity(escolha); } catch (Throwable t) { } } });
+    return true;
+  }
   private static String lerArquivo(File l, int max) throws java.io.IOException {
     byte[] b = new byte[(int) Math.min(l.length(), max)];
     FileInputStream in = new FileInputStream(l);
@@ -950,6 +962,12 @@ public class MainActivity extends Activity {
         try { while (n < b.length) { int k = in.read(b, n, b.length - n); if (k < 0) break; n += k; } } finally { in.close(); }
         return new JSONObject().put("texto", new String(b, 0, n, "UTF-8")).put("cortado", f.length() > b.length).toString();
       } catch (Throwable t) { return "{\"erro\":true}"; }
+    }
+
+    /** Compartilhar: entrega o arquivo ao app que a pessoa escolher na tela do sistema. Só acontece quando ela pede. */
+    @JavascriptInterface public boolean compartilhar(int idx) { try { return enviar(arquivoDe(idx)); } catch (Throwable t) { return false; } }
+    @JavascriptInterface public boolean galCompartilhar(int idx) {
+      try { Galeria.Item it = item(idx); return it != null && enviar(new File(raiz(), it.caminho)); } catch (Throwable t) { return false; }
     }
 
     /** Entrega o arquivo ao app que o usuário escolher na tela "Abrir com" do sistema. */

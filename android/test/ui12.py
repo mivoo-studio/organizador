@@ -41,6 +41,7 @@ with sync_playwright() as p:
   # apagar página e a tradução acompanhando a nova ordem
   E("window.__tela=JSON.stringify({v:2,tipo:'pdf',de:'en',paginas:[[{x:.1,y:.05,w:.5,h:.02,t:'Da primeira',g:0,bg:'#FFFFFF',fg:'#111111'}],[{x:.1,y:.05,w:.3,h:.02,t:'Da segunda',g:0,bg:'#FFFFFF',fg:'#111111'}]]});pdfTradLer();orgPdf()"); W(600)
   ck('organizar páginas mostra o botão Apagar ao tocar numa página',g.locator('#og .pc').count()==2 and 'Apagar' in g.inner_text('#ob'))
+  g.tap('#og .pc >> nth=1'); W(200); ck('tocar na última página mostra a barra',g.is_visible('#ob')); g.tap('#og .pc >> nth=1'); W(150)
   E("orgSel(document.querySelector('#og .pc'));orgAcao('orgApagar')"); W(400)
   ck('apagar tira a página da grade e marca que há o que salvar',g.locator('#og .pc').count()==1 and E("V.ordem.join(',')")=='1' and E("V.n")==1 and E("pdfMudou()")==True and 'sv' in E("document.getElementById('obp').className"),str([E("V.ordem.join(',')"),E("V.n")]))
   E("orgSel(document.querySelector('#og .pc'));orgAcao('orgApagar')"); W(300); ck('não deixa apagar a última página',g.locator('#og .pc').count()==1 and E("V.n")==1)
