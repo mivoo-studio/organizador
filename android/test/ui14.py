@@ -1,5 +1,5 @@
 # 0.41: lista por categoria (marcar todos, opções do arquivo), Compartilhar e Galeria sempre no início
-import sys
+import sys,json
 from playwright.sync_api import sync_playwright
 U=sys.argv[1]
 MOCK = """
@@ -13,6 +13,7 @@ window.App=new Proxy({temAcesso:()=>true,espaco:()=>JSON.stringify({total:256e9,
  listarPasta:r=>{window.__pasta={rel:r,itens:PASTAS[r]||[]};setTimeout(()=>chegou('pasta'),30)},
  listarGaleria:()=>setTimeout(()=>chegou('galeria'),30),
  galPdfContar:j=>JSON.stringify(JSON.parse(j).map(i=>i===4?261:130)),galJuntarPdfs:j=>{L('galJuntarPdfs',j);return true},buscarExt:(r,e)=>{L('buscarExt',r,e);window.__b={ext:e,rel:r,itens:[['Docs/b.pdf',5e6,1e12],['Docs/a.pdf',7e6,1e12],['Download/Sub/z.pdf',1e6,1e12]],cortou:false};setTimeout(()=>chegou('busca'),40)},
+ galMover:(j,d,n)=>{L('galMover',j,d,n)},
  pdfContar:j=>JSON.stringify(JSON.parse(j).map(i=>i===1?261:130)),juntarPdfs:j=>{L('juntarPdfs',j);return true},
  compartilhar:i=>{L('compartilhar',i);return true},galCompartilhar:i=>{L('galCompartilhar',i);return true},
  dados:()=>'',guardar:()=>{},vibrar:()=>{},mini:()=>{},iaEstado:()=>'{}'},{get:(o,k)=>k in o?o[k]:(...a)=>{L(k,...a);return ''}});
@@ -80,4 +81,24 @@ with sync_playwright() as p:
   g.tap('[data-a=selJuntar]'); W(300); ck('a lista de juntar traz só os PDFs, com páginas',g.evaluate("[...document.querySelectorAll('#ordp .pgc em')].map(e=>e.textContent).join('|')")=='livro a.pdf · 261 pág.|livro b.pdf · 130 pág.',g.evaluate("[...document.querySelectorAll('#ordp .pgc em')].map(e=>e.textContent).join('|')"))
   g.tap('#f [data-a=jnIr]'); W(300); ck('manda juntar pela galeria, na ordem mostrada, e sai da seleção',LOG('galJuntarPdfs')==[['galJuntarPdfs','[4,3]']] and g.evaluate('G.sel')==None,str(LOG('galJuntarPdfs')))
   g.evaluate("fechar();acoes.galMarcar();acoes.selTudo();acoes.selTudo();desenhar();0"); W(200); ck('marcar todos de novo desmarca tudo',g.locator('main .card.linha.sel').count()==0)
+  # fechar e abrir o app: as preferências continuam
+  c2=b.new_context(); c2.add_init_script(MOCK.replace("dados:()=>''","dados:()=>localStorage.getItem('d')||'{}',salvarDados:j=>{localStorage.setItem('d',j);return true}")); h=c2.new_page(); h.goto(U+'#inicio'); h.wait_for_timeout(300)
+  h.evaluate("Object.assign(G.dados,{fav:{'a.jpg':1},vid:{'v.mp4':{lo:1,li:'pt'}},ord:{'p:DCIM/Novo':{o:'nome',d:false}},pdfPref:{'l.pdf|9':{d:'h',f:0,t:1}},pdfDir:'h',pdfFolha:1,legPacote:'x',tvIdioma:'fr',tvTudo:true});salvar();0"); antes=h.evaluate("JSON.parse(JSON.stringify(G.dados))"); h.reload(); h.wait_for_timeout(300)
+  ck('fechar e abrir o app mantém todas as preferências',h.evaluate("JSON.parse(JSON.stringify(G.dados))")==antes and antes['pdfPref']!={},str(h.evaluate("G.dados"))); c2.close()
+  # mover para outro álbum pela Galeria
+  R=lambda o: g.evaluate("o=>{const an=App.pegar;App.pegar=k=>k==='galMoveu'?JSON.stringify(o):an(k);chegou('galMoveu');App.pegar=an}",o)
+  g.goto(U+'#inicio'); W(); g.evaluate("G.sel=null;0"); g.tap('nav a >> nth=1'); g.wait_for_selector('.alb'); g.evaluate("acoes.tipo('doc');desenhar();0"); W(300); g.tap('.alb'); W(400)
+  g.evaluate("G.dados.albuns=[{id:'m1',n:'Meu livro',it:[]}];G.dados.vid={'DCIM/Novo/livro a.pdf':{lo:1}};G.dados.fav={'DCIM/Novo/livro a.pdf':1};opcoes(4);0"); W(300); ck('opções do arquivo têm Mover para álbum','Mover para álbum' in g.inner_text('#f'),g.inner_text('#f').replace('\n','|'))
+  g.screenshot(path='/home/claude/work/mv1.png'); g.tap('#f [data-a=movAlb]'); W(300); f=g.inner_text('#f')
+  ck('lista os outros álbuns, sem o álbum atual, com novo álbum e outra pasta',all(x in f for x in ['Mover 1 item para','Novo álbum','Camera','Zap','Outra pasta do celular','Meu livro']) and 'DCIM/Novo' not in f,f.replace('\n','|'))
+  g.screenshot(path='/home/claude/work/mv2.png'); g.tap('#f [data-a=mvPara] >> nth=0'); W(300); ck('manda a posição do arquivo e a pasta escolhida',LOG('galMover')==[['galMover','[4]','DCIM/Camera','']],str(LOG('galMover')))
+  R({'ok':[[4,'DCIM/Camera/livro a.pdf']],'falhou':0,'destino':'DCIM/Camera'}); W(400); t=T()
+  ck('o arquivo sai do álbum na hora e leva favorito e preferência','livro a.pdf' not in t and 'livro b.pdf' in t and g.evaluate("!!G.dados.fav['DCIM/Camera/livro a.pdf']&&!!G.dados.vid['DCIM/Camera/livro a.pdf']&&!G.dados.fav['DCIM/Novo/livro a.pdf']"),t[:200].replace('\n','|'))
+  g.tap('[data-a=galMarcar]'); W(200); g.tap('[data-a=selTudo]'); W(200); g.tap('[data-a=selMovAlb]'); W(300); g.tap('#f [data-a=mvNovo]'); W(300); g.fill('#campo','Livros'); g.tap('#f [data-a=ok]'); W(300)
+  ck('vários marcados para um álbum novo',sorted(json.loads(LOG('galMover')[-1][1]))==[3,5] and LOG('galMover')[-1][2:]==['','Livros'],str(LOG('galMover')[-1]))
+  R({'ok':[[3,'DCIM/Livros/livro b.pdf']],'falhou':1,'destino':'DCIM/Livros'}); W(400); ck('o que não pôde ir é avisado e continua no álbum','1 item ficou onde estava' in g.inner_text('#f') and 'nota.txt' in T() and g.evaluate('G.sel')==None,g.inner_text('#f'))
+  g.evaluate("fechar();0"); W(250); g.evaluate("mvAbrir([5]);0"); W(250); g.tap('#f [data-a=mvMeu]'); W(300); ck('álbum criado no app: entra na lista e o arquivo não muda de pasta',g.evaluate("G.dados.albuns[0].it.join()")=='DCIM/Novo/nota.txt' and len(LOG('galMover'))==2,g.evaluate("G.dados.albuns[0].it.join()"))
+  R({'erro':'nome'}); W(300); ck('nome de álbum repetido: explica','Já existe uma pasta com esse nome' in g.inner_text('#f'))
+  g.evaluate("fechar();0"); W(250); g.evaluate("acoes.tipo('foto');desenhar();0"); W(300); g.evaluate("abrirAlbum(G.albs.findIndex(a=>a.nome==='Camera'));desenhar();verAbrir(0);0"); W(500); g.evaluate("mvAbrir([0]);0"); W(250); g.evaluate("mvIr('Pictures/Zap','')"); R({'ok':[[0,'Pictures/Zap/f1.jpg']],'falhou':0,'destino':'Pictures/Zap'}); W(400)
+  ck('com a foto aberta em tela cheia: ela sai e aparece a próxima do álbum',g.evaluate("!!V&&V.l.join()")=='1',str(g.evaluate("V&&V.l")))
   ck('sem erros de script',pe==[],str(pe)); print('TOTAL ok',ok,'erros',er); b.close()

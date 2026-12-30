@@ -99,6 +99,33 @@ public class Arquivos {
     } catch (IOException e) { return null; }
   }
 
+  private static final String[] ANEXOS = {".srt", ".pt.srt", ".traducao.json"};
+  private static String semExt(String n) { int p = n.lastIndexOf('.'); return p > 0 ? n.substring(0, p) : n; }
+  /**
+   * Move o arquivo e leva junto a legenda e a tradução que o app guardou ao lado dele. Nada é sobrescrito.
+   * Se outro arquivo da pasta tem o mesmo nome com outra extensão, os anexos ficam (não dá para saber de quem são).
+   */
+  public static String moverComAnexos(File raiz, String relOrigem, String relDestino) {
+    File o = new File(raiz, relOrigem), pai = o.getParentFile();
+    boolean arquivo = o.isFile();
+    String base = semExt(o.getName());
+    String v = mover(raiz, relOrigem, relDestino);
+    if (v == null || !arquivo) return v;
+    for (String a : ANEXOS) if (o.getName().endsWith(a)) return v;
+    String[] nomes = pai.list();
+    if (nomes != null) for (String n : nomes) {
+      boolean anexo = false;
+      for (String a : ANEXOS) if (n.equals(base + a)) anexo = true;
+      if (!anexo && semExt(n).equals(base) && new File(pai, n).isFile()) return v;
+    }
+    File d = new File(raiz, v).getParentFile();
+    for (String a : ANEXOS) {
+      File x = new File(pai, base + a), y = new File(d, base + a);
+      if (x.isFile() && !y.exists()) x.renameTo(y);
+    }
+    return v;
+  }
+
   /** Copia um arquivo para outra pasta (ou para a mesma), com outro nome se quiser. Nunca sobrescreve: se o nome já existe, vira "nome (cópia)". Devolve o caminho da cópia ou null. */
   public static String copiar(File raiz, String relOrigem, String relDestino, String novoNome) {
     File tmp = null;

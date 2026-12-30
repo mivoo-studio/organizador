@@ -1074,7 +1074,7 @@ public class MainActivity extends Activity {
         for (int i = 0; i < idx.length(); i++) {
           int p = idx.getInt(i);
           String c = caminhoDe(p);
-          String v = c == null ? null : Arquivos.mover(r, c, destino);
+          String v = c == null ? null : Arquivos.moverComAnexos(r, c, destino);
           if (v != null) { n++; if (!ehPasta(p)) { mudou.add(c); mudou.add(v); } }
         }
         reler(r, mudou);
@@ -2075,6 +2075,36 @@ public class MainActivity extends Activity {
         reler(r, mudou);
         return new JSONObject().put("c", v).toString();
       } catch (Throwable t) { return "{\"erro\":true}"; }
+    }
+
+    /**
+     * Itens da galeria vão para outra pasta (álbum): recebe posições, nunca caminhos de origem.
+     * Com "novo", cria antes a pasta DCIM/novo. Não sobrescreve: nome repetido no destino fica onde está.
+     */
+    @JavascriptInterface public void galMover(final String posicoes, final String destino, final String novo) {
+      tarefa("galMoveu", new java.util.concurrent.Callable<String>() { public String call() throws Exception {
+        JSONArray idx = new JSONArray(posicoes), ok = new JSONArray();
+        File r = raiz();
+        String d = destino;
+        if (novo != null && novo.trim().length() > 0) {
+          d = Arquivos.novaPasta(r, "DCIM", novo);
+          if (d == null) return "{\"erro\":\"nome\"}";
+        }
+        if (d == null || Arquivos.pasta(r, d) == null) return "{\"erro\":\"destino\"}";
+        int falhou = 0;
+        List<String> mudou = new ArrayList<String>();
+        for (int i = 0; i < idx.length(); i++) {
+          Galeria.Item it = item(idx.getInt(i));
+          String v = it == null ? null : Arquivos.moverComAnexos(r, it.caminho, d);
+          if (v == null) { falhou++; continue; }
+          mudou.add(it.caminho); mudou.add(v);
+          it.caminho = v;
+          ok.put(new JSONArray().put(idx.getInt(i)).put(v));
+        }
+        reler(r, mudou);
+        ultimoMapa = null; ultimosDups = null; ultimo = null; listaAtual = null;
+        return new JSONObject().put("ok", ok).put("falhou", falhou).put("destino", d).toString();
+      } });
     }
 
     /** Fotos e vídeos da última leitura da galeria vão para a lixeira: recebe posições, nunca caminhos. */
