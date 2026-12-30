@@ -52,6 +52,20 @@ public class MainActivity extends Activity {
     }
     return legendadorPeca;
   }
+  private Tradutor tradutorPeca;
+  private boolean tradutorTentado;
+  private synchronized Tradutor tradutor() {
+    if (!tradutorTentado) {
+      tradutorTentado = true;
+      try { tradutorPeca = (Tradutor) Class.forName("com.mivoo.organizador.TradutorOnnx").newInstance(); } catch (Throwable t) { tradutorPeca = null; }
+    }
+    return tradutorPeca;
+  }
+  /** O arquivo escondido, ao lado do vídeo, que guarda a tradução do texto da tela. */
+  static File arquivoTela(File video) { return new File(video.getParentFile(), Converter.semExt(video.getName()) + ".traducao.json"); }
+  private void progresso(String tipo, double parte, String texto) {
+    try { caixa.put("iaProg", new JSONObject().put("tipo", tipo).put("parte", parte).put("texto", texto).toString()); avisar("iaProg"); } catch (Throwable t) { }
+  }
   private void telaAcesa(final boolean sim) {
     runOnUiThread(new Runnable() { public void run() {
       try { if (sim) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); } catch (Throwable t) { }
@@ -998,7 +1012,7 @@ public class MainActivity extends Activity {
     @JavascriptInterface public String iaEstado() {
       try {
         JSONObject o = new JSONObject().put("ocupado", iaOcupada);
-        o.put("pecas", new JSONObject().put("texto", leitor() != null).put("legenda", legendador() != null));
+        o.put("pecas", new JSONObject().put("texto", leitor() != null).put("legenda", legendador() != null).put("traducao", tradutor() != null));
         JSONArray inst = new JSONArray(), zips = new JSONArray();
         File[] l = baseIa().listFiles();
         if (l != null) { java.util.Arrays.sort(l); for (File d : l) if (Pacotes.instalado(baseIa(), d.getName()) != null) inst.put(new JSONObject().put("id", d.getName()).put("tam", Pacotes.tamanho(d))); }
@@ -1032,6 +1046,92 @@ public class MainActivity extends Activity {
     }
 
     @JavascriptInterface public void iaCancelar() { iaParar = true; }
+
+    /** A tradução do texto da tela guardada ao lado de um vídeo (JSON), ou vazio. */
+    @JavascriptInterface public String telaDe(boolean daGaleria, int idx) {
+      try {
+        File f = Converter.origem(raiz(), caminhoPara(daGaleria, idx));
+        File l = f == null ? null : arquivoTela(f);
+        if (l == null || !l.isFile() || l.length() > 2 * 1024 * 1024) return "";
+        byte[] b = new byte[(int) l.length()];
+        FileInputStream in = new FileInputStream(l);
+        int n = 0;
+        try { while (n < b.length) { int k = in.read(b, n, b.length - n); if (k < 0) break; n += k; } } finally { in.close(); }
+        return new String(b, 0, n, "UTF-8");
+      } catch (Throwable t) { return ""; }
+    }
+
+    /**
+     * Lê o texto que aparece na imagem de um vídeo (dois quadros por segundo), traduz para português
+     * e guarda o resultado ao lado do vídeo, para mostrar por cima quando ele tocar.
+     */
+    @JavascriptInterface public void traduzirVideo(final boolean daGaleria, final int p, final String idioma) {
+      tarefaIa("traduziu", new java.util.concurrent.Callable<String>() { public String call() throws Exception {
+        LeitorTexto lt = leitor();
+        Tradutor tr = tradutor();
+        if (lt == null || tr == null) return "{\"indisponivel\":true}";
+        boolean fr = "fr".equals(idioma);
+        File enpt = Pacotes.instalado(baseIa(), "traducao-en-pt"), fren = fr ? Pacotes.instalado(baseIa(), "traducao-fr-en") : null;
+        if (enpt == null || (fr && fren == null)) return "{\"semPacote\":true}";
+        File f = Converter.origem(raiz(), caminhoPara(daGaleria, p));
+        if (f == null) return "{\"erro\":true}";
+        long t0 = System.currentTimeMillis();
+        File tmp = null;
+        android.media.MediaMetadataRetriever mm = new android.media.MediaMetadataRetriever();
+        try {
+          mm.setDataSource(f.getPath());
+          double dur = Long.parseLong(mm.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)) / 1000.0;
+          if (dur <= 0) return "{\"erro\":true}";
+          double passo = dur > 1200 ? 1.0 : 0.5;
+          // quadro já reduzido (existe desde o Android 8.1; chamado pelo nome porque a montagem rápida de teste usa uma biblioteca mais antiga)
+          java.lang.reflect.Method quadroMenor = android.media.MediaMetadataRetriever.class.getMethod("getScaledFrameAtTime", long.class, int.class, int.class, int.class);
+          TextoTela.Agrupador ag = new TextoTela.Agrupador();
+          long ultimo = 0;
+          for (double t = 0; t < dur; t += passo) {
+            if (iaParar) return "{\"cancelado\":true}";
+            Bitmap b = null;
+            try { b = (Bitmap) quadroMenor.invoke(mm, (long) (t * 1e6), android.media.MediaMetadataRetriever.OPTION_CLOSEST, 960, 960); } catch (Throwable e) { }
+            if (b != null) {
+              try { ag.quadro(t, passo, lt.trechos(b)); } finally { b.recycle(); }
+            }
+            long agora = System.currentTimeMillis();
+            if (agora - ultimo >= 400) { ultimo = agora; progresso("le", t / dur * 0.7, ""); }
+          }
+          java.util.List<TextoTela.Fala> falas = ag.fim();
+          if (falas.isEmpty()) return "{\"vazio\":true}";
+          if (falas.size() > 3000) falas = falas.subList(0, 3000);
+          progresso("traduz", 0.7, "");
+          tr.abrir(fr ? new File[] { fren, enpt } : new File[] { enpt });
+          java.util.HashMap<String, String> feito = new java.util.HashMap<String, String>();
+          JSONArray arr = new JSONArray();
+          int n = 0;
+          try {
+            for (TextoTela.Fala x : falas) {
+              if (iaParar) return "{\"cancelado\":true}";
+              String o = TextoTela.paraTraduzir(x.o), t = feito.get(o);
+              if (t == null) { t = tr.traduzir(o); feito.put(o, t); }
+              x.t = t;
+              arr.put(new JSONObject().put("a", Math.round(x.a * 100) / 100.0).put("z", Math.round(x.z * 100) / 100.0).put("x", x.x).put("y", x.y).put("w", x.w).put("h", x.h).put("o", x.o).put("t", t));
+              n++;
+              long agora = System.currentTimeMillis();
+              if (agora - ultimo >= 400) { ultimo = agora; progresso("traduz", 0.7 + 0.3 * n / falas.size(), t); }
+            }
+          } finally { tr.fechar(); }
+          File fim = arquivoTela(f);
+          tmp = new File(f.getParentFile(), ".organizador-" + System.nanoTime() + ".parte");
+          FileOutputStream os = new FileOutputStream(tmp);
+          try { os.write(new JSONObject().put("v", 1).put("de", fr ? "fr" : "en").put("falas", arr).toString().getBytes("UTF-8")); os.getFD().sync(); } finally { os.close(); }
+          // refazer a tradução do mesmo vídeo troca o arquivo de tradução anterior (ele é feito pelo app; o vídeo não é tocado)
+          if (fim.exists() && !fim.delete()) { tmp.delete(); return "{\"erro\":true}"; }
+          if (!tmp.renameTo(fim)) { tmp.delete(); return "{\"erro\":true}"; }
+          if (!daGaleria) listaAtual = null;
+          StringBuilder amostra = new StringBuilder();
+          for (int i = 0; i < Math.min(4, falas.size()); i++) amostra.append(falas.get(i).o.replace('\n', ' ')).append("\n→ ").append(falas.get(i).t).append("\n\n");
+          return new JSONObject().put("falas", falas.size()).put("seg", (System.currentTimeMillis() - t0) / 1000).put("dur", dur).put("amostra", amostra.toString().trim()).put("galeria", daGaleria).toString();
+        } catch (Throwable e) { if (tmp != null) tmp.delete(); return new JSONObject().put("erro", true).put("motivo", String.valueOf(e)).toString(); }
+        finally { try { mm.release(); } catch (Throwable e) { } }
+      } });
+    }
 
     /** A legenda (.srt) mais nova que estiver ao lado de um vídeo ou áudio, para mostrar por cima dele. Vazio se não houver. */
     @JavascriptInterface public String legendaDe(boolean daGaleria, int idx) {
