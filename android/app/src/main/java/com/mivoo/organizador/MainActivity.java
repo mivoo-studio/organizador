@@ -199,6 +199,36 @@ public class MainActivity extends Activity {
     return new JSONObject().put("nome", fim.getName()).put("tam", fim.length()).put("substituiu", trocou).toString();
   }
   private volatile boolean gravandoGrande, leveParar;
+  /** Quantas páginas tem o PDF, pelo leitor do próprio Android (rápido). -1 quando não dá para saber. */
+  static int contarPaginas(File f) {
+    android.graphics.pdf.PdfRenderer r = null;
+    try { r = new android.graphics.pdf.PdfRenderer(android.os.ParcelFileDescriptor.open(f, android.os.ParcelFileDescriptor.MODE_READ_ONLY)); return r.getPageCount(); }
+    catch (Throwable t) { return -1; }
+    finally { try { if (r != null) r.close(); } catch (Throwable t) { } }
+  }
+  // Miniaturas das páginas de PDF: ficam no cache do app (o Android pode limpar à vontade; nada de configuração mora ali),
+  // com teto de 50 MB: passou disso, saem as dos PDFs abertos há mais tempo. PDF do cofre nunca entra aqui.
+  private File pastaMinis(File pdf) throws Exception {
+    java.security.MessageDigest d = java.security.MessageDigest.getInstance("SHA-1");
+    byte[] h = d.digest((pdf.getAbsolutePath() + "|" + pdf.length() + "|" + pdf.lastModified()).getBytes("UTF-8"));
+    StringBuilder n = new StringBuilder();
+    for (int i = 0; i < 10; i++) n.append(String.format("%02x", h[i] & 255));
+    return new File(new File(getCacheDir(), "minis"), n.toString());
+  }
+  private static long pesoPasta(File d) { long t = 0; File[] l = d.listFiles(); if (l != null) for (File f : l) t += f.isDirectory() ? pesoPasta(f) : f.length(); return t; }
+  private void podarMinis(File atual) {
+    try {
+      File[] l = new File(getCacheDir(), "minis").listFiles();
+      if (l == null) return;
+      long total = 0;
+      for (File f : l) total += pesoPasta(f);
+      java.util.Arrays.sort(l, new java.util.Comparator<File>() { public int compare(File a, File b) { return Long.compare(a.lastModified(), b.lastModified()); } });
+      for (int i = 0; i < l.length && total > 50L * 1024 * 1024; i++) {
+        if (l[i].equals(atual)) continue;
+        total -= pesoPasta(l[i]); limparPasta(l[i]); l[i].delete();
+      }
+    } catch (Throwable t) { }
+  }
   /** Regrava uma foto JPEG com qualidade 85, do mesmo tamanho em pontos. null = não deu ou não convém (deixa a original). */
   static byte[] fotoLeve(byte[] jpeg, int larg, int alt) {
     try {
@@ -1788,6 +1818,99 @@ public class MainActivity extends Activity {
       return true;
     }
     @JavascriptInterface public void pdfAliviarParar() { leveParar = true; }
+
+    /** Miniatura já guardada da página "o" do PDF aberto (com o giro "rot"), ou vazio. */
+    @JavascriptInterface public String pdfMiniLer(int o, int rot) {
+      try {
+        File f = pdfAtual;
+        if (f == null || pdfDoCofre || o < 0 || o > 100000 || rot < 0 || rot > 270) return "";
+        File m = new File(pastaMinis(f), o + "_" + rot + ".jpg");
+        if (!m.isFile() || m.length() > 300 * 1024) return "";
+        byte[] b = new byte[(int) m.length()];
+        java.io.FileInputStream in = new java.io.FileInputStream(m);
+        try { int p = 0, n; while (p < b.length && (n = in.read(b, p, b.length - p)) > 0) p += n; } finally { in.close(); }
+        return "data:image/jpeg;base64," + android.util.Base64.encodeToString(b, android.util.Base64.NO_WRAP);
+      } catch (Throwable t) { return ""; }
+    }
+    @JavascriptInterface public void pdfMiniGuardar(int o, int rot, String url) {
+      try {
+        File f = pdfAtual;
+        String ini = "data:image/jpeg;base64,";
+        if (f == null || pdfDoCofre || url == null || !url.startsWith(ini) || url.length() > 400 * 1024 || o < 0 || o > 100000 || rot < 0 || rot > 270) return;
+        byte[] b = android.util.Base64.decode(url.substring(ini.length()), android.util.Base64.DEFAULT);
+        if (b.length < 4 || (b[0] & 255) != 0xFF || (b[1] & 255) != 0xD8) return;
+        File d = pastaMinis(f);
+        boolean nova = !d.isDirectory();
+        d.mkdirs();
+        java.io.FileOutputStream s = new java.io.FileOutputStream(new File(d, o + "_" + rot + ".jpg"));
+        try { s.write(b); } finally { s.close(); }
+        d.setLastModified(System.currentTimeMillis());
+        if (nova) podarMinis(d);
+      } catch (Throwable t) { }
+    }
+
+    /** Quantas páginas tem cada PDF marcado na pasta aberta (para a lista de juntar). */
+    @JavascriptInterface public String pdfContar(String posicoes) {
+      try {
+        org.json.JSONArray a = new org.json.JSONArray(posicoes), r = new org.json.JSONArray();
+        for (int i = 0; i < a.length() && i < 50; i++) { File f = arquivoDe(a.getInt(i)); r.put(f == null ? -1 : contarPaginas(f)); }
+        return r.toString();
+      } catch (Throwable t) { return "[]"; }
+    }
+
+    /**
+     * Junta os PDFs marcados, na ordem recebida, num arquivo novo na mesma pasta ("nome do primeiro (junto).pdf").
+     * Cada PDF entra inteiro, um atrás do outro. Os originais não são tocados. Avisa o fim com "juntouPdf".
+     */
+    @JavascriptInterface public boolean juntarPdfs(String posicoes) {
+      final EditorPdf ed = editorPdf();
+      if (ed == null) return false;
+      final File[] de;
+      final File tmp;
+      try {
+        org.json.JSONArray a = new org.json.JSONArray(posicoes);
+        if (a.length() < 2 || a.length() > 50) return false;
+        de = new File[a.length()];
+        java.util.HashSet<Integer> visto = new java.util.HashSet<Integer>();
+        for (int i = 0; i < de.length; i++) {
+          int idx = a.getInt(i);
+          if (!visto.add(idx)) return false;
+          de[i] = arquivoDe(idx);
+          if (de[i] == null || !de[i].getName().toLowerCase(java.util.Locale.ROOT).endsWith(".pdf")) return false;
+        }
+      } catch (Throwable t) { return false; }
+      synchronized (travaPdf) {
+        if (gravandoGrande) return false;
+        tmp = new File(de[0].getParentFile(), ".organizador-" + System.currentTimeMillis() + ".parte");
+        gravandoGrande = true;
+      }
+      new Thread(new Runnable() { public void run() {
+        String r;
+        File rasc = new File(getCacheDir(), "pdf");
+        telaAcesa(true);
+        try {
+          rasc.mkdirs(); limparPasta(rasc);
+          long soma = 0; int pags = 0; boolean sei = true;
+          for (File f : de) { soma += f.length(); int n = contarPaginas(f); if (n < 0) sei = false; else pags += n; }
+          if (de[0].getParentFile().getUsableSpace() < soma * 2 + 200L * 1024 * 1024) throw new Exception("espaco");
+          ed.juntar(de, tmp, rasc);
+          if (tmp.length() < 20) throw new Exception("vazio");
+          int saiu = contarPaginas(tmp);
+          if (sei && saiu >= 0 && saiu != pags) throw new Exception("paginas");
+          File fim = Arquivos.copiaLivre(de[0], "junto");
+          if (fim == null || fim.exists() || !tmp.renameTo(fim)) throw new Exception("nome");
+          ultimoMapa = null; ultimosDups = null; ultimo = null; ultimaGaleria = null;
+          r = new JSONObject().put("nome", fim.getName()).put("tam", fim.length()).put("paginas", saiu).put("quantos", de.length).toString();
+        } catch (Throwable t) {
+          tmp.delete();
+          String m = String.valueOf(t.getMessage());
+          String qual = "senha".equals(m) || "paginas".equals(m) || "espaco".equals(m) ? m : t instanceof OutOfMemoryError ? "memoria" : "erro";
+          r = "{\"erro\":\"" + qual + "\"}";
+        } finally { limparPasta(rasc); gravandoGrande = false; telaAcesa(false); }
+        caixa.put("juntouPdf", r); avisar("juntouPdf");
+      } }).start();
+      return true;
+    }
 
     /** Termina a gravação. Sem substituir: vira "nome (editado).pdf". Substituindo: o original vai antes para a lixeira do app (dá para restaurar) e o novo fica com o nome dele. */
     @JavascriptInterface public String pdfSalvarFim(boolean ok, boolean substituir) {

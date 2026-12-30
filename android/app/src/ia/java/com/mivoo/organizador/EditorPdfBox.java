@@ -117,4 +117,13 @@ public class EditorPdfBox implements EditorPdf {
     n.setItem(COSName.FILTER, COSName.DCT_DECODE);
     return n;
   }
+
+  public void juntar(File[] origens, File destino, File tmp) throws Exception {
+    com.tom_roush.pdfbox.multipdf.PDFMergerUtility m = new com.tom_roush.pdfbox.multipdf.PDFMergerUtility();
+    for (File f : origens) m.addSource(f);
+    m.setDestinationFileName(destino.getPath());
+    try { m.mergeDocuments(MemoryUsageSetting.setupTempFileOnly().setTempDir(tmp)); }
+    catch (com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException e) { throw new Exception("senha"); }
+    catch (java.io.IOException e) { if (String.valueOf(e.getMessage()).toLowerCase().contains("ncrypt")) throw new Exception("senha"); throw e; }
+  }
 }

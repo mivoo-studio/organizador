@@ -86,6 +86,11 @@ with sync_playwright() as p:
   # miniaturas ficam na memória enquanto o PDF está aberto
   g.evaluate("fechar();minisPdf()"); g.wait_for_timeout(2500); q1=g.evaluate("Object.keys(V.mm||{}).length"); g.evaluate("minisPdf()"); g.wait_for_timeout(200)
   g.evaluate("window.__gp=0;const og=pdfDoc.getPage.bind(pdfDoc);window.__pg=[];minisPdf()"); g.wait_for_timeout(900)
+  g.evaluate("window.__mg=[];App.pdfMiniGuardar=(o,r,u)=>{window.__mg.push([o,r,u.slice(0,23)])};App.pdfMiniLer=(o,r)=>{window.__ml=(window.__ml||0)+1;return ''};V.mm={};minisPdf();0"); g.wait_for_timeout(300); g.evaluate("minisPdf();0"); g.wait_for_timeout(2500)
+  mg=g.evaluate('window.__mg'); ck('miniatura nova é entregue ao app para guardar (página, giro, JPEG)',len(mg)>=1 and mg[0][1] in (0,90,180,270) and mg[0][2]=='data:image/jpeg;base64,' and g.evaluate('window.__ml')>=1,str(mg)[:120])
+  g.evaluate("minisPdf();window.__um='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHgAAACWCAIAAACaSNt3AAABXUlEQVR4Xu3QQQ0AIBDAMMC/5yOIYK/WwJLtmVn8d/4neIyOGB0xOmJ0xOiI0RGjI0ZHjI4YHTE6YnTE6IjREaMjRkeMjhgdMTpidMToiNERoyNGR4yOGB0xOmJ0xOiI0RGjI0ZHjI4YHTE6YnTE6IjREaMjRkeMjhgdMTpidMToiNERoyNGR4yOGB0xOmJ0xOiI0RGjI0ZHjI4YHTE6YnTE6IjREaMjRkeMjhgdMTpidMToiNERoyNGR4yOGB0xOmJ0xOiI0RGjI0ZHjI4YHTE6YnTE6IjREaMjRkeMjhgdMTpidMToiNERoyNGR4yOGB0xOmJ0xOiI0RGjI0ZHjI4YHTE6YnTE6IjREaMjRkeMjhgdMTpidMToiNERoyNGR4yOGB0xOmJ0xOiI0RGjI0ZHjI4YHTE6YnTE6IjREaMjRkeMjhgdMTpidMToiNERoyNGR4yOGB0xOmJ05AIB2QQp4A10yQAAAABJRU5ErkJggg==';V.mm={};window.__rd=0;const rr=pdfDoc.getPage.bind(pdfDoc);App.pdfMiniLer=(o,r)=>window.__um;minisPdf();0"); g.wait_for_timeout(900)
+  ck('miniatura guardada no aparelho é usada sem redesenhar a página',g.evaluate("[...document.querySelectorAll('#pm canvas')].every(c=>c.width===120&&c.height===150)"),str(g.evaluate("[...document.querySelectorAll('#pm canvas')].map(c=>c.width+'x'+c.height)")))
+  g.evaluate("minisPdf();minisPdf();0"); g.wait_for_timeout(600)
   ck('a grade guarda as miniaturas e, ao voltar, elas aparecem prontas',q1>=1 and g.evaluate("[...document.querySelectorAll('#pm canvas')].every(c=>c.width>100)"),str(q1)+str(g.evaluate("[...document.querySelectorAll('#pm canvas')].map(c=>c.width)")))
   ck('sem erro de script (arquivo grande)',not er,str(er[:3])); g.context.close()
   # página muito alta

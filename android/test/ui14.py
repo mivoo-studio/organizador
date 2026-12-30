@@ -5,12 +5,13 @@ U=sys.argv[1]
 MOCK = """
 window.__log=[];const L=(...a)=>{window.__log.push(a)};
 const MAPA={cats:[{id:'videos',total:74e9,qtd:2,arqs:[{c:'Movies/festa.mp4',t:2.1e9},{c:'Movies/outro.mp4',t:9e8}]},{id:'zip',total:4e9,qtd:3,arqs:[{c:'Download/a.zip',t:4e9},{c:'Download/b.zip',t:3e9},{c:'solto.zip',t:1e9}]},{id:'imagens',total:1,qtd:0,arqs:[]},{id:'docs',total:1,qtd:0,arqs:[]},{id:'audio',total:1,qtd:0,arqs:[]},{id:'apk',total:0,qtd:0,arqs:[]},{id:'outros',total:1,qtd:0,arqs:[]}],soma:80e9};
-const PASTAS={'Download':[['Sub',1,0,1e12,2],['a.zip',0,4e9,1e12,0],['b.zip',0,3e9,1e12,0]],'':[['Download',1,0,1e12,3],['solto.zip',0,1e9,1e12,0]]};
+const PASTAS={'Docs':[['b.pdf',0,5e6,1e12,0],['a.pdf',0,7e6,1e12,0],['x.zip',0,1e6,1e12,0]],'Download':[['Sub',1,0,1e12,2],['a.zip',0,4e9,1e12,0],['b.zip',0,3e9,1e12,0]],'':[['Download',1,0,1e12,3],['solto.zip',0,1e9,1e12,0]]};
 const GAL=[['DCIM/Camera/f1.jpg',1e6,1e12,0],['DCIM/Camera/f2.jpg',1e6,1e12,0],['Pictures/Zap/z1.jpg',1e6,1e12,0]];
 window.App=new Proxy({temAcesso:()=>true,espaco:()=>JSON.stringify({total:256e9,livre:74e9}),
  iniciar:k=>setTimeout(()=>chegou(k),30),pegar:k=>JSON.stringify(k==='mapa'?MAPA:k==='galeria'?{itens:GAL}:k==='pasta'?window.__pasta:{}),
  listarPasta:r=>{window.__pasta={rel:r,itens:PASTAS[r]||[]};setTimeout(()=>chegou('pasta'),30)},
  listarGaleria:()=>setTimeout(()=>chegou('galeria'),30),
+ pdfContar:j=>JSON.stringify(JSON.parse(j).map(i=>i===1?261:130)),juntarPdfs:j=>{L('juntarPdfs',j);return true},
  compartilhar:i=>{L('compartilhar',i);return true},galCompartilhar:i=>{L('galCompartilhar',i);return true},
  dados:()=>'',guardar:()=>{},vibrar:()=>{},mini:()=>{},iaEstado:()=>'{}'},{get:(o,k)=>k in o?o[k]:(...a)=>{L(k,...a);return ''}});
 """
@@ -40,4 +41,18 @@ with sync_playwright() as p:
   g.goto(U+'#inicio'); W(); g.tap('nav a >> nth=1'); g.wait_for_selector('.alb'); g.tap('.alb'); g.wait_for_selector('.cel[data-h]'); ck('entrou num álbum',g.evaluate('G.album')!=None)
   g.tap('nav a >> nth=0'); W(); g.tap('nav a >> nth=1'); W(400); ck('voltar pela barra abre a Galeria no início',g.evaluate('G.album')==None and g.locator('.alb').count()>0 and g.evaluate('G.sub')=='albuns')
   g.tap('.alb'); g.wait_for_selector('.cel[data-h]'); g.tap('nav a >> nth=1'); W(400); ck('tocar em Galeria estando nela também volta ao início',g.evaluate('G.album')==None and g.locator('.alb').count()>0)
+  # juntar PDFs
+  g.goto(U+'#arquivos/Docs'); g.wait_for_selector('[data-a=arqToque]'); g.evaluate("A.sel={0:true,2:true};desenhar();0"); W()
+  ck('um PDF só marcado: não oferece juntar',g.locator('[data-a=arqSelJuntar]').count()==0)
+  g.evaluate("A.sel={0:true,1:true,2:true};desenhar();0"); W(); ck('dois PDFs marcados: oferece juntar',g.locator('[data-a=arqSelJuntar]').count()==1)
+  g.tap('[data-a=arqSelJuntar]'); W(300); f=g.inner_text('#f')
+  ck('lista só os PDFs, em ordem de nome, com as páginas e o total',g.evaluate("[...document.querySelectorAll('#ordp .pgc em')].map(e=>e.textContent).join('|')")=='a.pdf · 261 pág.|b.pdf · 130 pág.' and '391 páginas no total' in f and 'não se misturam' in f,f.replace('\n','|'))
+  g.screenshot(path='/home/claude/work/jn.png')
+  c1=g.locator('#ordp .pgc >> nth=0').bounding_box(); c2=g.locator('#ordp .pgc >> nth=1').bounding_box()
+  g.mouse.move(c1['x']+c1['width']/2,c1['y']+c1['height']/2); g.mouse.down(); g.mouse.move(c2['x']+c2['width']/2,c2['y']+c2['height']/2,steps=8); g.mouse.up(); W(200)
+  ck('arrastar troca a ordem dos grupos',g.evaluate("[...document.querySelectorAll('#ordp .pgc')].map(e=>e.querySelector('i').textContent+e.dataset.id).join(',')")=='10,21',g.evaluate("[...document.querySelectorAll('#ordp .pgc')].map(e=>e.querySelector('i').textContent+e.dataset.id).join(',')"))
+  g.tap('#f [data-a=jnIr]'); W(300); ck('manda juntar na ordem escolhida (b depois a) e sai da seleção',LOG('juntarPdfs')==[['juntarPdfs','[0,1]']] and 'Juntando' in g.inner_text('#f') and g.evaluate('A.sel')==None,str(LOG('juntarPdfs')))
+  g.evaluate("window.__r={nome:'b (junto).pdf',tam:1100e6,paginas:391,quantos:2};App.pegar=k=>JSON.stringify(k==='juntouPdf'?window.__r:k==='pasta'?window.__pasta:{});chegou('juntouPdf');0"); W(300); f=g.inner_text('#f')
+  ck('fim: diz quantos, páginas, tamanho e nome','2 PDFs · 391 páginas' in f and 'b (junto).pdf' in f and 'originais continuam' in f,f.replace('\n','|'))
+  g.evaluate("window.__r={erro:'senha'};chegou('juntouPdf');0"); W(300); ck('PDF com senha: explica e não cria','tem senha' in g.inner_text('#f') and 'originais continuam' in g.inner_text('#f'))
   ck('sem erros de script',pe==[],str(pe)); print('TOTAL ok',ok,'erros',er); b.close()

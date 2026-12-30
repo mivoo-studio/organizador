@@ -21,4 +21,7 @@ public interface EditorPdf {
    * Devolve {fotos trocadas, peso delas antes, peso delas depois}. Erros conhecidos: "senha", "nada" (nenhuma foto para trocar), "cancelado".
    */
   long[] aliviar(File origem, File destino, File tmp, Foto foto, Passo passo) throws Exception;
+
+  /** Cola os PDFs um atrás do outro, na ordem dada, num arquivo novo. Cada um entra inteiro; as páginas não se misturam. Erro conhecido: "senha". */
+  void juntar(File[] origens, File destino, File tmp) throws Exception;
 }

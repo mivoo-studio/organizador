@@ -151,6 +151,31 @@ public class Lab {
       ck("PDF sem fotos: recusa com o motivo e não grava nada", "nada".equals(semFoto) && !new File(dir, "n.pdf").exists(), semFoto);
       String parou; try { ed.aliviar(l, new File(dir, "p.pdf"), tmp, foto, new EditorPdf.Passo() { public boolean pagina(int f, int t) { return f < 2; } }); parou = "passou"; } catch (Exception e) { parou = String.valueOf(e.getMessage()); }
       ck("parar no meio não deixa arquivo", "cancelado".equals(parou) && !new File(dir, "p.pdf").exists(), parou);
+
+      // 4) juntar: cada PDF entra inteiro, na ordem pedida
+      File j1 = new File(dir, "junto1.pdf"), j2 = new File(dir, "junto2.pdf"), j3 = new File(dir, "junto3.pdf");
+      byte[] aAntes = java.nio.file.Files.readAllBytes(a.toPath());
+      ed.juntar(new File[]{a, l}, j1, tmp);
+      ed.juntar(new File[]{l, a}, j2, tmp);
+      String s1 = "", s2 = "";
+      d = PDDocument.load(j1); for (int k = 0; k < d.getNumberOfPages(); k++) s1 += Math.round(d.getPage(k).getMediaBox().getWidth()) + (d.getPage(k).getRotation() != 0 ? "g" : "") + " "; d.close();
+      d = PDDocument.load(j2); for (int k = 0; k < d.getNumberOfPages(); k++) s2 += Math.round(d.getPage(k).getMediaBox().getWidth()) + (d.getPage(k).getRotation() != 0 ? "g" : "") + " "; d.close();
+      ck("A depois B: as 6 páginas de A na ordem delas e só então as 4 de B", s1.equals("100 110 333g 333g 140 150 600 600 600 600 "), s1);
+      ck("B depois A: o grupo de B inteiro primeiro, sem misturar", s2.equals("600 600 600 600 100 110 333g 333g 140 150 "), s2);
+      ck("os originais não mudaram em nada", Arrays.equals(aAntes, java.nio.file.Files.readAllBytes(a.toPath())) && Arrays.equals(antesL, java.nio.file.Files.readAllBytes(l.toPath())), "");
+      d1 = PDDocument.load(l); d2 = PDDocument.load(j2);
+      java.awt.image.BufferedImage q1 = new org.apache.pdfbox.rendering.PDFRenderer(d1).renderImageWithDPI(2, 36), q2 = new org.apache.pdfbox.rendering.PDFRenderer(d2).renderImageWithDPI(2, 36);
+      boolean igual = q1.getWidth() == q2.getWidth() && q1.getHeight() == q2.getHeight();
+      for (int yy = 0; yy < q1.getHeight() && igual; yy += 3) for (int xx = 0; xx < q1.getWidth(); xx += 3) if (q1.getRGB(xx, yy) != q2.getRGB(xx, yy)) { igual = false; break; }
+      d1.close(); d2.close();
+      ck("a página junta desenha idêntica à do original", igual, "");
+      t0 = System.currentTimeMillis();
+      ed.juntar(new File[]{g, a, g}, j3, tmp);
+      d = PDDocument.load(j3, MemoryUsageSetting.setupTempFileOnly().setTempDir(tmp)); int nj = d.getNumberOfPages();
+      boolean ordemG = Math.round(d.getPage(0).getMediaBox().getWidth()) == 300 && Math.round(d.getPage(59).getMediaBox().getWidth()) == 359 && Math.round(d.getPage(60).getMediaBox().getWidth()) == 100 && Math.round(d.getPage(66).getMediaBox().getWidth()) == 300 && Math.round(d.getPage(125).getMediaBox().getWidth()) == 359;
+      d.close();
+      ck("juntar grande (" + j3.length() / 1048576 + " MB) com pouca memória: 126 páginas, grupos na ordem", nj == 126 && ordemG, "levou " + (System.currentTimeMillis() - t0) / 1000 + " s");
+      sobra = tmp.list(); ck("o rascunho em disco é apagado no fim", sobra == null || sobra.length == 0, sobra == null ? "" : Arrays.toString(sobra));
     } catch (Throwable t) { erros++; StringWriter w = new StringWriter(); t.printStackTrace(new PrintWriter(w)); rel.append("\nERRO no meio: \n```\n").append(w).append("\n```\n"); }
     rel.append("\nTOTAL ok ").append(ok).append(" erros ").append(erros).append("\n");
     try (Writer w = new OutputStreamWriter(new FileOutputStream(x[1]), "UTF-8")) { w.write(rel.toString()); }
