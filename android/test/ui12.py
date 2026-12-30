@@ -1,0 +1,50 @@
+# Tradução de PDF por cima das páginas e página muito alta (que ficava em branco)
+import sys, json
+from playwright.sync_api import sync_playwright
+MOCK = """
+const D=1766000000000;let ult={};window.__c=[];window.__est={ocupado:false,pecas:{texto:true,legenda:true,traducao:true},pacotes:[{id:'traducao-en-pt',tam:35e7}],zips:[]};window.__tela='';
+window.App={temAcesso:()=>true,pedirAcesso:()=>{},espaco:()=>JSON.stringify({total:256e9,dados:235e9,livre:25e9}),vibrar:()=>{},miniaturas:j=>{},salvarDados:j=>{},
+ iniciar:k=>{ult[k]={itens:[]};setTimeout(()=>chegou(k),30)},pegar:k=>JSON.stringify(ult[k]),
+ listarPasta:rel=>{ult.pasta={rel,itens:[['manual.pdf',0,PDF_TAM,D,0],['manual.traducao.json',0,900,D,0]]};setTimeout(()=>chegou('pasta'),30)},
+ pdfArq:i=>JSON.stringify({paginas:PDF_PAGS,tam:PDF_TAM}),pdfLer:(ini,n)=>btoa(PDF_BIN.slice(ini,ini+n)),pdfPagina:(id,n)=>{},pdfInfo:()=>JSON.stringify({tam:PDF_TAM,cofre:false,mod:D,local:'Documents'}),
+ iaEstado:()=>JSON.stringify(window.__est),pdfTela:()=>window.__tela,traduzirPdf:i=>{window.__c.push(['traduzirPdf',i])},iaCancelar:()=>{}};
+window.__ev=(k,r)=>{ult[k]=r;chegou(k)};
+"""
+OK=[0,0]
+def ck(nome,cond,extra=''):
+  OK[0 if cond else 1]+=1; print(('  ok  ' if cond else '  ERRO '),nome,extra)
+with sync_playwright() as p:
+  b=p.chromium.launch(); c=b.new_context(viewport={'width':412,'height':880},has_touch=True,is_mobile=True,device_scale_factor=3)
+  g0=b.new_page(); g0.set_content('<style>div{page-break-after:always;font:20px sans-serif}</style><div><h1>First page</h1><p>Hello world.</p></div><div><h1>Second</h1></div>'); pdf=g0.pdf(width='200mm',height='6000mm' if len(sys.argv)>2 else '297mm'); g0.close()
+  # 1ª página muito alta: 60 cm de largura por 6 m não; aqui 20 cm x 2,97 m (dez vezes a altura normal)
+  g0=b.new_page(); g0.set_content('<style>div{font:20px sans-serif}</style><div style="height:10000px;background:linear-gradient(#fc0,#08f)"><h1>Print comprido</h1></div>'); alto=g0.pdf(width='200mm',height='2970mm',print_background=True); g0.close()
+  def abre(dados,pags):
+    cx=b.new_context(viewport={'width':412,'height':880},has_touch=True,is_mobile=True,device_scale_factor=3)
+    cx.add_init_script(f"const PDF_TAM={len(dados)},PDF_PAGS={pags},PDF_BIN=\"{''.join('\\x%02x'%x for x in dados)}\";"+MOCK); g=cx.new_page(); er=[]; g.on('pageerror',lambda e:er.append(str(e)))
+    g.goto(sys.argv[1]+'#arquivos'); g.wait_for_selector('[data-a=arqToque]'); return g,er
+  g,er=abre(pdf,2); E=g.evaluate; W=lambda ms=400: g.wait_for_timeout(ms)
+  t=g.inner_text('main'); ck('o arquivo de tradução do PDF fica escondido na pasta e o PDF ganha a marca','manual.traducao.json' not in t and 'com tradução' in t,t[:120].replace('\n','|'))
+  g.tap('[data-a=arqToque]'); g.wait_for_selector('.pag canvas',timeout=20000); W(800)
+  ck('sem tradução guardada: página sem faixa',g.locator('.pag .timg').count()==0)
+  E("pdfConf()"); W(300); t=g.inner_text('#f'); ck('engrenagem do PDF oferece Traduzir este PDF','Traduzir este PDF' in t and 'Ocultar a tradução' not in t)
+  g.tap('#f [data-a=pdfTrad]'); W(300); g.tap('#f [data-a=tpIdioma][data-v=en]'); W(200); g.tap('#f [data-a=tpIr]'); W(300)
+  ck('manda traduzir o PDF aberto e mostra o progresso em segundo plano',E('window.__c')[-1]==['traduzirPdf','en'] and not E("document.getElementById('iap').hidden"),str(E('window.__c')[-1]))
+  E("window.__tela=JSON.stringify({v:2,tipo:'pdf',de:'en',paginas:[[{x:.1,y:.05,w:.5,h:.02,t:'Primeira <b>página</b>',g:0,bg:'#FFFFFF',fg:'#111111'},{x:.1,y:.09,w:.3,h:.012,t:'Olá mundo.',g:0,bg:'#FFFFFF',fg:'#111111'}],[]]})")
+  E("window.__ev('traduziuPdf',{paginas:2,total:2,linhas:2,seg:14,amostra:'First page\\\\n→ Primeira página'})"); W(600)
+  t=g.inner_text('#f'); ck('fim: avisa páginas, linhas e mostra amostra','PDF traduzido' in t and '2 páginas' in t and '2 linhas' in t and '→ Primeira página' in t and E("document.getElementById('iap').hidden"),t[:100].replace('\n','|')); g.tap('#f .fx'); W(400)
+  r=E("""(()=>{const el=document.querySelector('.pag[data-p="0"]'),d=el.querySelector('.timg'),K=+d.dataset.k,b=d.children[0],pr=el.getBoundingClientRect(),br=b.getBoundingClientRect();return {q:d.children.length,txt:b.textContent,filhos:b.children.length,x:(br.left-pr.left)/pr.width,y:(br.top-pr.top)/pr.height,w:br.width/pr.width,h:br.height/pr.height,pag2:document.querySelectorAll('.pag[data-p="1"] .timg div').length,ordem:[...el.children].map(e=>e.className||e.tagName).join(',')}})()""")
+  ck('a tradução aparece por cima da página, cada linha no lugar e do tamanho da original',r['q']==2 and r['txt']=='Primeira <b>página</b>' and r['filhos']==0 and abs(r['x']-.1)<.005 and abs(r['y']-.05)<.005 and abs(r['w']-.5)<.005 and abs(r['h']-.02)<.003 and r['pag2']==0,str(r))
+  E("pdfConf()"); W(300); t=g.inner_text('#f'); ck('com tradução: oferece ocultar e traduzir de novo','Ocultar a tradução' in t and 'Traduzir de novo' in t); g.tap('#f [data-a=pdfTradAlt]'); W(400)
+  ck('ocultar tira as faixas',g.locator('.pag .timg').count()==0); E("acoes.pdfTradAlt()"); W(300); ck('mostrar traz de volta',g.locator('.pag[data-p="0"] .timg div').count()==2)
+  E("acoes.pdfGirar()"); W(900); ck('página girada não leva a faixa (os lugares não bateriam)',g.locator('.pag[data-p="0"] .timg').count()==0)
+  ck('sem erro de script',not er,str(er[:3])); g.context.close()
+  # reabrir com a tradução já guardada
+  g,er=abre(pdf,2); g.evaluate("window.__tela=JSON.stringify({v:2,tipo:'pdf',de:'en',paginas:[[{x:.1,y:.05,w:.5,h:.02,t:'Guardada',g:0,bg:'#FFFFFF',fg:'#111111'}],[]]})"); g.tap('[data-a=arqToque]'); g.wait_for_selector('.pag canvas',timeout=20000); g.wait_for_timeout(900)
+  ck('abrir o PDF de novo já mostra a tradução guardada',g.locator('.pag[data-p="0"] .timg div').count()==1 and g.inner_text('.pag[data-p="0"] .timg div')=='Guardada'); g.context.close()
+  # página muito alta
+  g,er=abre(alto,1); g.tap('[data-a=arqToque]'); g.wait_for_selector('.pag canvas',timeout=20000); g.wait_for_timeout(2500)
+  r=g.evaluate("""(()=>{const c=document.querySelector('.pag canvas'),x=c.getContext('2d'),d=x.getImageData(Math.floor(c.width/2),Math.floor(c.height*.25),1,1).data,e=x.getImageData(Math.floor(c.width/2),Math.floor(c.height*.75),1,1).data;return {w:c.width,h:c.height,area:c.width*c.height,cima:[...d],baixo:[...e]}})()""")
+  ck('página muito alta: o desenho cabe no limite do celular',r['area']<=14.1e6 and r['h']<=8000 and r['w']<=8000,str([r['w'],r['h']]))
+  ck('e a página aparece desenhada (não em branco)',r['cima'][3]==255 and r['baixo'][3]==255 and r['cima'][:3]!=r['baixo'][:3] and r['cima'][:3]!=[255,255,255],str([r['cima'],r['baixo']]))
+  ck('sem erro de script (página alta)',not er,str(er[:3])); b.close()
+print('TOTAL ok',OK[0],'erros',OK[1])

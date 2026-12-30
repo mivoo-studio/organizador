@@ -455,7 +455,7 @@ function tiPronto(r){if(r.cancelado)return aviso('Tradução cancelada.');
  if(r.indisponivel)return folha('<b>Tradução indisponível</b><span class="sub">Esta instalação veio sem a peça de tradução.</span>');
  if(r.vazio)return folha('<b>Não encontrei texto</b><span class="sub">Não li nenhum texto nesta imagem.</span>');
  if(r.erro)return folha(`<b>Não consegui traduzir</b><span class="sub">Algo falhou no meio. Me mande este aviso:</span><div class="txt" style="font-size:12px">${esc(r.motivo||'sem detalhe')}</div>`);
- Tx={gal:r.galeria,p:r.p,texto:r.texto};TiB=TiB||{};if(r.galeria)TiB[r.p]=r.blocos.map(b=>({x:+b.x,y:+b.y,w:+b.w,h:+b.h,t:String(b.t),g:!!b.g,bg:/^#[0-9A-Fa-f]{6}$/.test(b.bg)?b.bg:'#FFFFFF',fg:/^#[0-9A-Fa-f]{6}$/.test(b.fg)?b.fg:'#111111'}));
+ Tx={gal:r.galeria,p:r.p,texto:r.texto};TiB=TiB||{};if(r.galeria)TiB[r.p]=tiLimpa(r.blocos);
  folha(`<b style="overflow-wrap:anywhere">Tradução · ${esc(r.nome)}</b><div class="txt">${(r.pares||[]).map(b=>esc(String(b.o).replace(/\n/g,' ')+'\n→ '+b.t)).join('\n\n')}</div>`+g3((r.galeria?cg('tiVer','Ver por cima da imagem',r.p):'')+cg('txtCopiar','Copiar a tradução','')+cg('txtSalvar','Salvar em .txt','')));if(V&&!V.pdf)imgTrad()}
 // a tradução por cima da foto aberta: cada bloco cobre o texto original e acompanha o zoom
 let TiB=null;
@@ -464,13 +464,36 @@ function imgTrad(){if(!V||V.pdf||V.cofre)return;const zm=v.querySelector('.sl.at
  // só desenha sobre a foto inteira já carregada (a miniatura é recortada e os lugares não bateriam)
  if(!bl||!im||!im.naturalWidth||V.tiOff||!md||!md.u||im.getAttribute('src')!==md.u){if(d)d.remove();return}
  const cw=zm.clientWidth,ch=zm.clientHeight,e=Math.min(cw/im.naturalWidth,ch/im.naturalHeight),W=im.naturalWidth*e,H=im.naturalHeight*e,L=(cw-W)/2,T=(ch-H)/2;
- if(!d){d=document.createElement('div');d.className='timg';zm.appendChild(d)}d.textContent='';
+ if(!d){d=document.createElement('div');d.className='timg';zm.appendChild(d)}tiDesenha(d,bl,L,T,W,H,cw,ch)}
+// desenha as linhas traduzidas num quadro: cada uma no lugar e tamanho exatos da linha original, com a cor do papel
+function tiDesenha(d,bl,L,T,W,H,cw,ch){d.textContent='';
  tiTela=tiTela||document.createElement('canvas').getContext('2d');const fam=getComputedStyle(document.body).fontFamily;
  const vis=bl.filter(f=>!f.g&&f.t),alts=vis.map(f=>f.h*H*.8).sort((p,q)=>p-q),med=alts.length?alts[alts.length>>1]:0,itens=[];let menor=1e9;
  for(const f of vis){const w=f.w*W,h=f.h*H;let fs=Math.min(h*.98,Math.max(med*.9,Math.min(med*1.1,h*.8)));tiTela.font='500 '+Math.max(fs,.01)*100+'px '+fam;const lg=tiTela.measureText(f.t).width/100;if(lg>w)fs=Math.max(h*.42,fs*w/lg);menor=Math.min(menor,fs);itens.push([f,w,h,fs])}
- // o navegador do celular não desenha letra menor que uns 8 pontos: o quadro é montado ampliado e depois reduzido, assim a letra miúda sai do tamanho certo
+ // o navegador do celular não desenha letra muito miúda: o quadro é montado ampliado e depois reduzido, assim a letra sai do tamanho certo
  const K=Math.min(40,Math.max(1,Math.ceil(14/Math.max(menor,.2))));d.style.cssText=`width:${cw*K}px;height:${ch*K}px;transform:scale(${1/K});transform-origin:0 0`;d.dataset.k=K;
  for(const [f,w,h,fs] of itens){const b=document.createElement('div');b.textContent=f.t;b.style.cssText=`left:${((L+f.x*W)*K).toFixed(2)}px;top:${((T+f.y*H)*K).toFixed(2)}px;width:${(w*K).toFixed(2)}px;height:${(h*K).toFixed(2)}px;font-size:${(fs*K).toFixed(2)}px;line-height:${(h*K).toFixed(2)}px;background:${f.bg};color:${f.fg}`;d.appendChild(b)}}
+const tiLimpa=l=>(l||[]).map(b=>({x:+b.x,y:+b.y,w:+b.w,h:+b.h,t:String(b.t),g:!!b.g,bg:/^#[0-9A-Fa-f]{6}$/.test(b.bg)?b.bg:'#FFFFFF',fg:/^#[0-9A-Fa-f]{6}$/.test(b.fg)?b.fg:'#111111'}));
+// ---------- traduzir um PDF (página por página, por cima de cada linha) ----------
+let Tp=null;
+function pdfTradLer(){if(!V||!V.pdf||V.cofre)return;let t='';try{t=App.pdfTela?App.pdfTela():''}catch(e){}let o=null;try{o=t?JSON.parse(t):null}catch(e){}V.trad=o&&Array.isArray(o.paginas)?o.paginas.map(tiLimpa):null}
+function pdfTradPag(k){if(!V||!V.pdf)return;const el=v.querySelector('.pag[data-p="'+k+'"]');if(!el)return;let d=el.querySelector('.timg');const o=pgDe(k),bl=V.trad&&V.trad[o];
+ if(!bl||!bl.length||V.tradOff||giroDe(o)){if(d)d.remove();return}
+ if(!d){d=document.createElement('div');d.className='timg';const c=el.querySelector('canvas');if(c&&c.nextSibling)el.insertBefore(d,c.nextSibling);else el.appendChild(d)}tiDesenha(d,bl,0,0,el.clientWidth,el.clientHeight,el.clientWidth,el.clientHeight)}
+function pdfTradTudo(){if(V&&V.pdf)v.querySelectorAll('.pag').forEach(e=>{if(e.querySelector('canvas'))pdfTradPag(+e.dataset.p);else{const d=e.querySelector('.timg');if(d)d.remove()}})}
+function tpFolha(){if(!Tp)return;const I=(v2,t)=>`<button class="${Tp.idioma===v2?'on':''}" data-a="tpIdioma" data-v="${v2}">${t}</button>`;
+ folha(`<b>Traduzir este PDF</b><span class="sub">Idioma do texto</span><div class="chips">${I('en','Inglês')}${I('fr','Francês')}</div><span class="sub">O app passa por cada página, lê o texto e traduz para português. No leitor, a tradução aparece por cima de cada linha. O PDF não é alterado. PDF grande demora: cada página leva alguns segundos, e dá para continuar usando o app.</span><button class="btn" data-a="tpIr">Traduzir</button>`)}
+function tpIr(){if(!Tp||!V||!V.pdf)return;const est=iaEstado(),inst=(est.pacotes||[]).map(x=>x.id),falta=tvFaltam(Tp.idioma).filter(id=>!inst.includes(id));
+ if(est.ocupado)return folha('<b>Já tem uma tarefa de IA rodando</b><span class="sub">Espere terminar para começar outra.</span>');
+ if(falta.length){const d2=Tp.idioma;IaVolta=()=>{Tp=Tp||{idioma:d2};tpIr()};return iaFalta(est,{titulo:falta.length>1?'Faltam os pacotes de tradução':'Falta o pacote '+IA_NOME[falta[0]],faltam:falta,passo:'Baixe: '+falta.map(id=>'“'+IA_NOME[id]+'”').join(' e ')+(Tp.idioma==='fr'?' (o francês passa pelo inglês, por isso usa os dois).':'.')})}
+ G.dados.tvIdioma=Tp.idioma;salvar();iaBarra('Criando a tradução do PDF…',null);App.traduzirPdf(Tp.idioma)}
+function tpPronto(r){const min=x=>x>=90?Math.round(x/60)+' min':Math.round(x)+' s';if(r.cancelado)return aviso('Tradução cancelada.');
+ if(r.semPacote)return iaFalta(iaEstado(),{titulo:'Falta o pacote de tradução',prefixo:'traducao-',passo:'Baixe o pacote de tradução.'});
+ if(r.indisponivel)return folha('<b>Tradução indisponível</b><span class="sub">Esta instalação veio sem a peça de tradução.</span>');
+ if(r.vazio)return folha('<b>Não encontrei texto</b><span class="sub">Passei pelas páginas e não li nenhum texto.</span>');
+ if(r.erro)return folha(`<b>Não consegui traduzir</b><span class="sub">Algo falhou no meio. Me mande este aviso:</span><div class="txt" style="font-size:12px">${esc(r.motivo||'sem detalhe')}</div>`);
+ if(V&&V.pdf){V.tradOff=false;pdfTradLer();pdfTradTudo()}
+ folha(`<b>PDF traduzido</b><span class="sub">${r.paginas} ${r.paginas===1?'página':'páginas'}${r.total>r.paginas?' (de '+r.total+'; por enquanto até 80)':''} · ${r.linhas} linhas · levou ${min(r.seg||0)}. A tradução já está por cima das páginas; na engrenagem dá para ocultar.</span><div class="txt">${esc(r.amostra||'')}</div>`)}
 v.addEventListener('load',e=>{if(e.target.tagName==='IMG'&&e.target.closest('.sl.at'))imgTrad()},true);
 // ---------- tocador de vídeo: tela limpa; um toque mostra os controles ----------
 const PV={t:null,arr:false},PLAY='M8 5l11 7-11 7z',PAUSA='M8 5v14M16 5v14',CAMERA='M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7';
@@ -610,7 +633,8 @@ let ok=false;try{ok=App.abrirFora(i)}catch(_){}if(!ok)falhou()}
 const baseLeg=n=>{const p=n.lastIndexOf('.');return p>0?n.slice(0,p):n};
 function legDaPasta(){const o={srt:{},midia:{},trad:{}};if(!A.itens)return o;const m={};for(const x of A.itens)if(!x.d){const e=extDe(x.n);if(E_VIDEO.includes(e)||E_AUDIO.includes(e))m[baseLeg(x.n)]=x.i}
  for(const x of A.itens)if(!x.d&&extDe(x.n)==='srt'){const b=baseLeg(x.n).replace(/ \(\d+\)$/,'').replace(/\.pt$/,''),k=m[baseLeg(x.n)]!==undefined?m[baseLeg(x.n)]:m[b];if(k!==undefined){o.srt[x.i]=1;o.midia[k]=1}}
- for(const x of A.itens)if(!x.d&&x.n.endsWith('.traducao.json')){const k=m[x.n.slice(0,-14)];if(k!==undefined){o.srt[x.i]=1;o.trad[k]=1}}return o}
+ const pd={};for(const x of A.itens)if(!x.d&&extDe(x.n)==='pdf')pd[baseLeg(x.n)]=x.i;
+ for(const x of A.itens)if(!x.d&&x.n.endsWith('.traducao.json')){const b2=x.n.slice(0,-14),k=m[b2]!==undefined?m[b2]:pd[b2];if(k!==undefined){o.srt[x.i]=1;o.trad[k]=1}}return o}
 function tvVer(gal,i,nome){let t='';try{t=App.telaDe(gal,i)}catch(e){}let o;try{o=JSON.parse(t)}catch(e){o=null}if(!o||!o.falas||!o.falas.length)return aviso('Não achei a tradução.');const tp=x=>{const m=Math.floor(x/60),s2=Math.floor(x%60);return m+':'+String(s2).padStart(2,'0')};folha(`<b style="overflow-wrap:anywhere">Tradução · ${esc(nome)}</b><div class="txt">${o.falas.map(f=>esc(tp(f.a)+'  '+String(f.o||'').replace(/\n/g,' ')+'\n→ '+f.t)).join('\n\n')}</div>`)}
 function legVer(gal,i,nome){let t='',pt='';try{t=App.legendaDe(gal,i);pt=App.legendaPtDe?App.legendaPtDe(gal,i):''}catch(e){}if(!t)return aviso('Não achei a legenda.');if(pt)t='EM PORTUGUÊS\n\n'+pt+'\n\nORIGINAL\n\n'+t;folha(`<b style="overflow-wrap:anywhere">Legenda · ${esc(nome)}</b><div class="txt">${esc(t)}</div>`)}
 const legOps=(gal,i)=>((gal?temLegG(i):legDaPasta().midia[i])?cg(gal?'legVerG':'legVerA','Ver a legenda',i)+cg(gal?'tl':'arqTl','Traduzir a legenda',i):'')+((gal?temTelaG(i):legDaPasta().trad[i])?cg(gal?'tvVerG':'tvVerA','Ver a tradução',i):'')+cg('legAlt',G.dados.legOff?'Mostrar legenda e tradução':'Ocultar legenda e tradução',i);
@@ -645,7 +669,7 @@ const pdfMudou=()=>!!V.ordem&&(V.ordem.some((o,k)=>o!==k)||Object.keys(V.gira).s
 function dimPag(k){const o=pgDe(k),t=V.tam[o]||V.base;return giroDe(o)%180?[t[1],t[0]]:t}
 const umaPor=()=>V.dir==='h'||V.folha;
 function tamPag(k){const t=dimPag(k);if(umaPor()){const s=Math.min((v.clientWidth-8)/t[0],(v.clientHeight-88)/t[1])*V.zoom;return [t[0]*s,t[1]*s]}const w=largPdf();return [w,w*t[1]/t[0]]}
-function montarPdf(){const hz=V.dir==='h',um=umaPor(),fw=v.clientWidth,fh=v.clientHeight-76;v.className='pdf'+(um&&V.zoom<1.02?(hz?' snap':' snapy'):'');V.minis=false;V.org=false;
+function montarPdf(){if(V.trad===undefined)pdfTradLer();const hz=V.dir==='h',um=umaPor(),fw=v.clientWidth,fh=v.clientHeight-76;v.className='pdf'+(um&&V.zoom<1.02?(hz?' snap':' snapy'):'');V.minis=false;V.org=false;
 v.innerHTML=barraPdf()+`<div class="pgs js${hz?' hz':um?' fv':''}" id="pgs">${Array.from({length:V.n},(_,k)=>{const t=tamPag(k),p=`<div class="pag" data-p="${k}" style="width:${t[0]}px;height:${t[1]}px"></div>`;return um?`<div class="fol" style="min-width:${fw}px;min-height:${fh}px">${p}</div>`:p}).join('')}</div>`;
 V.feito={};if(pdfObs)pdfObs.disconnect();const mg=Math.round(900/V.zoom)+'px';
 pdfObs=new IntersectionObserver(es=>{es.forEach(e=>{const i=+e.target.dataset.p;if(e.isIntersecting)desenharPag(i);else soltarPag(i)})},{root:v,rootMargin:hz?'0px '+mg:mg+' 0px'});
@@ -656,8 +680,8 @@ function soltarPag(i){const f=V&&V.feito[i];if(!f)return;if(f.tarefa){try{f.tare
 function desenharPag(k){if(!V||!V.js||!pdfDoc||V.feito[k])return;const vez=pdfVez,f=V.feito[k]={},o=pgDe(k);
 pdfDoc.getPage(o+1).then(p=>{if(vez!==pdfVez||!V||V.feito[k]!==f)return;const el=v.querySelector('.pag[data-p="'+k+'"]');if(!el)return;
  const t1=p.getViewport({scale:1});V.tam[o]=[t1.width,t1.height];const t=tamPag(k);el.style.width=t[0]+'px';el.style.height=t[1]+'px';
- const rot=(p.rotate+giroDe(o))%360,n1=p.getViewport({scale:1,rotation:rot}),vp=p.getViewport({scale:t[0]/n1.width,rotation:rot}),dpr=Math.min(window.devicePixelRatio||1,Math.max(1,2400/vp.width)),c=document.createElement('canvas');
- c.width=Math.floor(vp.width*dpr);c.height=Math.floor(vp.height*dpr);el.innerHTML='';el.appendChild(c);
+ const rot=(p.rotate+giroDe(o))%360,n1=p.getViewport({scale:1,rotation:rot}),vp=p.getViewport({scale:t[0]/n1.width,rotation:rot}),dpr=Math.min(window.devicePixelRatio||1,Math.max(1,2400/vp.width),Math.sqrt(14e6/Math.max(1,vp.width*vp.height)),8000/Math.max(1,vp.height),8000/Math.max(1,vp.width)),c=document.createElement('canvas');
+ c.width=Math.max(1,Math.floor(vp.width*dpr));c.height=Math.max(1,Math.floor(vp.height*dpr));el.innerHTML='';el.appendChild(c);pdfTradPag(k);
  f.tarefa=p.render({canvasContext:c.getContext('2d'),viewport:vp,transform:dpr!==1?[dpr,0,0,dpr,0,0]:null});
  return f.tarefa.promise.then(()=>p.getTextContent()).then(tc=>{if(vez!==pdfVez||!V||V.feito[k]!==f)return;const d=document.createElement('div');d.className='textLayer';d.style.setProperty('--scale-factor',vp.scale);el.appendChild(d);pdfjsLib.renderTextLayer({textContentSource:tc,container:d,viewport:vp})})}).catch(()=>{})}
 // pinça com dois dedos: acompanha na hora e, ao soltar, redesenha as páginas nítidas no novo tamanho
@@ -696,7 +720,7 @@ const soltaP=()=>{clearTimeout(lpp);lpp=null;if(!arp)return;arp.classList.remove
 v.addEventListener('pointerup',soltaP);v.addEventListener('pointercancel',soltaP);
 // opções do PDF (engrenagem)
 function pdfConf(){if(!V||!V.pdf||!V.js)return;const m=pdfMudou(),D=(d,t)=>`<button class="${V.dir===d?'on':''}" data-a="pdfDir" data-v="${d}">${t}</button>`;
-folha(`<b style="overflow-wrap:anywhere">${esc(V.nome)}</b>`+op('pdfDet','Detalhes do arquivo','')+`<span class="sub">Sentido da leitura</span><div class="chips">${D('v','↕ Vertical')}${D('h','↔ Horizontal')}</div>`+(V.dir==='h'?'<span class="sub">Uma folha por vez, centralizada: a próxima vem da direita para a esquerda.</span>':`<span class="sub">Folhas</span><div class="chips"><button class="${V.folha?'':'on'}" data-a="pdfFolha" data-v="">Seguidas</button><button class="${V.folha?'on':''}" data-a="pdfFolha" data-v="1">Uma por vez</button></div><span class="sub">${V.folha?'Uma folha por vez, centralizada: você passa e a próxima sobe.':'As folhas sobem uma atrás da outra.'}</span>`)+op('pdfGirar','Girar todas as páginas','')+op('pdfOrg','Mudar a ordem das páginas','')+(m?(V.cofre?'<span class="sub">Para salvar as mudanças, tire o arquivo do cofre primeiro.</span>':'<span class="sub">Para gravar as mudanças, use o ícone de salvar lá em cima.</span>')+op('pdfDesfaz','Desfazer as mudanças',''):'<span class="sub">Girar e mudar a ordem valem só na tela, até você salvar uma cópia. O arquivo original não muda.</span>')+'')}
+folha(`<b style="overflow-wrap:anywhere">${esc(V.nome)}</b>`+op('pdfDet','Detalhes do arquivo','')+`<span class="sub">Sentido da leitura</span><div class="chips">${D('v','↕ Vertical')}${D('h','↔ Horizontal')}</div>`+(V.dir==='h'?'<span class="sub">Uma folha por vez, centralizada: a próxima vem da direita para a esquerda.</span>':`<span class="sub">Folhas</span><div class="chips"><button class="${V.folha?'':'on'}" data-a="pdfFolha" data-v="">Seguidas</button><button class="${V.folha?'on':''}" data-a="pdfFolha" data-v="1">Uma por vez</button></div><span class="sub">${V.folha?'Uma folha por vez, centralizada: você passa e a próxima sobe.':'As folhas sobem uma atrás da outra.'}</span>`)+(V.cofre?'':op('pdfTrad',V.trad?'Traduzir de novo':'Traduzir este PDF','')+(V.trad?op('pdfTradAlt',V.tradOff?'Mostrar a tradução':'Ocultar a tradução',''):''))+op('pdfGirar','Girar todas as páginas','')+op('pdfOrg','Mudar a ordem das páginas','')+(m?(V.cofre?'<span class="sub">Para salvar as mudanças, tire o arquivo do cofre primeiro.</span>':'<span class="sub">Para gravar as mudanças, use o ícone de salvar lá em cima.</span>')+op('pdfDesfaz','Desfazer as mudanças',''):'<span class="sub">Girar e mudar a ordem valem só na tela, até você salvar uma cópia. O arquivo original não muda.</span>')+'')}
 const pdfData=t=>{const m=/^D:(\d{4})(\d\d)?(\d\d)?/.exec(t||'');return m?dataDe(new Date(+m[1],(+m[2]||1)-1,+m[3]||1).getTime()):''};
 function pdfDetalhes(){if(!V||!V.pdf||!pdfDoc)return;let r={};try{r=JSON.parse(App.pdfInfo())||{}}catch(e){}const vez=pdfVez;
 pdfDoc.getMetadata().catch(()=>({})).then(md=>{if(vez!==pdfVez||!V)return;const i=(md&&md.info)||{},t=V.tam[0]||V.base,cm=x=>(x/72*2.54).toFixed(1).replace('.',','),a4=Math.abs(Math.min(t[0],t[1])-595)<3&&Math.abs(Math.max(t[0],t[1])-842)<3;
@@ -895,6 +919,7 @@ arqVer:i=>{fechar();verCaminho(juntar(A.rel,A.itens[i].n))},
 pdfDir:d=>{if(!V||!V.pdf)return;G.dados.pdfDir=d;salvar();if(V.dir!==d){V.dir=d;V.zoom=1;remontar()}pdfConf()},
 pdfFolha:f2=>{if(!V||!V.pdf)return;G.dados.pdfFolha=!!f2;salvar();if(V.folha!==!!f2){V.folha=!!f2;V.zoom=1;remontar()}pdfConf()},
 pdfGirar:()=>{if(!V||!V.pdf)return;V.ordem.forEach(o=>{V.gira[o]=(giroDe(o)+90)%360});remontar();pdfConf()},
+pdfTrad:()=>{Tp={idioma:(Tp&&Tp.idioma)||G.dados.tvIdioma||'en'};tpFolha()},tpIdioma:v2=>{if(Tp){Tp.idioma=v2;tpFolha()}},tpIr:()=>tpIr(),pdfTradAlt:()=>{if(V&&V.pdf){V.tradOff=!V.tradOff;pdfTradTudo();fechar()}},
 pdfOrg:()=>{if(V&&V.pdf)orgPdf()},pdfDet:()=>pdfDetalhes(),pdfSalvar:()=>{fechar();pdfSalvar(false)},pdfSubst:()=>{fechar();pdfSalvar(true)},
 pdfDesfaz:()=>{if(!V||!V.pdf)return;const o=pgDe(V.pag-1);V.gira={};V.ordem=V.ordem.map((_,i)=>i);fechar();montarPdf();irPag(o)},
 arqPdf:i=>{fechar();let r;try{r=JSON.parse(App.pdfArq(+i))}catch(e){r={erro:true}}abrirPdf(A.itens[i].n,r)},
@@ -1010,6 +1035,7 @@ if(k==='texto'){textoLido(r);return}
 if(k==='iaProg'){iaProgresso(r);return}
 if(k==='tira'){if(V&&V.tira&&r.q){V.tira[r.idx]=r.q;if(V.ctl)pvDesenha()}return}
 if(k==='quadro'){aviso(r.erro?'Não consegui salvar o quadro.':'Foto salva ao lado do vídeo: '+r.nome);G.em=0;return}
+if(k==='traduziuPdf'){Ia=null;iaPilula();tpPronto(r);return desenhar()}
 if(k==='traduziuLeg'){Ia=null;iaPilula();tlPronto(r);return desenhar()}
 if(k==='traduziuImg'){Ia=null;iaPilula();tiPronto(r);return desenhar()}
 if(k==='iaInstalou'||k==='legendou'||k==='traduziu'){const al=Ia&&Ia.alvo;Ia=null;iaPilula();if(al&&al.gal&&G.itens&&G.itens[al.i]&&!r.erro&&!r.cancelado&&!r.vazio&&!r.semPacote&&!r.indisponivel&&!r.semSom){const x=G.itens[al.i];if(k==='legendou'&&!x.g.includes('L'))x.g='L'+x.g;if(k==='traduziu')x.g=x.g.replace(/T[a-z]*/,'')+'T'+(al.de||'')}}

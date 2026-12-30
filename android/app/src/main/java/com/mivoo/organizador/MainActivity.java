@@ -66,6 +66,47 @@ public class MainActivity extends Activity {
   private void progresso(String tipo, double parte, String texto) {
     try { caixa.put("iaProg", new JSONObject().put("tipo", tipo).put("parte", parte).put("texto", texto).toString()); avisar("iaProg"); } catch (Throwable t) { }
   }
+  /**
+   * Lê as linhas de uma imagem (foto ou página de PDF), traduz e devolve cada linha com o lugar exato, a cor do papel
+   * em volta e a cor da letra. Linhas que continuam uma na outra são traduzidas juntas e repartidas de volta.
+   * Devolve null se a pessoa cancelou. "ini" e "fatia" situam esta imagem na barra de progresso.
+   */
+  private JSONArray linhasTraduzidas(Bitmap b, LeitorTexto lt, Tradutor tr, JSONArray pares, StringBuilder txt, double ini, double fatia) throws Exception {
+    java.util.List<java.util.List<TextoTela.Trecho>> blocos = lt.linhas(b);
+    java.util.HashMap<TextoTela.Trecho, Integer> fundo = new java.util.HashMap<TextoTela.Trecho, Integer>();
+    int total = 0;
+    for (java.util.List<TextoTela.Trecho> bl : blocos) for (TextoTela.Trecho t : bl) { fundo.put(t, corFundo(b, t)); if (TextoTela.vale(t.texto)) total++; }
+    JSONArray arr = new JSONArray();
+    int n = 0;
+    for (java.util.List<TextoTela.Trecho> bl : blocos) {
+      java.util.List<String> textos = new java.util.ArrayList<String>();
+      for (TextoTela.Trecho t : bl) textos.add(t.texto);
+      for (int[] u : TextoTela.unidades(textos)) {
+        if (iaParar) return null;
+        if (arr.length() > 1500) break;
+        StringBuilder o = new StringBuilder();
+        float[] larg = new float[u.length];
+        for (int k = 0; k < u.length; k++) { if (k > 0) o.append(' '); o.append(bl.get(u[k]).texto); larg[k] = bl.get(u[k]).w; }
+        String orig = o.toString();
+        if (!TextoTela.vale(orig)) continue;                       // número solto, preço: fica como está
+        String pt = tr.traduzir(TextoTela.paraTraduzir(orig));
+        String[] partes = TextoTela.repartir(pt, larg);
+        for (int k = 0; k < u.length; k++) {
+          TextoTela.Trecho t = bl.get(u[k]);
+          int cor = fundo.get(t);
+          int brilho = (((cor >> 16) & 255) * 299 + ((cor >> 8) & 255) * 587 + (cor & 255) * 114) / 1000;
+          arr.put(new JSONObject().put("x", t.x).put("y", t.y).put("w", t.w).put("h", t.h).put("t", partes[k]).put("g", t.ang > 12 ? 1 : 0)
+              .put("bg", String.format("#%06X", cor & 0xFFFFFF)).put("fg", brilho > 140 ? "#111111" : "#FFFFFF"));
+        }
+        pares.put(new JSONObject().put("o", orig).put("t", pt));
+        txt.append(pt).append("\n");
+        n += u.length;
+        progresso("traduz", ini + fatia * Math.min(1.0, total == 0 ? 1.0 : (double) n / total), pt);
+      }
+    }
+    return arr;
+  }
+
   /** A cor do papel em volta de uma linha de texto: mediana dos pontos logo acima e logo abaixo dela. */
   private static int corFundo(Bitmap b, TextoTela.Trecho t) {
     int W = b.getWidth(), H = b.getHeight();
@@ -1170,52 +1211,81 @@ public class MainActivity extends Activity {
         File f = Converter.origem(raiz(), caminhoPara(daGaleria, p));
         Bitmap b = f == null ? null : Converter.abrirReduzida(f, 2600);
         if (b == null) return "{\"erro\":true}";
-        // cada linha lida, com o lugar exato e a cor do fundo em volta dela (para a tradução cobrir só o texto e sumir no papel)
-        java.util.List<java.util.List<TextoTela.Trecho>> blocos;
-        java.util.HashMap<TextoTela.Trecho, Integer> fundo = new java.util.HashMap<TextoTela.Trecho, Integer>();
-        try {
-          blocos = lt.linhas(b);
-          for (java.util.List<TextoTela.Trecho> bl : blocos) for (TextoTela.Trecho t : bl) fundo.put(t, corFundo(b, t));
-        } finally { b.recycle(); }
-        int total = 0;
-        for (java.util.List<TextoTela.Trecho> bl : blocos) for (TextoTela.Trecho t : bl) if (TextoTela.vale(t.texto)) total++;
-        if (total == 0) return "{\"vazio\":true}";
         try {
           progresso("traduz", 0.05, "");
           tr.abrir(fr ? new File[] { fren, enpt } : new File[] { enpt });
-          JSONArray arr = new JSONArray(), pares = new JSONArray();
+          JSONArray pares = new JSONArray(), arr;
           StringBuilder txt = new StringBuilder();
-          int n = 0;
-          try {
-            for (java.util.List<TextoTela.Trecho> bl : blocos) {
-              java.util.List<String> textos = new java.util.ArrayList<String>();
-              for (TextoTela.Trecho t : bl) textos.add(t.texto);
-              for (int[] u : TextoTela.unidades(textos)) {
-                if (iaParar) return "{\"cancelado\":true}";
-                if (arr.length() > 1500) break;
-                StringBuilder o = new StringBuilder();
-                float[] larg = new float[u.length];
-                for (int k = 0; k < u.length; k++) { if (k > 0) o.append(' '); o.append(bl.get(u[k]).texto); larg[k] = bl.get(u[k]).w; }
-                String orig = o.toString();
-                if (!TextoTela.vale(orig)) continue;                       // número solto, preço: fica como está na imagem
-                String pt = tr.traduzir(TextoTela.paraTraduzir(orig));
-                String[] partes = TextoTela.repartir(pt, larg);
-                for (int k = 0; k < u.length; k++) {
-                  TextoTela.Trecho t = bl.get(u[k]);
-                  int cor = fundo.get(t);
-                  int brilho = (((cor >> 16) & 255) * 299 + ((cor >> 8) & 255) * 587 + (cor & 255) * 114) / 1000;
-                  arr.put(new JSONObject().put("x", t.x).put("y", t.y).put("w", t.w).put("h", t.h).put("t", partes[k]).put("g", t.ang > 12 ? 1 : 0)
-                      .put("bg", String.format("#%06X", cor & 0xFFFFFF)).put("fg", brilho > 140 ? "#111111" : "#FFFFFF"));
-                }
-                pares.put(new JSONObject().put("o", orig).put("t", pt));
-                txt.append(pt).append("\n");
-                n += u.length;
-                progresso("traduz", 0.05 + 0.95 * Math.min(1.0, (double) n / total), pt);
-              }
-            }
-          } finally { tr.fechar(); }
+          try { arr = linhasTraduzidas(b, lt, tr, pares, txt, 0.05, 0.95); } finally { tr.fechar(); b.recycle(); }
+          if (arr == null) return "{\"cancelado\":true}";
+          if (arr.length() == 0) return "{\"vazio\":true}";
           return new JSONObject().put("blocos", arr).put("pares", pares).put("texto", txt.toString().trim()).put("nome", f.getName()).put("galeria", daGaleria).put("p", p).toString();
         } catch (Throwable e) { return new JSONObject().put("erro", true).put("motivo", String.valueOf(e)).toString(); }
+      } });
+    }
+
+    /** A tradução guardada ao lado do PDF que está aberto (JSON), ou vazio. */
+    @JavascriptInterface public String pdfTela() {
+      try {
+        File f = pdfAtual;
+        File l = f == null || pdfDoCofre ? null : arquivoTela(f);
+        return l != null && l.isFile() && l.length() < 8 * 1024 * 1024 ? lerArquivo(l, 8 * 1024 * 1024) : "";
+      } catch (Throwable t) { return ""; }
+    }
+
+    /**
+     * Traduz o PDF que está aberto, página por página: desenha a página, lê as linhas, traduz e guarda ao lado do PDF
+     * cada linha com o lugar dela. O PDF não é alterado; o leitor do app mostra a tradução por cima.
+     */
+    @JavascriptInterface public void traduzirPdf(final String idioma) {
+      tarefaIa("traduziuPdf", new java.util.concurrent.Callable<String>() { public String call() throws Exception {
+        LeitorTexto lt = leitor();
+        Tradutor tr = tradutor();
+        if (lt == null || tr == null) return "{\"indisponivel\":true}";
+        boolean fr = "fr".equals(idioma);
+        File enpt = Pacotes.instalado(baseIa(), "traducao-en-pt"), fren = fr ? Pacotes.instalado(baseIa(), "traducao-fr-en") : null;
+        if (enpt == null || (fr && fren == null)) return "{\"semPacote\":true}";
+        final File f = pdfAtual;
+        if (f == null || pdfDoCofre || !f.isFile()) return "{\"erro\":true}";
+        long t0 = System.currentTimeMillis();
+        File tmp = null;
+        PdfRenderer pr = null;
+        try {
+          pr = new PdfRenderer(ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY));
+          int n = pr.getPageCount(), feitas = Math.min(n, 80), linhas = 0;
+          tr.abrir(fr ? new File[] { fren, enpt } : new File[] { enpt });
+          JSONArray pags = new JSONArray();
+          StringBuilder amostra = new StringBuilder();
+          try {
+            for (int i = 0; i < feitas; i++) {
+              PdfRenderer.Page pg = pr.openPage(i);
+              Bitmap b;
+              try {
+                double e = 1800.0 / Math.max(1, pg.getWidth());
+                if (pg.getWidth() * e * pg.getHeight() * e > 9e6) e = Math.sqrt(9e6 / ((double) pg.getWidth() * pg.getHeight()));
+                b = Bitmap.createBitmap(Math.max(1, (int) (pg.getWidth() * e)), Math.max(1, (int) (pg.getHeight() * e)), Bitmap.Config.ARGB_8888);
+                b.eraseColor(0xFFFFFFFF);
+                pg.render(b, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
+              } finally { pg.close(); }
+              JSONArray pares = new JSONArray(), arr;
+              try { arr = linhasTraduzidas(b, lt, tr, pares, new StringBuilder(), (double) i / feitas, 1.0 / feitas); } finally { b.recycle(); }
+              if (arr == null) return "{\"cancelado\":true}";
+              pags.put(arr);
+              linhas += arr.length();
+              for (int k = 0; k < pares.length() && amostra.length() < 500; k++) amostra.append(pares.getJSONObject(k).getString("o")).append("\n→ ").append(pares.getJSONObject(k).getString("t")).append("\n\n");
+            }
+          } finally { tr.fechar(); }
+          if (linhas == 0) return "{\"vazio\":true}";
+          File fim = arquivoTela(f);
+          tmp = new File(f.getParentFile(), ".organizador-" + System.nanoTime() + ".parte");
+          FileOutputStream o = new FileOutputStream(tmp);
+          try { o.write(new JSONObject().put("v", 2).put("tipo", "pdf").put("de", fr ? "fr" : "en").put("paginas", pags).toString().getBytes("UTF-8")); o.getFD().sync(); } finally { o.close(); }
+          if (fim.exists() && !fim.delete()) { tmp.delete(); return "{\"erro\":true}"; }
+          if (!tmp.renameTo(fim)) { tmp.delete(); return "{\"erro\":true}"; }
+          listaAtual = null;
+          return new JSONObject().put("paginas", feitas).put("total", n).put("linhas", linhas).put("seg", (System.currentTimeMillis() - t0) / 1000).put("amostra", amostra.toString().trim()).toString();
+        } catch (Throwable e) { if (tmp != null) tmp.delete(); return new JSONObject().put("erro", true).put("motivo", String.valueOf(e)).toString(); }
+        finally { try { if (pr != null) pr.close(); } catch (Throwable e) { } }
       } });
     }
 
