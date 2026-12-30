@@ -1033,6 +1033,20 @@ public class MainActivity extends Activity {
 
     @JavascriptInterface public void iaCancelar() { iaParar = true; }
 
+    /** A legenda (.srt) mais nova que estiver ao lado de um vídeo da galeria, para mostrar por cima dele. Vazio se não houver. */
+    @JavascriptInterface public String legendaDe(int idx) {
+      try {
+        File f = Converter.origem(raiz(), caminhoPara(true, idx));
+        File l = f == null ? null : Srt.aoLado(f);
+        if (l == null) return "";
+        byte[] b = new byte[(int) Math.min(l.length(), 400 * 1024)];
+        FileInputStream in = new FileInputStream(l);
+        int n = 0;
+        try { while (n < b.length) { int k = in.read(b, n, b.length - n); if (k < 0) break; n += k; } } finally { in.close(); }
+        return new String(b, 0, n, "UTF-8");
+      } catch (Throwable t) { return ""; }
+    }
+
     /** Ouve um vídeo ou áudio da última lista e grava a legenda .srt ao lado dele. */
     @JavascriptInterface public void legendar(final boolean daGaleria, final int p, final String idioma, final String pacote) {
       tarefaIa("legendou", new java.util.concurrent.Callable<String>() { public String call() throws Exception {
@@ -1065,8 +1079,9 @@ public class MainActivity extends Activity {
           FileOutputStream o = new FileOutputStream(tmp);
           try { o.write(s.toString().getBytes("UTF-8")); o.getFD().sync(); } finally { o.close(); }
           if (!tmp.renameTo(fim)) { tmp.delete(); return "{\"erro\":true}"; }
-          esquecer(); listaAtual = null;
-          return new JSONObject().put("saida", fim.getName()).put("falas", s.falas()).put("seg", (System.currentTimeMillis() - t0) / 1000).put("dur", som.segundos()).put("galeria", daGaleria).toString();
+          if (!daGaleria) listaAtual = null;
+          String txt = s.toString();
+          return new JSONObject().put("texto", txt.length() > 200000 ? txt.substring(0, 200000) : txt).put("saida", fim.getName()).put("falas", s.falas()).put("seg", (System.currentTimeMillis() - t0) / 1000).put("dur", som.segundos()).put("galeria", daGaleria).toString();
         } catch (Throwable t) { if (tmp != null) tmp.delete(); return new JSONObject().put("erro", true).put("motivo", String.valueOf(t)).toString(); }
         finally { som.fechar(); }
       } });

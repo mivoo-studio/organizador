@@ -36,6 +36,22 @@ public final class Srt {
     ultimoFim = fim;
   }
 
+  /** A legenda mais nova ao lado do arquivo: "nome.srt" ou "nome (2).srt". Null se não houver. */
+  public static java.io.File aoLado(java.io.File midia) {
+    java.io.File d = midia.getParentFile();
+    String n = midia.getName(), base = n.lastIndexOf('.') > 0 ? n.substring(0, n.lastIndexOf('.')) : n;
+    String[] l = d == null ? null : d.list();
+    java.io.File melhor = null;
+    if (l != null) for (String x : l) {
+      if (!x.toLowerCase(Locale.ROOT).endsWith(".srt") || !x.startsWith(base)) continue;
+      String meio = x.substring(base.length(), x.length() - 4);
+      if (!meio.isEmpty() && !meio.matches(" \\(\\d+\\)")) continue;
+      java.io.File f = new java.io.File(d, x);
+      if (f.isFile() && (melhor == null || f.lastModified() > melhor.lastModified())) melhor = f;
+    }
+    return melhor;
+  }
+
   public int falas() { return blocos.size(); }
 
   @Override public String toString() {

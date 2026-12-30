@@ -36,3 +36,14 @@ public class T8 {
     Pacotes.apagar(p); ok(Pacotes.instalado(base, "legendas-rapido") == null, "remove o pacote");
   }
 }
+class T8b {
+  public static void main(String[] a) throws Exception {
+    java.io.File d = new java.io.File(a[0], "leg"); d.mkdirs();
+    java.io.File v = new java.io.File(d, "clipe.mp4"); v.createNewFile();
+    T8.ok(com.mivoo.organizador.Srt.aoLado(v) == null, "sem legenda ao lado: nada");
+    String[] n = { "clipe.srt", "clipe (2).srt", "clipe final.srt", "clipe.txt", "outro.srt" };
+    long t = 1700000000000L;
+    for (String x : n) { java.io.File f = new java.io.File(d, x); f.createNewFile(); f.setLastModified(t += 60000); }
+    T8.ok(com.mivoo.organizador.Srt.aoLado(v).getName().equals("clipe (2).srt"), "pega a legenda mais nova do mesmo vídeo e ignora as de outros nomes");
+  }
+}

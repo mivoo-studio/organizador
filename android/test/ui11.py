@@ -36,7 +36,15 @@ with sync_playwright() as p:
   ck('manda legendar com idioma e pacote',E('window.__c')[-1]==['legendar',False,0,'fr','legendas-rapido'],str(E('window.__c')[-1]))
   ck('progresso: porcentagem, falas e última fala como texto','42%' in g.inner_text('#iat') and '7 falas' in g.inner_text('#iat') and g.inner_text('#iau')=='<b>fala</b> de teste' and g.locator('#iau b').count()==0)
   g.tap('#f [data-a=iaCancelar]'); W(150); ck('cancelar avisa o app',['cancelar'] in E('window.__c') and 'Parando' in g.inner_text('#iat'))
-  E("window.__fim({saida:'rap.srt',falas:31,seg:140,dur:200,galeria:false})"); W(500); t=g.inner_text('#f'); ck('fim: mostra o nome, as falas e o tempo','Legenda pronta' in t and 'rap.srt' in t and '31 falas' in t and '2 min' in t,t.replace('\n','|')[:160])
+  E("window.__fim({saida:'rap.srt',falas:31,seg:140,dur:200,galeria:false,texto:'1\\n00:00:01,000 --> 00:00:02,500\\nPrimeira <b>fala</b>\\n'})"); W(500); t=g.inner_text('#f'); ck('fim: mostra o nome, as falas e o tempo','Legenda pronta' in t and 'rap.srt' in t and '31 falas' in t and '2 min' in t,t.replace('\n','|')[:160])
+  g.tap('#f [data-a=legVer]'); W(300); ck('Ver a legenda mostra o texto do .srt','00:00:01,000 --> 00:00:02,500' in g.inner_text('#f') and g.locator('#f .txt b').count()==0)
+  c2=E("srtLer('1\\n00:00:01,000 --> 00:00:02,500\\nOi\\nmundo\\n\\n2\\r\\n00:01:00,250 --> 00:01:03,000\\r\\nSegunda\\n\\nlixo sem tempo\\n')")
+  ck('lê o .srt (tempos, duas linhas, ignora bloco sem tempo)',c2==[[1,2.5,'Oi\nmundo'],[60.25,63,'Segunda']],str(c2))
+  ck('acha a fala do instante',E("[srtEm(srtLer('1\\n00:00:01,000 --> 00:00:02,500\\nOi'),1.7),srtEm(srtLer('1\\n00:00:01,000 --> 00:00:02,500\\nOi'),5)]")==['Oi',''])
+  r=E("""(()=>{const sv=V;V={l:[7],p:0,cofre:false};App.legendaDe=i=>i===7?'1\\n00:00:01,000 --> 00:00:02,500\\n<i>Yo</i>':'';const h=document.getElementById('v');const eraH=h.hidden;const sl=document.createElement('div');sl.className='sl';const v=document.createElement('video');sl.appendChild(v);h.appendChild(sl);
+   const em=t=>{Object.defineProperty(v,'currentTime',{value:t,configurable:true});v.dispatchEvent(new Event('timeupdate'));const d=sl.querySelector('.leg');return d?[d.textContent,d.hidden,d.children.length]:null};
+   const o=[em(1.5),em(4)];sl.remove();V=sv;return o})()""")
+  ck('vídeo tocando: a fala aparece por cima na hora certa e some depois, como texto',r==[['<i>Yo</i>',False,0],['',True,0]],str(r))
   for r,frase in (({'vazio':True},'Não encontrei fala'),({'semSom':True},'Não achei som'),({'erro':True,'motivo':'<i>x</i>'},'Não consegui criar')):
     E("r=>window.__fim(r)",r); W(350); ck('aviso: '+frase,frase in g.inner_text('#f') and g.locator('#f i:not(.pux)').count()==0)
   E("window.__est.ocupado=true"); E("legAbrir(false,0)"); W(300); ck('não começa duas tarefas de IA ao mesmo tempo','Já tem uma tarefa' in g.inner_text('#f')); E("window.__est.ocupado=false")
