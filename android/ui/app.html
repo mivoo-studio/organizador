@@ -657,7 +657,8 @@ const antigo=()=>{if(V&&V.pdf&&vez===pdfVez){V.js=false;verP();pedirPagina()}}; 
 if(!r.tam)return antigo();
 carregarPdfjs().then(lib=>{if(vez!==pdfVez)return;
  const tr=new lib.PDFDataRangeTransport(r.tam,null);
- tr.requestDataRange=(ini,fim)=>{setTimeout(()=>{if(vez!==pdfVez)return;let d;try{d=deB64(App.pdfLer(ini,fim-ini))}catch(e){d=new Uint8Array(0)}tr.onDataRange(ini,d)},0)};
+ // o leitor às vezes pede um pedaço grande de uma vez (uma foto inteira de página); a ponte só entrega até 4 MB por pedido, então busca de 1 em 1 MB e junta
+   tr.requestDataRange=(ini,fim)=>{setTimeout(()=>{if(vez!==pdfVez)return;let d;try{const n=fim-ini;if(n<=1048576)d=deB64(App.pdfLer(ini,n));else{d=new Uint8Array(n);let p=0;while(p<n){const parte=deB64(App.pdfLer(ini+p,Math.min(1048576,n-p)));if(!parte.length)break;d.set(parte,p);p+=parte.length}if(p<n)d=d.subarray(0,p)}}catch(e){d=new Uint8Array(0)}tr.onDataRange(ini,d)},0)};
  return lib.getDocument({range:tr,rangeChunkSize:262144,disableStream:true,disableAutoFetch:true,isEvalSupported:false,useSystemFonts:true}).promise.then(doc=>{
   if(vez!==pdfVez){doc.destroy();return}pdfDoc=doc;V.n=doc.numPages;V.ordem=Array.from({length:V.n},(_,i)=>i);
   return doc.getPage(1).then(p=>{if(vez!==pdfVez)return;const t=p.getViewport({scale:1});V.base=[t.width,t.height];montarPdf();if(V.ir){irPag(Math.min(V.n-1,V.ir));V.ir=0}})})}).catch(antigo)}
