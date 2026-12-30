@@ -73,6 +73,20 @@ with sync_playwright() as p:
   sv=json.loads(g.evaluate('window.__salvo') or '{}'); ck('ao terminar leva a tradução junto (página girada fica sem faixas) e abre a cópia',sv.get('paginas')==[[]] and g.evaluate('V.nome')=='manual (editado).pdf' and g.evaluate('!!V.salvando')==False,str(sv)[:120]+str(g.evaluate('V.nome')))
   g.evaluate("V.ordem=[0];V.gira={0:90};V.salvando=false;App.pdfInfo=()=>JSON.stringify({tam:733.2e6,cofre:false});void pdfSalvar(false)"); g.wait_for_timeout(300); g.evaluate("window.__ev('salvouPdfG',{erro:'espaco'})"); g.wait_for_timeout(300)
   ck('sem espaço: avisa o motivo e diz que o original continua igual','Falta espaço' in g.inner_text('#f') and 'original continua igual' in g.inner_text('#f') and g.evaluate('!!V.salvando')==False,g.inner_text('#f')[:160])
+  # deixar mais leve
+  g.evaluate("fechar();window.__lv=0;App.pdfAliviar=()=>{window.__lv++;return true};pdfConf()"); g.wait_for_timeout(300)
+  ck('engrenagem do PDF oferece Deixar o PDF mais leve','Deixar o PDF mais leve' in g.inner_text('#f'))
+  g.tap('#f [data-a=pdfLeve]'); g.wait_for_timeout(300); ck('começa em segundo plano e avisa que é cópia',g.evaluate('window.__lv')==1 and 'Deixando mais leve' in g.inner_text('#f') and 'original continua igual' in g.inner_text('#f') and 'Parar' in g.inner_text('#f'),g.inner_text('#f')[:120])
+  g.evaluate("window.__ev('levePdf',{feita:3,total:9})"); g.wait_for_timeout(200); ck('mostra a página em que está',g.inner_text('#lvp')=='Página 3 de 9',g.inner_text('#lvp'))
+  g.evaluate("window.__ev('levouPdf',{nome:'manual (leve).pdf',tam:240e6,antes:733.2e6,fotos:264,substituiu:false})"); g.wait_for_timeout(300); t=g.inner_text('#f')
+  ck('fim: mostra antes e depois, o nome da cópia e oferece abrir','733,2 MB → 240,0 MB' in t and '264 fotos regravadas' in t and 'manual (leve).pdf' in t and 'Abrir a cópia' in t and 'original continua igual' in t,t.replace('\n','|'))
+  g.tap('#f [data-a=pdfLeveAbrir]'); g.wait_for_timeout(1200); ck('abrir a cópia leva para ela',g.evaluate('V.nome')=='manual (leve).pdf',str(g.evaluate('V.nome')))
+  g.evaluate("pdfLeve()"); g.wait_for_timeout(200); g.evaluate("window.__ev('levouPdf',{erro:'nada'})"); g.wait_for_timeout(300); ck('PDF só de texto: explica e não cria cópia','não tem fotos' in g.inner_text('#f') and 'original continua igual' in g.inner_text('#f'),g.inner_text('#f')[:140])
+  g.evaluate("pdfLeve()"); g.wait_for_timeout(200); g.evaluate("window.__ev('levouPdf',{erro:'pouco'})"); g.wait_for_timeout(300); ck('quando quase não diminui, não cria a cópia','Não valeu a pena' in g.inner_text('#f'),g.inner_text('#f')[:140])
+  # miniaturas ficam na memória enquanto o PDF está aberto
+  g.evaluate("fechar();minisPdf()"); g.wait_for_timeout(2500); q1=g.evaluate("Object.keys(V.mm||{}).length"); g.evaluate("minisPdf()"); g.wait_for_timeout(200)
+  g.evaluate("window.__gp=0;const og=pdfDoc.getPage.bind(pdfDoc);window.__pg=[];minisPdf()"); g.wait_for_timeout(900)
+  ck('a grade guarda as miniaturas e, ao voltar, elas aparecem prontas',q1>=1 and g.evaluate("[...document.querySelectorAll('#pm canvas')].every(c=>c.width>100)"),str(q1)+str(g.evaluate("[...document.querySelectorAll('#pm canvas')].map(c=>c.width)")))
   ck('sem erro de script (arquivo grande)',not er,str(er[:3])); g.context.close()
   # página muito alta
   g,er=abre(alto,1); g.tap('[data-a=arqToque]'); g.wait_for_selector('.pag canvas',timeout=20000); g.wait_for_timeout(2500)

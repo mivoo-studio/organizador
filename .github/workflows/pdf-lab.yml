@@ -24,7 +24,7 @@ jobs:
           sed 's/com\.tom_roush\.pdfbox/org.apache.pdfbox/g' android/app/src/ia/java/com/mivoo/organizador/EditorPdfBox.java > lab/src/com/mivoo/organizador/EditorPdfBox.java
           cp testes-ia/pdf/Lab.java lab/src/
           javac -cp 'lab/jar/*' -d lab/out lab/src/Lab.java lab/src/com/mivoo/organizador/*.java
-          java -Xmx96m -cp 'lab/out:lab/jar/*' Lab lab/dados resultado/relatorio.md
+          java -Xmx160m -Djava.awt.headless=true -cp 'lab/out:lab/jar/*' Lab lab/dados resultado/relatorio.md
       - name: Guardar o relatório no ramo testes-ia-pdf
         if: always()
         run: |

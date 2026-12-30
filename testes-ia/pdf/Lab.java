@@ -85,6 +85,72 @@ public class Lab {
       ck("PDF de " + g.length() / 1048576 + " MB regravado com " + Runtime.getRuntime().maxMemory() / 1048576 + " MB de memória liberada: 50 páginas na ordem certa", certo && new String(ini, "ISO-8859-1").startsWith("% grande-59-"), "levou " + seg + " s; saiu com " + h.length() / 1048576 + " MB");
       ck("o tamanho caiu na proporção das páginas apagadas", h.length() < g.length() * 0.86 && h.length() > g.length() * 0.80, "");
       String[] sobra = tmp.list(); ck("o rascunho em disco é apagado no fim", sobra == null || sobra.length == 0, sobra == null ? "" : Arrays.toString(sobra));
+
+      // 3) deixar mais leve: fotos regravadas, o resto igual
+      File l = new File(dir, "fotos.pdf"), m = new File(dir, "fotos-leve.pdf");
+      d = new PDDocument();
+      java.awt.image.BufferedImage[] im = new java.awt.image.BufferedImage[3];
+      Random rd = new Random(3);
+      for (int k = 0; k < 3; k++) {       // "folhas" com papel manchado e linhas escuras, cada uma de uma cor
+        im[k] = new java.awt.image.BufferedImage(1200, 1700, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        for (int yy = 0; yy < 1700; yy++) for (int xx = 0; xx < 1200; xx++) {
+          int base = 200 + rd.nextInt(30), r0 = base - (k == 0 ? 60 : 0), g0 = base - (k == 1 ? 60 : 0), b0 = base - (k == 2 ? 60 : 0);
+          if (yy % 40 < 6 && xx > 100 && xx < 1100 && (xx / 30) % 3 != 0) { r0 = g0 = b0 = 30; }
+          im[k].setRGB(xx, yy, (r0 << 16) | (g0 << 8) | b0);
+        }
+      }
+      org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject[] xo = new org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject[3];
+      for (int k = 0; k < 3; k++) xo[k] = org.apache.pdfbox.pdmodel.graphics.image.JPEGFactory.createFromImage(d, im[k], 1.0f);
+      java.awt.image.BufferedImage peq = new java.awt.image.BufferedImage(60, 60, java.awt.image.BufferedImage.TYPE_INT_RGB);
+      org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject xp = org.apache.pdfbox.pdmodel.graphics.image.JPEGFactory.createFromImage(d, peq, 0.9f);
+      int[] qual = {0, 1, 2, 0};          // a 4ª página repete a foto da 1ª
+      for (int k = 0; k < 4; k++) {
+        PDPage q = new PDPage(new PDRectangle(600, 850)); d.addPage(q);
+        PDPageContentStream cs = new PDPageContentStream(d, q);
+        cs.drawImage(xo[qual[k]], 0, 0, 600, 850);
+        if (k == 0) cs.drawImage(xp, 10, 10, 30, 30);
+        cs.close();
+      }
+      d.save(l); d.close();
+      final int[] chamadas = {0}; final List<String> passos = new ArrayList<String>();
+      EditorPdf.Foto foto = new EditorPdf.Foto() { public byte[] refazer(byte[] jpeg, int larg, int alt) {
+        try {
+          chamadas[0]++;
+          java.awt.image.BufferedImage bi = javax.imageio.ImageIO.read(new ByteArrayInputStream(jpeg));
+          if (bi == null || bi.getWidth() != larg || bi.getHeight() != alt) return null;
+          javax.imageio.ImageWriter wr = javax.imageio.ImageIO.getImageWritersByFormatName("jpeg").next();
+          javax.imageio.ImageWriteParam pr = wr.getDefaultWriteParam(); pr.setCompressionMode(javax.imageio.ImageWriteParam.MODE_EXPLICIT); pr.setCompressionQuality(0.85f);
+          ByteArrayOutputStream bo = new ByteArrayOutputStream();
+          wr.setOutput(javax.imageio.ImageIO.createImageOutputStream(bo)); wr.write(null, new javax.imageio.IIOImage(bi, null, null), pr); wr.dispose();
+          return bo.toByteArray();
+        } catch (Exception e) { return null; }
+      } };
+      byte[] antesL = java.nio.file.Files.readAllBytes(l.toPath());
+      long[] q = ed.aliviar(l, m, tmp, foto, new EditorPdf.Passo() { public boolean pagina(int f, int t) { passos.add(f + "/" + t); return true; } });
+      ck("o original não mudou em nada", Arrays.equals(antesL, java.nio.file.Files.readAllBytes(l.toPath())), "");
+      ck("3 fotos regravadas (a repetida uma vez só; a pequena fica como está)", q[0] == 3 && chamadas[0] == 3 && q[2] < q[1], "trocadas " + q[0] + ", chamadas " + chamadas[0] + ", fotos " + q[1] / 1024 + " KB -> " + q[2] / 1024 + " KB");
+      ck("avisa o andamento página a página", passos.toString().equals("[1/4, 2/4, 3/4, 4/4]"), passos.toString());
+      ck("o arquivo ficou bem menor", m.length() < l.length() * 0.7, l.length() / 1024 + " KB -> " + m.length() / 1024 + " KB");
+      PDDocument d1 = PDDocument.load(l), d2 = PDDocument.load(m);
+      double pior = 0; boolean mesmas = d2.getNumberOfPages() == 4;
+      for (int k = 0; k < 4 && mesmas; k++) {
+        java.awt.image.BufferedImage r1 = new org.apache.pdfbox.rendering.PDFRenderer(d1).renderImageWithDPI(k, 72), r2 = new org.apache.pdfbox.rendering.PDFRenderer(d2).renderImageWithDPI(k, 72);
+        mesmas = r1.getWidth() == r2.getWidth() && r1.getHeight() == r2.getHeight();
+        long soma = 0; int cont = 0;
+        for (int yy = 0; yy < r1.getHeight() && mesmas; yy += 2) for (int xx = 0; xx < r1.getWidth(); xx += 2) {
+          int c1 = r1.getRGB(xx, yy), c2 = r2.getRGB(xx, yy);
+          soma += Math.abs(((c1 >> 16) & 255) - ((c2 >> 16) & 255)) + Math.abs(((c1 >> 8) & 255) - ((c2 >> 8) & 255)) + Math.abs((c1 & 255) - (c2 & 255)); cont += 3;
+        }
+        pior = Math.max(pior, soma / (double) Math.max(1, cont));
+      }
+      int ladoFoto = 0; for (COSName nm : d2.getPage(1).getResources().getXObjectNames()) ladoFoto = ((org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject) d2.getPage(1).getResources().getXObject(nm)).getWidth();
+      d1.close(); d2.close();
+      ck("a cópia abre, tem as 4 páginas e desenha igual à original (diferença média por cor, de 0 a 255)", mesmas && pior < 4, String.format("%.2f", pior));
+      ck("as fotos continuam com os mesmos pontos (1200 de largura)", ladoFoto == 1200, "" + ladoFoto);
+      String semFoto; try { ed.aliviar(a, new File(dir, "n.pdf"), tmp, foto, null); semFoto = "passou"; } catch (Exception e) { semFoto = String.valueOf(e.getMessage()); }
+      ck("PDF sem fotos: recusa com o motivo e não grava nada", "nada".equals(semFoto) && !new File(dir, "n.pdf").exists(), semFoto);
+      String parou; try { ed.aliviar(l, new File(dir, "p.pdf"), tmp, foto, new EditorPdf.Passo() { public boolean pagina(int f, int t) { return f < 2; } }); parou = "passou"; } catch (Exception e) { parou = String.valueOf(e.getMessage()); }
+      ck("parar no meio não deixa arquivo", "cancelado".equals(parou) && !new File(dir, "p.pdf").exists(), parou);
     } catch (Throwable t) { erros++; StringWriter w = new StringWriter(); t.printStackTrace(new PrintWriter(w)); rel.append("\nERRO no meio: \n```\n").append(w).append("\n```\n"); }
     rel.append("\nTOTAL ok ").append(ok).append(" erros ").append(erros).append("\n");
     try (Writer w = new OutputStreamWriter(new FileOutputStream(x[1]), "UTF-8")) { w.write(rel.toString()); }

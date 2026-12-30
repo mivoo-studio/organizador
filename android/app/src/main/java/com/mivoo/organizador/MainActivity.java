@@ -182,7 +182,7 @@ public class MainActivity extends Activity {
   private long gravaTotal;
   /** Fecha a gravação em andamento; o provisório só sobrevive se já ganhou o nome final. */
   /** O provisório já está gravado: dá o nome final. Sem substituir vira "nome (editado).pdf"; substituindo, o original vai antes para a lixeira do app. */
-  private String darNome(boolean substituir) throws Exception {
+  private String darNome(boolean substituir, String marca) throws Exception {
     File fim = null;
     boolean trocou = false;
     if (substituir) {
@@ -191,14 +191,31 @@ public class MainActivity extends Activity {
       if (p.startsWith(rp) && Lixeira.mover(r, p.substring(rp.length())) && !orig.exists() && gravaTmp.renameTo(orig)) { fim = orig; trocou = true; }
     }
     if (fim == null) {
-      fim = Arquivos.copiaLivre(gravaDe, "editado");
+      fim = Arquivos.copiaLivre(gravaDe, marca);
       if (fim == null || fim.exists() || !gravaTmp.renameTo(fim)) { soltarGravacao(false); return "{\"erro\":true}"; }
     }
     gravaTmp = null; gravaFim = fim;
     ultimoMapa = null; ultimosDups = null; ultimo = null; ultimaGaleria = null;
     return new JSONObject().put("nome", fim.getName()).put("tam", fim.length()).put("substituiu", trocou).toString();
   }
-  private volatile boolean gravandoGrande;
+  private volatile boolean gravandoGrande, leveParar;
+  /** Regrava uma foto JPEG com qualidade 85, do mesmo tamanho em pontos. null = não deu ou não convém (deixa a original). */
+  static byte[] fotoLeve(byte[] jpeg, int larg, int alt) {
+    try {
+      android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+      o.inJustDecodeBounds = true;
+      android.graphics.BitmapFactory.decodeByteArray(jpeg, 0, jpeg.length, o);
+      if (o.outWidth != larg || o.outHeight != alt || (long) larg * alt > 60000000L) return null;
+      o = new android.graphics.BitmapFactory.Options();
+      o.inPreferredConfig = Bitmap.Config.ARGB_8888;
+      Bitmap b = android.graphics.BitmapFactory.decodeByteArray(jpeg, 0, jpeg.length, o);
+      if (b == null) return null;
+      java.io.ByteArrayOutputStream s = new java.io.ByteArrayOutputStream(jpeg.length / 3);
+      boolean ok = b.compress(Bitmap.CompressFormat.JPEG, 85, s);
+      b.recycle();
+      return ok ? s.toByteArray() : null;
+    } catch (Throwable t) { return null; }
+  }
   private EditorPdf editorPdf() {
     try {
       try { Class.forName("com.tom_roush.pdfbox.android.PDFBoxResourceLoader").getMethod("init", android.content.Context.class).invoke(null, getApplicationContext()); } catch (Throwable t) { }
@@ -1711,7 +1728,7 @@ public class MainActivity extends Activity {
           if (de.getParentFile().getUsableSpace() < de.length() * 2 + 200L * 1024 * 1024) throw new Exception("espaco");
           ed.salvar(de, tmp, n, ordem, giro, rasc);
           if (tmp.length() < 20) throw new Exception("vazio");
-          synchronized (travaPdf) { gravaDe = de; gravaTmp = tmp; r = darNome(substituir); }
+          synchronized (travaPdf) { gravaDe = de; gravaTmp = tmp; r = darNome(substituir, "editado"); }
         } catch (Throwable t) {
           tmp.delete();
           synchronized (travaPdf) { gravaTmp = null; gravaDe = null; }
@@ -1724,6 +1741,54 @@ public class MainActivity extends Activity {
       return true;
     }
 
+    /**
+     * Cópia mais leve do PDF aberto: as fotos são regravadas com compressão melhor, do mesmo tamanho em pontos.
+     * Em segundo plano; avisa o andamento com "levePdf" e o fim com "levouPdf". O original não é tocado.
+     */
+    @JavascriptInterface public boolean pdfAliviar() {
+      final EditorPdf ed = editorPdf();
+      if (ed == null) return false;
+      final File de, tmp;
+      synchronized (travaPdf) {
+        if (gravandoGrande) return false;
+        soltarGravacao(false);
+        de = pdfAtual;
+        if (de == null || pdfDoCofre || !de.isFile()) return false;
+        tmp = new File(de.getParentFile(), ".organizador-" + System.currentTimeMillis() + ".parte");
+        gravandoGrande = true; leveParar = false;
+      }
+      new Thread(new Runnable() { public void run() {
+        String r;
+        File rasc = new File(getCacheDir(), "pdf");
+        final long antes = de.length();
+        telaAcesa(true);
+        try {
+          rasc.mkdirs(); limparPasta(rasc);
+          if (de.getParentFile().getUsableSpace() < antes * 2 + 200L * 1024 * 1024) throw new Exception("espaco");
+          final long[] ult = {0};
+          long[] q = ed.aliviar(de, tmp, rasc, new EditorPdf.Foto() { public byte[] refazer(byte[] jpeg, int larg, int alt) { return fotoLeve(jpeg, larg, alt); } },
+            new EditorPdf.Passo() { public boolean pagina(int feita, int total) {
+              long agora = System.currentTimeMillis();
+              if (agora - ult[0] > 400 || feita == total) { ult[0] = agora; caixa.put("levePdf", "{\"feita\":" + feita + ",\"total\":" + total + "}"); avisar("levePdf"); }
+              return !leveParar;
+            } });
+          if (tmp.length() < 20) throw new Exception("vazio");
+          if (tmp.length() > antes * 0.9) throw new Exception("pouco");
+          synchronized (travaPdf) { gravaDe = de; gravaTmp = tmp; r = darNome(false, "leve"); }
+          r = new JSONObject(r).put("antes", antes).put("fotos", q[0]).toString();
+        } catch (Throwable t) {
+          tmp.delete();
+          synchronized (travaPdf) { gravaTmp = null; gravaDe = null; }
+          String m = String.valueOf(t.getMessage());
+          String qual = "senha".equals(m) || "nada".equals(m) || "pouco".equals(m) || "espaco".equals(m) || "cancelado".equals(m) ? m : t instanceof OutOfMemoryError ? "memoria" : "erro";
+          r = "{\"erro\":\"" + qual + "\"}";
+        } finally { limparPasta(rasc); gravandoGrande = false; telaAcesa(false); }
+        caixa.put("levouPdf", r); avisar("levouPdf");
+      } }).start();
+      return true;
+    }
+    @JavascriptInterface public void pdfAliviarParar() { leveParar = true; }
+
     /** Termina a gravação. Sem substituir: vira "nome (editado).pdf". Substituindo: o original vai antes para a lixeira do app (dá para restaurar) e o novo fica com o nome dele. */
     @JavascriptInterface public String pdfSalvarFim(boolean ok, boolean substituir) {
       synchronized (travaPdf) {
@@ -1731,7 +1796,7 @@ public class MainActivity extends Activity {
           if (!ok || gravaSaida == null || gravaTotal < 20) { soltarGravacao(false); return "{\"erro\":true}"; }
           gravaSaida.getFD().sync();
           gravaSaida.close(); gravaSaida = null;
-          return darNome(substituir);
+          return darNome(substituir, "editado");
         } catch (Throwable t) { soltarGravacao(false); return "{\"erro\":true}"; }
       }
     }
