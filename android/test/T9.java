@@ -22,6 +22,32 @@ public class T9 {
     StringBuilder s = new StringBuilder();
     for (TextoTela.Fala x : f) s.append(x.o).append('@').append(x.a).append('-').append(x.z).append(';');
     ok(s.toString().equals("Hello there@0.5-2.5;@canal@0.5-3.5;How are you?@2.5-3.5;Hello there@4.0-4.5;"), "junta os quadros em falas com começo e fim: " + s);
+    // legenda de verdade (reta, no centro, sempre na mesma altura) no meio de texto de cenário
+    TextoTela.Agrupador h = new TextoTela.Agrupador();
+    String[] leg = { "BONJOUR BONJOUR", "POUR UNE SEULE", "PERSONNE OUI", "EXACTEMENT ÇA VA", "VOUS ALLEZ BIEN" };
+    for (int i = 0; i < 20; i++) {
+      double tt = i * 0.25;
+      List<TextoTela.Trecho> q = new ArrayList<TextoTela.Trecho>();
+      q.add(new TextoTela.Trecho(leg[i / 4], 0.25f, 0.76f, 0.5f, 0.035f, 0.5f, 0.035f));
+      if (i > 6) q.add(new TextoTela.Trecho("MEMENTO", 0.6f, 0.3f + i * 0.01f, 0.1f, 0.2f, 78f, 0.03f));              // tatuagem, de lado
+      if (i > 8) q.add(new TextoTela.Trecho("YUMMY", 0.05f, 0.6f, 0.2f, 0.03f, 3f, 0.03f));                            // embalagem, fora do centro
+      if (i % 5 == 0) q.add(new TextoTela.Trecho("DONT WASTE FOOD " + i, 0.3f, 0.4f + i * 0.012f, 0.4f, 0.05f, 2f, 0.05f)); // reto e no centro, mas cada hora num lugar
+      h.quadro(tt, 0.25, q);
+    }
+    List<TextoTela.Fala> todas = h.fim(), so = TextoTela.soLegenda(todas);
+    StringBuilder s2 = new StringBuilder();
+    for (TextoTela.Fala x : so) s2.append(x.o).append('|');
+    ok(todas.size() > 8 && s2.toString().equals("BONJOUR BONJOUR|POUR UNE SEULE|PERSONNE OUI|EXACTEMENT ÇA VA|VOUS ALLEZ BIEN|"), "só a legenda: tira tatuagem, embalagem e texto solto (" + todas.size() + " lidos): " + s2);
+    List<TextoTela.Fala> fr = TextoTela.frases(so);
+    ok(fr.size() == 1 && fr.get(0).o.equals("BONJOUR BONJOUR POUR UNE SEULE PERSONNE OUI EXACTEMENT ÇA VA VOUS ALLEZ BIEN") && fr.get(0).a == 0.0 && fr.get(0).z == 5.0, "junta os pedaços em frase (até 14 palavras e 6 s): " + fr.get(0).o + " " + fr.get(0).z);
+    ok(TextoTela.paraTraduzir(fr.get(0).o).equals("Bonjour bonjour pour une seule personne oui exactement ça va vous allez bien"), "a frase junta vai para o tradutor em letra normal");
+    TextoTela.Fala p1 = new TextoTela.Fala(), p2 = new TextoTela.Fala(), p3 = new TextoTela.Fala();
+    p1.a = 0; p1.z = 1; p1.o = "I want a"; p2.a = 1; p2.z = 2; p2.o = "want a burger."; p3.a = 2.1; p3.z = 3; p3.o = "Good choice";
+    for (TextoTela.Fala x : new TextoTela.Fala[] { p1, p2, p3 }) { x.x = 0.3f; x.y = 0.8f; x.w = 0.4f; x.h = 0.04f; x.linha = 0.04f; }
+    List<TextoTela.Fala> fz = TextoTela.frases(Arrays.asList(p1, p2, p3));
+    ok(fz.size() == 2 && fz.get(0).o.equals("I want a burger.") && fz.get(1).o.equals("Good choice"), "legenda que desliza não repete palavras, e ponto final fecha a frase: " + fz.get(0).o);
+    List<TextoTela.Fala> pouco = TextoTela.soLegenda(Arrays.asList(p1, p3));
+    ok(pouco.size() == 2, "com pouco texto não arrisca: mantém o que é reto");
     if (a.length > 1) {
       // confere o cortador em Java contra os vetores gravados pelo GitHub (biblioteca original)
       for (String id : new String[] { "traducao-en-pt", "traducao-fr-en" }) {

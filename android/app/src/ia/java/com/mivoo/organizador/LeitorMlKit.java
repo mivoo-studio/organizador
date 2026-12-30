@@ -37,8 +37,22 @@ public final class LeitorMlKit implements LeitorTexto {
       android.graphics.Rect r = b.getBoundingBox();
       if (r == null) continue;
       StringBuilder s = new StringBuilder();
-      for (Text.Line l : b.getLines()) { if (s.length() > 0) s.append('\n'); s.append(l.getText()); }
-      o.add(new TextoTela.Trecho(s.toString(), r.left / w, r.top / h, r.width() / w, r.height() / h));
+      float ang = 0, linha = 0;
+      int nl = 0;
+      for (Text.Line l : b.getLines()) {
+        if (s.length() > 0) s.append('\n');
+        s.append(l.getText());
+        // inclinação e altura da linha pelos quatro cantos (o primeiro lado é a base do texto)
+        android.graphics.Point[] c = l.getCornerPoints();
+        if (c != null && c.length == 4) {
+          double a = Math.abs(Math.toDegrees(Math.atan2(c[1].y - c[0].y, c[1].x - c[0].x)));
+          if (a > 90) a = 180 - a;
+          ang = Math.max(ang, (float) a);
+          linha += (float) Math.hypot(c[3].x - c[0].x, c[3].y - c[0].y) / h;
+          nl++;
+        }
+      }
+      o.add(new TextoTela.Trecho(s.toString(), r.left / w, r.top / h, r.width() / w, r.height() / h, ang, nl > 0 ? linha / nl : r.height() / h / Math.max(1, b.getLines().size())));
     }
     return o;
   }

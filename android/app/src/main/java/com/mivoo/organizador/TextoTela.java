@@ -16,13 +16,17 @@ public final class TextoTela {
   /** Um texto lido num quadro. Posição e tamanho em fração da imagem (0 a 1). */
   public static final class Trecho {
     public final String texto; public final float x, y, w, h;
-    public Trecho(String texto, float x, float y, float w, float h) { this.texto = texto; this.x = x; this.y = y; this.w = w; this.h = h; }
+    /** Inclinação do texto em graus (0 = reto) e altura de uma linha, em fração da imagem. */
+    public final float ang, linha;
+    public Trecho(String texto, float x, float y, float w, float h) { this(texto, x, y, w, h, 0, h / Math.max(1, texto.split("\n").length)); }
+    public Trecho(String texto, float x, float y, float w, float h, float ang, float linha) { this.texto = texto; this.x = x; this.y = y; this.w = w; this.h = h; this.ang = ang; this.linha = linha; }
   }
 
   public static final class Fala {
     public double a, z;
     public String o, t = "";
     public float x, y, w, h;
+    public float ang, linha;
     int falhas;
     String chave;
   }
@@ -97,7 +101,7 @@ public final class TextoTela {
           igual.x = Math.min(igual.x, r.x); igual.y = Math.min(igual.y, r.y); igual.w = x2 - igual.x; igual.h = y2 - igual.y;
         } else {
           Fala f = new Fala();
-          f.a = t; f.z = t + passo; f.o = r.texto.trim(); f.chave = k; f.x = r.x; f.y = r.y; f.w = r.w; f.h = r.h;
+          f.a = t; f.z = t + passo; f.o = r.texto.trim(); f.chave = k; f.x = r.x; f.y = r.y; f.w = r.w; f.h = r.h; f.ang = Math.abs(r.ang); f.linha = r.linha;
           novas.add(f);
         }
       }
@@ -112,5 +116,83 @@ public final class TextoTela {
       Collections.sort(prontas, new Comparator<Fala>() { public int compare(Fala p, Fala q) { return Double.compare(p.a, q.a); } });
       return prontas;
     }
+  }
+
+  /**
+   * Fica só com a legenda: texto reto, centralizado e que aparece sempre na mesma altura da tela com o mesmo tamanho de letra.
+   * Texto do cenário (embalagem, placa, tatuagem) costuma estar torto, fora do centro ou mudando de lugar, e sai.
+   * Se não der para reconhecer uma faixa de legenda, devolve o texto reto que houver.
+   */
+  public static List<Fala> soLegenda(List<Fala> todas) {
+    List<Fala> retas = new ArrayList<Fala>(), cand = new ArrayList<Fala>();
+    for (Fala f : todas) if (f.ang <= 8f) { retas.add(f); if (Math.abs(f.x + f.w / 2 - 0.5f) <= 0.15f) cand.add(f); }
+    if (cand.size() < 3) return retas;
+    final float passo = 0.02f;
+    int[] conta = new int[(int) (1 / passo) + 3];
+    for (Fala f : cand) conta[faixa(f, passo)]++;
+    int melhor = 1, pMelhor = 0;
+    int[] soma = new int[conta.length];
+    for (int b = 1; b < conta.length - 1; b++) { soma[b] = conta[b - 1] + conta[b] + conta[b + 1]; if (soma[b] > pMelhor) { pMelhor = soma[b]; melhor = b; } }
+    if (pMelhor < 3) return retas;
+    List<Fala> o = new ArrayList<Fala>();
+    for (int b = 1; b < conta.length - 1; b++) {
+      // a faixa principal e qualquer outra quase tão cheia (legenda em cima e embaixo, por exemplo)
+      boolean pico = soma[b] >= soma[b - 1] && soma[b] >= soma[b + 1];
+      if (!(b == melhor || (pico && Math.abs(b - melhor) > 2 && soma[b] * 2 >= pMelhor))) continue;
+      List<Float> alturas = new ArrayList<Float>();
+      for (Fala f : cand) if (Math.abs(faixa(f, passo) - b) <= 1) alturas.add(f.linha);
+      Collections.sort(alturas);
+      float meio = alturas.get(alturas.size() / 2);
+      for (Fala f : cand) if (Math.abs(faixa(f, passo) - b) <= 1 && f.linha >= meio * 0.7f && f.linha <= meio * 1.45f && !o.contains(f)) o.add(f);
+    }
+    Collections.sort(o, new Comparator<Fala>() { public int compare(Fala p, Fala q) { return Double.compare(p.a, q.a); } });
+    return o;
+  }
+
+  /** Em que faixa de altura da tela a primeira linha do texto está. */
+  private static int faixa(Fala f, float passo) { return 1 + Math.max(0, Math.min((int) (1 / passo), (int) ((f.y + f.linha / 2) / passo))); }
+
+  /**
+   * Legenda que aparece duas ou três palavras por vez: junta os pedaços seguidos numa frase só, para o tradutor
+   * ver o sentido inteiro. A frase junta vale do começo do primeiro pedaço ao fim do último.
+   */
+  public static List<Fala> frases(List<Fala> falas) {
+    List<Fala> o = new ArrayList<Fala>();
+    Fala g = null;
+    int palavras = 0;
+    for (Fala f : falas) {
+      String t = f.o.replaceAll("\\s+", " ").trim();
+      int n = t.isEmpty() ? 0 : t.split(" ").length;
+      boolean junta = g != null && f.a - g.z <= 0.7 && f.a >= g.a && f.z - g.a <= 6.0 && palavras + n <= 14
+          && Math.abs((f.y + f.linha / 2) - (g.y + g.linha / 2)) <= 0.05f && !g.o.matches(".*[.!?…]$");
+      if (!junta) {
+        g = new Fala();
+        g.a = f.a; g.z = f.z; g.o = t; g.x = f.x; g.y = f.y; g.w = f.w; g.h = f.h; g.ang = f.ang; g.linha = f.linha; g.chave = f.chave;
+        palavras = n;
+        o.add(g);
+      } else {
+        g.o = emenda(g.o, t);
+        palavras = g.o.split(" ").length;
+        g.z = Math.max(g.z, f.z);
+        float x2 = Math.max(g.x + g.w, f.x + f.w), y2 = Math.max(g.y + g.h, f.y + f.h);
+        g.x = Math.min(g.x, f.x); g.y = Math.min(g.y, f.y); g.w = x2 - g.x; g.h = y2 - g.y;
+      }
+    }
+    return o;
+  }
+
+  /** Junta dois pedaços; se o segundo repete o fim do primeiro (legenda que desliza), não duplica as palavras. */
+  static String emenda(String a, String b) {
+    String[] pa = a.split(" "), pb = b.split(" ");
+    for (int k = Math.min(pa.length, pb.length); k >= 1; k--) {
+      boolean igual = true;
+      for (int i = 0; i < k && igual; i++) igual = chave(pa[pa.length - k + i]).equals(chave(pb[i])) && !chave(pb[i]).isEmpty();
+      if (igual) {
+        StringBuilder s = new StringBuilder(a);
+        for (int i = k; i < pb.length; i++) s.append(' ').append(pb[i]);
+        return s.toString();
+      }
+    }
+    return a + " " + b;
   }
 }

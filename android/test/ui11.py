@@ -6,7 +6,7 @@ const D=1766000000000;let ult={};window.__c=[];window.__est={ocupado:false,pecas
 window.App={temAcesso:()=>true,pedirAcesso:()=>{},espaco:()=>JSON.stringify({total:256e9,dados:235e9,livre:25e9}),vibrar:()=>{},miniaturas:j=>{},
  iniciar:k=>{ult[k]={itens:[]};setTimeout(()=>chegou(k),30)},pegar:k=>JSON.stringify(ult[k]),
  listarPasta:rel=>{ult.pasta={rel,itens:[['rap.mp3',0,5e6,D,0],['clipe.mp4',0,9e7,D,0],['foto1.jpg',0,3e6,D,0],['clipe.srt',0,900,D,0],['clipe (2).srt',0,900,D,0],['solta.srt',0,500,D,0],['clipe.traducao.json',0,700,D,0],['dados.json',0,300,D,0]]};setTimeout(()=>chegou('pasta'),30)},
- salvarDados:j=>{window.__sd=j},telaDe:(gl,i)=>window.__tela&&!gl&&i===1?window.__tela:'',traduzirVideo:(g,p,i)=>{window.__c.push(['traduzir',g,p,i]);ult.iaProg={tipo:'traduz',parte:.8,texto:'Olá'};setTimeout(()=>chegou('iaProg'),40)},iaEstado:()=>JSON.stringify(window.__est),copiar:t=>{window.__c.push(['copiar',t]);return true},
+ salvarDados:j=>{window.__sd=j},telaDe:(gl,i)=>window.__tela&&!gl&&i===1?window.__tela:'',traduzirVideo:(g,p,i,sl)=>{window.__c.push(['traduzir',g,p,i,sl]);ult.iaProg={tipo:'traduz',parte:.8,texto:'Olá'};setTimeout(()=>chegou('iaProg'),40)},iaEstado:()=>JSON.stringify(window.__est),copiar:t=>{window.__c.push(['copiar',t]);return true},
  iaInstalar:n=>{window.__c.push(['instalar',n]);ult.iaProg={tipo:'instala',parte:.5};setTimeout(()=>chegou('iaProg'),40);setTimeout(()=>{window.__est.pacotes=[{id:'legendas-rapido',tam:36e7}];ult.iaInstalou={id:'legendas-rapido',nome:n};chegou('iaInstalou')},400)},
  iaRemover:id=>{window.__c.push(['remover',id]);window.__est.pacotes=[];return true},iaCancelar:()=>{window.__c.push(['cancelar'])},
  legendar:(g,p,i,pk)=>{window.__c.push(['legendar',g,p,i,pk]);ult.iaProg={tipo:'legenda',parte:.42,falas:7,ultima:'<b>fala</b> de teste'};setTimeout(()=>chegou('iaProg'),40)}};
@@ -66,13 +66,16 @@ with sync_playwright() as p:
   E("arqOpc(A.itens.findIndex(x=>x.n==='clipe.mp4'))"); W(300); t=g.inner_text('#f'); ck('vídeo oferece Traduzir texto do vídeo e Ver a tradução','Traduzir texto do vídeo' in t and 'Ver a tradução' in t)
   E("arqOpc(A.itens.findIndex(x=>x.n==='rap.mp3'))"); W(300); ck('áudio não oferece traduzir texto','Traduzir texto' not in g.inner_text('#f'))
   E("arqOpc(A.itens.findIndex(x=>x.n==='clipe.mp4'))"); W(300); g.tap('#f [data-a=arqTv]'); W(400); t=g.inner_text('#f'); ck('pergunta o idioma do texto da tela','Inglês' in t and 'Francês' in t and 'O vídeo não é alterado' in t)
+  ck('vem marcado Só a legenda, com a opção Todo texto da tela','Só a legenda' in t and 'Todo texto da tela' in t and 'Ignora o que está no cenário' in t)
+  g.tap('#f [data-a=tvTudo][data-v="1"]'); W(250); ck('trocar explica o outro modo','inclusive placa' in g.inner_text('#f')); g.tap('#f [data-a=tvTudo][data-v="0"]'); W(250)
   g.tap('#f [data-a=tvIdioma][data-v=fr]'); W(250); g.tap('#f [data-a=tvIr]'); W(400); t=g.inner_text('#f'); ck('francês sem pacotes: pede os dois','Faltam os pacotes de tradução' in t and 'Tradução · francês' in t and 'Tradução · inglês' in t and 'usa os dois' in t,t[:200].replace('\n','|'))
   g.tap('#f .fx'); W(400); E("window.__est.pacotes=[{id:'traducao-en-pt',tam:35e7}];window.__est.zips=[{nome:'organizador-pacote-traducao-fr-en.zip',id:'traducao-fr-en',tam:14e7},{nome:'organizador-pacote-traducao-en-pt.zip',id:'traducao-en-pt',tam:35e7}]")
   E("tvAbrir(false,1)"); W(300); g.tap('#f [data-a=tvIr]'); W(400); t=g.inner_text('#f'); ck('com o inglês instalado: oferece instalar só o francês','Instalar Tradução · francês' in t and 'Instalar Tradução · inglês' not in t,t[:160].replace('\n','|'))
   g.tap('#f .fx'); W(400); E("window.__est.pacotes.push({id:'traducao-fr-en',tam:14e7})"); E("tvAbrir(false,1)"); W(300); g.tap('#f [data-a=tvIr]'); W(300)
-  ck('manda traduzir com o idioma escolhido',E('window.__c')[-1]==['traduzir',False,1,'fr'],str(E('window.__c')[-1]))
+  ck('manda traduzir com o idioma escolhido',E('window.__c')[-1]==['traduzir',False,1,'fr',True],str(E('window.__c')[-1]))
   ck('progresso da tradução mostra a última frase','Traduzindo… 80%' in g.inner_text('#iat') and g.inner_text('#iau')=='Olá')
   E("window.__fimT({falas:12,seg:95,dur:60,amostra:'Hello <b>\\n→ Olá',galeria:false})"); W(500); t=g.inner_text('#f'); ck('fim: quantos textos, tempo e amostra','Tradução pronta' in t and '12 textos traduzidos' in t and '→ Olá' in t and g.locator('#f .txt b').count()==0,t[:160].replace('\n','|'))
+  E("window.__fimT({vazio:true,soCenario:true})"); W(350); ck('só texto de cenário: avisa e aponta a outra opção','Não achei legenda neste vídeo' in g.inner_text('#f'))
   E("window.__fimT({vazio:true})"); W(350); ck('vídeo sem texto na tela: explica','Não achei texto na imagem' in g.inner_text('#f')); g.tap('#f .fx'); W(400)
   E("window.__tela=JSON.stringify({v:1,de:'en',falas:[{a:1,z:3,x:.2,y:.8,w:.6,h:.1,o:'HELLO\\nTHERE',t:'Olá <i>aí</i>'},{a:2,z:4,x:.1,y:.05,w:.3,h:.05,o:'Top',t:'Topo'},{a:9,z:9,x:0,y:0,w:1,h:1,o:'x',t:''}]})")
   E("arqOpc(1)"); W(300); g.tap('#f [data-a=tvVerA]'); W(300); t=g.inner_text('#f'); ck('Ver a tradução lista original e tradução com o tempo','0:01  HELLO THERE' in t and '→ Olá <i>aí</i>' in t and g.locator('#f .txt i').count()==0,t[:160].replace('\n','|')); g.tap('#f .fx'); W(400)
