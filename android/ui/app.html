@@ -344,7 +344,7 @@ const imgMini=(i,cl)=>G.itens[i]&&G.itens[i].k>=2?`<span class="tipoA ${cl||''}"
 const nomeAlbum=()=>!G.album?'':G.album.meu!==undefined?(meuAlbum(G.album.meu)||{n:'Álbum'}).n:(nomeDe(G.album.pasta)||'Raiz do celular');
 const ROT={data:'Data',nome:'Nome',tam:'Tamanho'},ROTA={nome:'Nome',data:'Mais recentes',tam:'Tamanho',qtd:'Quantidade',manual:'Manual (arrastar)'};
 const FUNIL='M4 5h16l-6 8v6l-4-2v-4z',PINO='M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4';
-function abrirAlbum(k,info){const a=G.albs[k];if(!a)return;G.album={key:a.key,pasta:a.pasta,meu:a.meu,info:!!info};G.limite=150;G.sel=null;G.msg='';G.filtro='';G.soFav=false;G.capaDe=null;if(info)G.modo='lista';ordAplica();m.scrollTop=0}
+function abrirAlbum(k,info){const a=G.albs[k];if(!a)return;G.album={key:a.key,pasta:a.pasta,meu:a.meu,info:!!info};G.limite=150;G.sel=null;G.msg='';G.capaDe=null;ordAplica();if(info)G.modo='lista';m.scrollTop=0}
 function telaGaleria(){
 if(!S.acesso)return h1('Galeria')+perm();
 if(G.lendo&&!G.itens)return h1('Galeria')+'<div class="sub">Lendo fotos e vídeos…</div>';
@@ -372,7 +372,7 @@ if(G.sel)c+=`<div class="cresce"></div><div class="pe"><div class="ops"><button 
 return c}
 function pedirMinis(){if(G.pedindo||!window.App)return;const q=[];document.querySelectorAll('img[data-m]:not([src]):not([data-f])').forEach(e=>{const i=+e.dataset.m;if(q.length<24&&!q.includes(i))q.push(i)});if(!q.length)return;G.pedindo=true;App.miniaturas(JSON.stringify({id:++pid,idx:q}))}
 const IC={folha:'M4 5h16v14H4zM7 9h10M7 12h10M7 15h6',traduz:'M4 6h9M8.5 4v2M6 6c.6 3 2.6 5.6 6 7M11 6c-.6 3-2.6 5.6-6 7M13 20l4-9 4 9M14.4 17h5.2',legenda:'M4 5h16v14H4zM7 15h4M13 15h4M7 11h10',pacote:'M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10',texto:'M5 4h14v4M12 4v16M9 20h6M5 4v4',salvar:'M5 4h11l3 3v13H5zM8 4v5h7M8 20v-6h8v6',certo:'M5 12.5l4.5 4.5L19 7.5',trocar:'M4 8h13l-3-3M20 16H7l3 3',copiar:'M9 9h11v11H9zM5 15H4V4h11v1',xis:'M6 6l12 12M18 6L6 18',engrenagem:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z',girar:'M20.5 12a8.5 8.5 0 1 1-2.6-6.1M20.5 3.5v5h-5',ordem:'M4 6h9M4 12h9M4 18h9M18 5v14M15.5 16.5L18 19l2.5-2.5M15.5 7.5L18 5l2.5 2.5',desfaz:'M4 9h10a5 5 0 0 1 0 10H8M4 9l4-4M4 9l4 4',olho:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6',info:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v6M12 7.5h.01',lapis:'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',marca:'M4 4h16v16H4zM8 12l3 3 5-6',lixo:'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13',cadeado:'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4',mover:'M3 6h6l2 2h10v11H3zM10 13.5h6M13.5 11l2.5 2.5-2.5 2.5',estrela:'M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8z',album:'M4 7h13v13H4zM7 4h13v13',baixar:'M12 4v10M8 10l4 4 4-4M5 19h14',subir:'M12 20V10M8 14l4-4 4 4M5 5h14',pino:'M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z',capa:'M4 4h16v16H4zM4 16l5-5 6 6M14 13l2-2 4 4',fora:'M14 4h6v6M20 4l-9 9M18 14v5H5V6h5'};
-const ICO={galFora:'olho',tl:'traduz',arqTl:'traduz',ti:'traduz',arqTi:'traduz',tiVer:'olho',tiAlt:'traduz',tv:'traduz',arqTv:'traduz',tvVerG:'traduz',tvVerA:'traduz',legenda:'legenda',arqLegenda:'legenda',legVerG:'folha',legVerA:'folha',legAlt:'legenda',iaInstalar:'pacote',iaRemover:'lixo',lerTxt:'texto',arqLerTxt:'texto',conv:'trocar',arqConv:'trocar',albCofre:'cadeado',pdfSubst:'trocar',arqCopUm:'copiar',pdfDet:'info',pdfGirar:'girar',pdfOrg:'ordem',pdfSalvar:'baixar',pdfDesfaz:'desfaz',fav:'estrela',renomear:'lapis',arqRen:'lapis',albRen:'lapis',info:'info',arqInfo:'info',albInfo:'info',novoAlbum:'album',addAlbum:'album',addA:'album',selecionar:'marca',arqSel:'marca',cofreSel:'marca',lixoUm:'lixo',arqLixoUm:'lixo',albApagar:'lixo',cofreApagarUm:'lixo',cofreUm:'cadeado',arqCofreUm:'cadeado',cofreTrocar:'cadeado',arqMovUm:'mover',arqAbrir:'olho',arqEntrar:'olho',albAbrir:'olho',cofreVer:'olho',cofrePdf:'olho',zipExtrair:'baixar',cofreTirarUm:'subir',albFix:'pino',albCapa:'capa',arqFora:'fora'},PERIGO=['lixoUm','arqLixoUm','albApagar','cofreApagarUm'];
+const ICO={legAltA:'legenda',galFora:'olho',tl:'traduz',arqTl:'traduz',ti:'traduz',arqTi:'traduz',tiVer:'olho',tiAlt:'traduz',tv:'traduz',arqTv:'traduz',tvVerG:'traduz',tvVerA:'traduz',legenda:'legenda',arqLegenda:'legenda',legVerG:'folha',legVerA:'folha',legAlt:'legenda',iaInstalar:'pacote',iaRemover:'lixo',lerTxt:'texto',arqLerTxt:'texto',conv:'trocar',arqConv:'trocar',albCofre:'cadeado',pdfSubst:'trocar',arqCopUm:'copiar',pdfDet:'info',pdfGirar:'girar',pdfOrg:'ordem',pdfSalvar:'baixar',pdfDesfaz:'desfaz',fav:'estrela',renomear:'lapis',arqRen:'lapis',albRen:'lapis',info:'info',arqInfo:'info',albInfo:'info',novoAlbum:'album',addAlbum:'album',addA:'album',selecionar:'marca',arqSel:'marca',cofreSel:'marca',lixoUm:'lixo',arqLixoUm:'lixo',albApagar:'lixo',cofreApagarUm:'lixo',cofreUm:'cadeado',arqCofreUm:'cadeado',cofreTrocar:'cadeado',arqMovUm:'mover',arqAbrir:'olho',arqEntrar:'olho',albAbrir:'olho',cofreVer:'olho',cofrePdf:'olho',zipExtrair:'baixar',cofreTirarUm:'subir',albFix:'pino',albCapa:'capa',arqFora:'fora'},PERIGO=['lixoUm','arqLixoUm','albApagar','cofreApagarUm'];
 const CORI={folha:'#19C6D9',traduz:'#FFB86B',legenda:'#7EE0A1',pacote:'#C9A7FF',texto:'#19C6D9',trocar:'#FFB86B',info:'#8FB8FF',lapis:'#F4C46A',lixo:'#FF8A80',cadeado:'#C9A7FF',mover:'#7EDB8A',copiar:'#6FD6C8',olho:'#A69BFF',estrela:'#FFD34D',album:'#FF9EC4',marca:'#8FA2FF',baixar:'#7EDB8A',subir:'#7EDB8A',pino:'#FFB86B',capa:'#FF9EC4',fora:'#8FB8FF',girar:'#6FD6C8',ordem:'#FFB86B',desfaz:'#C3C8D2'};
 const op=(a,t,k)=>`<button class="op ${PERIGO.includes(a)?'ver':''}" data-a="${a}" data-v="${k}">${ICO[a]?'<span class="oi">'+svg(IC[ICO[a]],CORI[ICO[a]]||'#A69BFF',23)+'</span>':''}<span style="flex:1;min-width:0;overflow-wrap:anywhere">${t}</span></button>`,cancela='';
 const KV=(k,val)=>val||val===0?`<div class="kv"><span class="sub">${k}</span><span>${esc(String(val))}</span></div>`:'';
@@ -397,13 +397,23 @@ function tvIr(){if(!Tv)return;const est=iaEstado(),inst=(est.pacotes||[]).map(x=
  G.dados.tvIdioma=Tv.idioma;G.dados.tvTudo=Tv.tudo;salvar();iaBarra('Criando a tradução…',{gal:Tv.gal,i:Tv.i,de:Tv.idioma});App.traduzirVideo(Tv.gal,Tv.i,Tv.idioma,!Tv.tudo)}
 function telaLer(t){try{const o=JSON.parse(t);return (o.falas||[]).filter(f=>f&&f.t&&f.z>f.a).map((f,k)=>({k,a:+f.a,z:+f.z,x:+f.x,y:+f.y,w:+f.w,h:+f.h,t:String(f.t),e:String(f.e||''),n:String(f.o||'').split('\n').length,f:!!f.f})).map(f=>{if(f.f){const l=Math.max(.84,f.w),cx=Math.min(Math.max(f.x+f.w/2,l/2+.02),1-l/2-.02);f.x=cx-l/2;f.w=l}return f})}catch(e){return []}}
 function telaDesenha(v,c,t){const at=c.filter(f=>t>=f.a&&t<f.z);let d=v.parentNode.querySelector('.tela');if(!at.length){if(d)d.remove();return}
- const r=v.getBoundingClientRect(),pr=v.parentNode.getBoundingClientRect(),vw=v.videoWidth||r.width,vh=v.videoHeight||r.height,e=Math.min(r.width/vw,r.height/vh),W=vw*e,H=vh*e,L=r.left-pr.left+(r.width-W)/2,T=r.top-pr.top+(r.height-H)/2,en=G.dados.tradIdi==='en',ch=at.map(f=>f.k).join(',')+'|'+Math.round(W)+'x'+Math.round(H)+(en?'e':'');
+ const r=v.getBoundingClientRect(),pr=v.parentNode.getBoundingClientRect(),vw=v.videoWidth||r.width,vh=v.videoHeight||r.height,e=Math.min(r.width/vw,r.height/vh),W=vw*e,H=vh*e,L=r.left-pr.left+(r.width-W)/2,T=r.top-pr.top+(r.height-H)/2,en=vpV().ti==='en',ch=at.map(f=>f.k).join(',')+'|'+Math.round(W)+'x'+Math.round(H)+(en?'e':'');
  if(!d){d=document.createElement('div');d.className='tela';v.parentNode.appendChild(d)}if(d.dataset.k===ch)return;d.dataset.k=ch;d.textContent='';
  for(const f of at){const b=document.createElement('div');b.textContent=(en&&f.e)||f.t;const alt=f.h*H,fs=Math.max(11,Math.min(26,alt/f.n*.74));b.style.cssText=`left:${(L+f.x*W-5).toFixed(1)}px;top:${(T+f.y*H-3).toFixed(1)}px;width:${(f.w*W+10).toFixed(1)}px;min-height:${(alt+6).toFixed(1)}px;font-size:${fs.toFixed(1)}px`;d.appendChild(b)}}
+// ---------- preferências guardadas por arquivo ----------
+// vídeo e áudio: legenda e tradução ligadas ou não, e em que idioma, ficam guardadas para cada arquivo
+const vpCh=(gal,i)=>{if(gal){const x=G.itens&&G.itens[i];return x?x.c:null}const x=A.itens&&A.itens[i];return x?(A.rel?A.rel+'/':'')+x.n:null};
+const vpDe=ch=>(ch&&G.dados.vid&&G.dados.vid[ch])||{};
+function vpPoe(ch,o){if(!ch)return;G.dados.vid=G.dados.vid||{};const a=Object.assign({},G.dados.vid[ch],o);delete G.dados.vid[ch];G.dados.vid[ch]=a;const ks=Object.keys(G.dados.vid);if(ks.length>600)delete G.dados.vid[ks[0]];salvar()}
+const vpV=()=>!V||V.pdf?{}:V.cofre?(V.pv||{}):vpDe(vpCh(true,V.l[V.p]));
+function vpPoeV(o){if(!V||V.pdf)return;if(V.cofre)V.pv=Object.assign(V.pv||{},o);else vpPoe(vpCh(true,V.l[V.p]),o)}
+function legAlt(gal,i){const ch=vpCh(gal,i),off=!vpDe(ch).lo;vpPoe(ch,{lo:off,to:off});document.querySelectorAll('#v .leg,#v .tela').forEach(d=>d.remove());fechar();aviso(off?'Legenda e tradução ocultas neste vídeo.':'Legenda e tradução ligadas neste vídeo.')}
+// PDF: sentido da leitura, uma folha por vez e tradução à mostra ficam guardados para cada arquivo
+function pdfPrefGuarda(){if(!V||!V.pdf||!V.chave)return;G.dados.pdfPref=G.dados.pdfPref||{};delete G.dados.pdfPref[V.chave];G.dados.pdfPref[V.chave]={d:V.dir,f:V.folha?1:0,t:V.tradOff?1:0};const ks=Object.keys(G.dados.pdfPref);if(ks.length>400)delete G.dados.pdfPref[ks[0]];salvar()}
 // ---------- a ordem escolhida em cada álbum fica guardada ----------
 const ordChave=()=>G.album?'a:'+G.album.key:'t:'+G.tipo+':'+G.sub;
-function ordAplica(){const s=G.dados.ord&&G.dados.ord[ordChave()];if(s&&ROT[s.o]){G.ordem=s.o;G.desc=!!s.d}else{G.ordem='data';G.desc=true}}
-function ordGuarda(){G.dados.ord=G.dados.ord||{};G.dados.ord[ordChave()]={o:G.ordem,d:G.desc};salvar()}
+function ordAplica(){const s=G.dados.ord&&G.dados.ord[ordChave()];if(s&&ROT[s.o]){G.ordem=s.o;G.desc=!!s.d}else{G.ordem='data';G.desc=true}G.filtro=(s&&s.f)||'';G.soFav=!!(s&&s.fv);if(s&&(s.m==='grade'||s.m==='lista'))G.modo=s.m}
+function ordGuarda(){G.dados.ord=G.dados.ord||{};G.dados.ord[ordChave()]={o:G.ordem,d:G.desc,f:G.filtro||'',fv:G.soFav?1:0,m:G.modo};salvar()}
 // ---------- ordem das páginas antes de juntar imagens num PDF ----------
 let arrP=null;
 function pgItens(){const c=Cv;return c.ids.map((id,k)=>{const x=c.gal?G.itens[id]:A.itens[id];return {id,nome:c.nomes[k],m:x?x.m:0,mini:c.gal?G.minis[id]:(x&&A.minis[chaveA(x)])}})}
@@ -437,7 +447,7 @@ function tlPronto(r){const min=x=>x>=90?Math.round(x/60)+' min':Math.round(x)+' 
  if(r.indisponivel)return folha('<b>Tradução indisponível</b><span class="sub">Esta instalação veio sem a peça de tradução.</span>');
  if(r.semLegenda||r.vazio)return folha('<b>Este arquivo ainda não tem legenda</b><span class="sub">Primeiro use “Criar legenda”; depois dá para traduzir.</span>');
  if(r.erro)return folha(`<b>Não consegui traduzir</b><span class="sub">Algo falhou no meio. Me mande este aviso:</span><div class="txt" style="font-size:12px">${esc(r.motivo||'sem detalhe')}</div>`);
- if(V)V.legPt={};G.dados.legIdi='pt';salvar();
+ if(V)V.legPt={};if(Tl)vpPoe(vpCh(Tl.gal,Tl.i),{li:'pt',lo:false});
  folha(`<b>Legenda traduzida</b><span class="sub">${r.falas} falas · levou ${min(r.seg||0)}. Toque o vídeo aqui no app: a legenda aparece em português, e o botão PT/OR troca para a original.</span><div class="txt">${esc(r.amostra||'')}</div>`);if(rota()[0]==='arquivos')lerPasta()}
 // ---------- traduzir o texto de uma imagem ----------
 let Ti=null;
@@ -492,7 +502,7 @@ function tpPronto(r){const min=x=>x>=90?Math.round(x/60)+' min':Math.round(x)+' 
  if(r.indisponivel)return folha('<b>Tradução indisponível</b><span class="sub">Esta instalação veio sem a peça de tradução.</span>');
  if(r.vazio)return folha('<b>Não encontrei texto</b><span class="sub">Passei pelas páginas e não li nenhum texto.</span>');
  if(r.erro)return folha(`<b>Não consegui traduzir</b><span class="sub">Algo falhou no meio. Me mande este aviso:</span><div class="txt" style="font-size:12px">${esc(r.motivo||'sem detalhe')}</div>`);
- if(V&&V.pdf){V.tradOff=false;pdfTradLer();pdfTradTudo()}
+ if(V&&V.pdf){V.tradOff=false;pdfPrefGuarda();pdfTradLer();pdfTradTudo()}
  folha(`<b>PDF traduzido</b><span class="sub">${r.paginas} ${r.paginas===1?'página':'páginas'}${r.total>r.paginas?' (de '+r.total+')':''} · ${r.linhas} linhas · levou ${min(r.seg||0)}. A tradução já está por cima das páginas; na engrenagem dá para ocultar.</span><div class="txt">${esc(r.amostra||'')}</div>`)}
 v.addEventListener('load',e=>{if(e.target.tagName==='IMG'&&e.target.closest('.sl.at'))imgTrad()},true);
 // ---------- tocador de vídeo: tela limpa; um toque mostra os controles ----------
@@ -510,7 +520,7 @@ function pvDesenha(){if(!V||V.pdf||!V.toca)return;const sl=v.querySelector('.sl.
   B=(x,ic,cor,rot,off,cl)=>`<button class="pvb ${off?'off':''} ${cl||''}" data-x="${x}" aria-label="${rot}" style="color:${cor}">${svg(ic,'currentColor',cl?32:22)}</button>`,
   dez=(x,ic,rot)=>`<button class="pvb" data-x="${x}" aria-label="${rot}">${svg(ic,'#fff',27)}<span class="dz">10</span></button>`;
  d.innerHTML=`<div class="pvc"><button class="pvb" data-x="voltar" aria-label="Voltar">${svg('M15 5l-7 7 7 7','#fff',22)}</button><b>${esc(md?md.nome:'')}</b><button class="pvb" data-x="${V.cofre?'cmais':'mais'}" aria-label="Opções">${svg(IC.engrenagem,'#fff',20)}</button></div>`+
-  `<div class="pvl">${temL?B('pvLeg',IC.legenda,'#7EE0A1',G.dados.legOff?'Mostrar a legenda':'Ocultar a legenda',G.dados.legOff):''}${temL&&V.legPt[id].length?`<button class="pvb idi" data-x="pvLegIdi" aria-label="Trocar entre a legenda em português e a original" style="color:#7EE0A1;border-color:#7EE0A1">${G.dados.legIdi==='orig'?'OR':'PT'}</button>`:''}${temT?B('pvTrad',IC.traduz,'#FFB86B',G.dados.tradOff?'Mostrar a tradução':'Ocultar a tradução',G.dados.tradOff):''}${temT&&temE?`<button class="pvb idi" data-x="pvIdi" aria-label="Trocar o idioma da tradução">${G.dados.tradIdi==='en'?'EN':'PT'}</button>`:''}${V.cofre?'':B('pvFoto',CAMERA,'#fff','Salvar este quadro como foto')}</div>`+
+  `<div class="pvl">${temL?B('pvLeg',IC.legenda,'#7EE0A1',vpV().lo?'Mostrar a legenda':'Ocultar a legenda',vpV().lo):''}${temL&&V.legPt[id].length?`<button class="pvb idi" data-x="pvLegIdi" aria-label="Trocar entre a legenda em português e a original" style="color:#7EE0A1;border-color:#7EE0A1">${vpV().li==='orig'?'OR':'PT'}</button>`:''}${temT?B('pvTrad',IC.traduz,'#FFB86B',vpV().to?'Mostrar a tradução':'Ocultar a tradução',vpV().to):''}${temT&&temE?`<button class="pvb idi" data-x="pvIdi" aria-label="Trocar o idioma da tradução">${vpV().ti==='en'?'EN':'PT'}</button>`:''}${V.cofre?'':B('pvFoto',CAMERA,'#fff','Salvar este quadro como foto')}</div>`+
   `<div class="pvm">${dez('pvMenos','M4 12a8 8 0 1 0 3-6.2M4 4v4h4','Voltar 10 segundos')}${B('pvPlay',vd.paused?PLAY:PAUSA,'#fff',vd.paused?'Continuar':'Pausar',false,'gde')}${dez('pvMais','M20 12a8 8 0 1 1-3-6.2M20 4v4h-4','Avançar 10 segundos')}</div>`+
   `<div class="pvr"><div class="pvt" id="pvt">${tira?tira.map(u=>u?`<img src="${esc(u)}" alt="">`:'<i></i>').join(''):''}<span id="pvp"></span></div><div class="pvh"><span id="pva"></span><span id="pvd"></span></div></div>`;
  pvTempo(vd);const st=$('pvt'),ir=e=>{const r=st.getBoundingClientRect(),fr=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));if(vd.duration)vd.currentTime=fr*vd.duration;pvTempo(vd);clearTimeout(PV.t)};
@@ -520,15 +530,15 @@ function pvAcao(a){const vd=pvVideo();if(!vd)return;const tira=()=>v.querySelect
  if(a==='pvPlay'){if(vd.paused){const p=vd.play();if(p&&p.catch)p.catch(()=>{})}else vd.pause()}
  if(a==='pvMenos')vd.currentTime=Math.max(0,vd.currentTime-10);
  if(a==='pvMais')vd.currentTime=Math.min(vd.duration||1e9,vd.currentTime+10);
- if(a==='pvLeg'){G.dados.legOff=!G.dados.legOff;salvar();tira()}
- if(a==='pvLegIdi'){G.dados.legIdi=G.dados.legIdi==='orig'?'pt':'orig';salvar();tira()}
- if(a==='pvTrad'){G.dados.tradOff=!G.dados.tradOff;salvar();tira()}
- if(a==='pvIdi'){G.dados.tradIdi=G.dados.tradIdi==='en'?'pt':'en';salvar();tira()}
+ if(a==='pvLeg'){vpPoeV({lo:!vpV().lo});tira()}
+ if(a==='pvLegIdi'){vpPoeV({li:vpV().li==='orig'?'pt':'orig'});tira()}
+ if(a==='pvTrad'){vpPoeV({to:!vpV().to});tira()}
+ if(a==='pvIdi'){vpPoeV({ti:vpV().ti==='en'?'pt':'en'});tira()}
  if(a==='pvFoto'){try{App.quadroFoto(V.l[V.p],vd.currentTime);aviso('Salvando este quadro como foto…')}catch(e){aviso('Não consegui salvar o quadro.')}}
  pvDesenha();pvLegendas(vd)}
-function pvLegendas(vd){if(!V||!vd)return;const id=pvDados(),c=V.legPt[id].length&&G.dados.legIdi!=='orig'?V.legPt[id]:V.leg[id];let d=vd.parentNode.querySelector('.leg');
- if(V.tela[id].length&&!G.dados.tradOff)telaDesenha(vd,V.tela[id],vd.currentTime);
- if(!c.length||G.dados.legOff){if(d)d.remove();return}
+function pvLegendas(vd){if(!V||!vd)return;const id=pvDados(),pf=vpV(),c=V.legPt[id].length&&pf.li!=='orig'?V.legPt[id]:V.leg[id];let d=vd.parentNode.querySelector('.leg');
+ if(V.tela[id].length&&!pf.to)telaDesenha(vd,V.tela[id],vd.currentTime);
+ if(!c.length||pf.lo){if(d)d.remove();return}
  if(!d){d=document.createElement('div');d.className='leg';vd.parentNode.appendChild(d)}const x=srtEm(c,vd.currentTime);if(d.textContent!==x)d.textContent=x;d.hidden=!x}
 ['play','pause','loadedmetadata','ended'].forEach(n2=>document.addEventListener(n2,e=>{const t=e.target;if(V&&t&&t.tagName==='VIDEO'&&t.closest('#v')){if(n2==='ended')V.ctl=true;pvDesenha()}},true));
 v.addEventListener('click',e=>{if(V&&!V.pdf&&V.toca&&e.target.tagName==='VIDEO'){V.ctl=!V.ctl;pvDesenha()}});
@@ -637,7 +647,7 @@ function legDaPasta(){const o={srt:{},midia:{},trad:{}};if(!A.itens)return o;con
  for(const x of A.itens)if(!x.d&&x.n.endsWith('.traducao.json')){const b2=x.n.slice(0,-14),k=m[b2]!==undefined?m[b2]:pd[b2];if(k!==undefined){o.srt[x.i]=1;o.trad[k]=1}}return o}
 function tvVer(gal,i,nome){let t='';try{t=App.telaDe(gal,i)}catch(e){}let o;try{o=JSON.parse(t)}catch(e){o=null}if(!o||!o.falas||!o.falas.length)return aviso('Não achei a tradução.');const tp=x=>{const m=Math.floor(x/60),s2=Math.floor(x%60);return m+':'+String(s2).padStart(2,'0')};folha(`<b style="overflow-wrap:anywhere">Tradução · ${esc(nome)}</b><div class="txt">${o.falas.map(f=>esc(tp(f.a)+'  '+String(f.o||'').replace(/\n/g,' ')+'\n→ '+f.t)).join('\n\n')}</div>`)}
 function legVer(gal,i,nome){let t='',pt='';try{t=App.legendaDe(gal,i);pt=App.legendaPtDe?App.legendaPtDe(gal,i):''}catch(e){}if(!t)return aviso('Não achei a legenda.');if(pt)t='EM PORTUGUÊS\n\n'+pt+'\n\nORIGINAL\n\n'+t;folha(`<b style="overflow-wrap:anywhere">Legenda · ${esc(nome)}</b><div class="txt">${esc(t)}</div>`)}
-const legOps=(gal,i)=>((gal?temLegG(i):legDaPasta().midia[i])?cg(gal?'legVerG':'legVerA','Ver a legenda',i)+cg(gal?'tl':'arqTl','Traduzir a legenda',i):'')+((gal?temTelaG(i):legDaPasta().trad[i])?cg(gal?'tvVerG':'tvVerA','Ver a tradução',i):'')+cg('legAlt',G.dados.legOff?'Mostrar legenda e tradução':'Ocultar legenda e tradução',i);
+const legOps=(gal,i)=>((gal?temLegG(i):legDaPasta().midia[i])?cg(gal?'legVerG':'legVerA','Ver a legenda',i)+cg(gal?'tl':'arqTl','Traduzir a legenda',i):'')+((gal?temTelaG(i):legDaPasta().trad[i])?cg(gal?'tvVerG':'tvVerA','Ver a tradução',i):'')+cg(gal?'legAlt':'legAltA',vpDe(vpCh(gal,i)).lo?'Mostrar legenda e tradução':'Ocultar legenda e tradução',i);
 function arqOpc(i){const x=A.itens&&A.itens[i];if(!x)return;const e=extDe(x.n);
 folha(`<b style="overflow-wrap:anywhere">${esc(x.n)}</b><span class="sub">${x.d?x.q+(x.q===1?' item':' itens'):dataDe(x.m)+' · '+fmt(x.t)+(e?' · .'+esc(e):'')}</span>`+g3(cg(x.d?'arqEntrar':'arqAbrir','Abrir',i)+(x.d?cg('arqInfo','Detalhes',i):cg('arqCopUm','Copiar',i))+cg('arqMovUm','Mover',i)+cg('arqRen','Renomear',i)+(x.d?'':(e==='zip'?cg('zipExtrair','Extrair aqui',i):'')+(e==='apk'?'':cg('arqFora','Abrir com outro app',i)))+(!x.d&&E_CONV_IMG.includes(e)?cg('arqLerTxt','Ler o texto',i)+cg('arqTi','Traduzir o texto',i):'')+(!x.d&&(E_VIDEO.includes(e)||E_AUDIO.includes(e))?(E_VIDEO.includes(e)?cg('arqTv','Traduzir texto do vídeo',i):'')+cg('arqLegenda','Criar legenda',i)+(legDaPasta().midia[i]||legDaPasta().trad[i]?legOps(false,i):''):'')+(!x.d&&podeConv(x.n)?cg('arqConv','Converter',i):'')+cg('arqSel','Selecionar vários',i)+cg('arqCofreUm','Mover para o cofre',i))+pg('arqLixoUm','Mover para a lixeira',i))}
 // ---------- leitor de PDF ----------
@@ -650,8 +660,8 @@ PDFJS.catch(()=>{PDFJS=null});return PDFJS}
 function deB64(t){const b=atob(t),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
 function fecharPdf(){pdfVez++;if(pdfObs){pdfObs.disconnect();pdfObs=null}if(pdfDoc){try{pdfDoc.destroy()}catch(e){}pdfDoc=null}}
 function abrirPdf(nome,r,doCofre,mesma){if(!r||r.erro||!r.paginas)return folha('<b>Não consegui abrir este PDF</b><span class="sub">Ele pode estar com senha ou danificado.</span>');
-fecharPdf();const vez=pdfVez;
-V={pdf:true,js:true,nome,cofre:!!doCofre,n:r.paginas,zoom:1,pag:1,minis:false,org:false,tam:[],feito:{},gira:{},ordem:null,dir:G.dados.pdfDir==='h'?'h':'v',folha:!!G.dados.pdfFolha,urls:[],ate:Math.min(r.paginas,8),pedindo:false};if(!mesma)history.pushState({v:1},'');
+fecharPdf();const vez=pdfVez,PP=(G.dados.pdfPref&&G.dados.pdfPref[nome+'|'+(r.tam||0)])||{};
+V={pdf:true,js:true,nome,cofre:!!doCofre,n:r.paginas,zoom:1,pag:1,minis:false,org:false,tam:[],feito:{},gira:{},ordem:null,chave:nome+'|'+(r.tam||0),dir:(PP.d||G.dados.pdfDir)==='h'?'h':'v',folha:PP.f!==undefined?!!PP.f:!!G.dados.pdfFolha,tradOff:!!PP.t,urls:[],ate:Math.min(r.paginas,8),pedindo:false};if(!mesma)history.pushState({v:1},'');
 v.hidden=false;v.className='pdf';v.innerHTML=barraPdf()+'<div class="pgs"><div class="sub" style="padding:20px;align-self:center">Abrindo…</div></div>';
 const antigo=()=>{if(V&&V.pdf&&vez===pdfVez){V.js=false;verP();pedirPagina()}};      // se o leitor novo falhar, cai no modo de imagens
 if(!r.tam)return antigo();
@@ -917,10 +927,10 @@ arqFiltrar:()=>{const P=(on,t)=>(on?'● ':'')+t,ex=[...new Set(A.itens.filter(x
 arqOrdem:k=>{if(A.ordem===k)A.desc=!A.desc;else{A.ordem=k;A.desc=k!=='nome'}fechar()},arqFiltro:e=>{A.filtro=e;fechar()},
 arqNova:()=>pedirNome('Nome da nova pasta','Nova pasta',t=>{let r;try{r=JSON.parse(App.arqNovaPasta(t))}catch(e){r={erro:true}}if(r.erro)folha('<b>Não deu para criar</b><span class="sub">O nome já existe ou tem caractere que não pode.</span>');else{A.msg='';lerPasta()}desenhar()}),
 arqVer:i=>{fechar();verCaminho(juntar(A.rel,A.itens[i].n))},
-pdfDir:d=>{if(!V||!V.pdf)return;G.dados.pdfDir=d;salvar();if(V.dir!==d){V.dir=d;V.zoom=1;remontar()}pdfConf()},
-pdfFolha:f2=>{if(!V||!V.pdf)return;G.dados.pdfFolha=!!f2;salvar();if(V.folha!==!!f2){V.folha=!!f2;V.zoom=1;remontar()}pdfConf()},
+pdfDir:d=>{if(!V||!V.pdf)return;G.dados.pdfDir=d;salvar();if(V.dir!==d){V.dir=d;V.zoom=1;remontar()}pdfConf();pdfPrefGuarda()},
+pdfFolha:f2=>{if(!V||!V.pdf)return;G.dados.pdfFolha=!!f2;salvar();if(V.folha!==!!f2){V.folha=!!f2;V.zoom=1;remontar()}pdfConf();pdfPrefGuarda()},
 pdfGirar:()=>{if(!V||!V.pdf)return;V.ordem.forEach(o=>{V.gira[o]=(giroDe(o)+90)%360});remontar();pdfConf()},
-pdfTrad:()=>{Tp={idioma:(Tp&&Tp.idioma)||G.dados.tvIdioma||'en'};tpFolha()},pdfTradMais:()=>{if(V&&V.pdf&&V.trad){Tp={idioma:V.tradDe||'en',mais:true};tpIr()}},tpIdioma:v2=>{if(Tp){Tp.idioma=v2;tpFolha()}},tpIr:()=>tpIr(),pdfTradAlt:()=>{if(V&&V.pdf){V.tradOff=!V.tradOff;pdfTradTudo();fechar()}},
+pdfTrad:()=>{Tp={idioma:(Tp&&Tp.idioma)||G.dados.tvIdioma||'en'};tpFolha()},pdfTradMais:()=>{if(V&&V.pdf&&V.trad){Tp={idioma:V.tradDe||'en',mais:true};tpIr()}},tpIdioma:v2=>{if(Tp){Tp.idioma=v2;tpFolha()}},tpIr:()=>tpIr(),pdfTradAlt:()=>{if(V&&V.pdf){V.tradOff=!V.tradOff;pdfPrefGuarda();pdfTradTudo();fechar()}},
 pdfOrg:()=>{if(V&&V.pdf)orgPdf()},pdfDet:()=>pdfDetalhes(),pdfSalvar:()=>{fechar();pdfSalvar(false)},pdfSubst:()=>{fechar();pdfSalvar(true)},
 pdfDesfaz:()=>{if(!V||!V.pdf)return;const o=pgDe(V.pag-1);V.gira={};V.ordem=V.ordem.map((_,i)=>i);fechar();montarPdf();irPag(o)},
 arqPdf:i=>{fechar();let r;try{r=JSON.parse(App.pdfArq(+i))}catch(e){r={erro:true}}abrirPdf(A.itens[i].n,r)},
@@ -933,7 +943,7 @@ ti:i=>tiAbrir(true,+i),arqTi:i=>tiAbrir(false,+i),tiIdioma:v2=>{if(Ti){Ti.idioma
 tv:i=>tvAbrir(true,+i),arqTv:i=>tvAbrir(false,+i),tvIdioma:v2=>{if(Tv){Tv.idioma=v2;tvFolha()}},tvTudo:v2=>{if(Tv){Tv.tudo=v2==='1';tvFolha()}},tvIr:()=>tvIr(),
 tvVerG:i=>{const x=G.itens[+i];if(x)tvVer(true,+i,nomeDe(x.c))},tvVerA:i=>{const x=A.itens&&A.itens[+i];if(x)tvVer(false,+i,x.n)},
 legVerG:i=>{const x=G.itens[+i];if(x)legVer(true,+i,nomeDe(x.c))},legVerA:i=>{const x=A.itens&&A.itens[+i];if(x)legVer(false,+i,x.n)},
-legAlt:()=>{G.dados.legOff=G.dados.tradOff=!G.dados.legOff;salvar();document.querySelectorAll('#v .leg,#v .tela').forEach(d=>d.remove());fechar();aviso(G.dados.legOff?'Legenda e tradução ocultas nos vídeos.':'Legenda e tradução ligadas nos vídeos.')},
+legAlt:i=>legAlt(true,+i),legAltA:i=>legAlt(false,+i),
 legVer:()=>{if(Lg&&Lg.texto)folha(`<b style="overflow-wrap:anywhere">${esc(Lg.saida||'Legenda')}</b><div class="txt">${esc(Lg.texto)}</div>`)},
 iaCancelar:()=>{try{App.iaCancelar()}catch(e){}const t=$('iat');if(t)t.textContent='Parando…'},
 iaLink:()=>{let ok=false;try{ok=App.copiar(IA_LINK)}catch(e){}aviso(ok?'Link copiado. Cole no navegador.':'Não consegui copiar.')},
@@ -958,18 +968,18 @@ arqLixoJa:t=>{fechar();A.ocupado=true;A.msg='';App.arqLixo(JSON.stringify(String
 zipVer:i=>{let r;try{r=JSON.parse(App.zipVer(+i))}catch(e){r={erro:true}}if(r.erro)return folha('<b>Não consegui abrir este zip</b><span class="sub">Ele pode estar com senha ou danificado.</span>');
  folha(`<b>${r.qtd} ${r.qtd===1?'arquivo':'arquivos'} · ${fmt(r.total)}</b>`+r.itens.map(a=>`<div class="meta"><span style="overflow-wrap:anywhere;color:#F2F4FA">${esc(a[0])}</span><span style="white-space:nowrap">${fmt(a[1])}</span></div>`).join('')+(r.qtd>r.itens.length?`<div class="sub">… e mais ${r.qtd-r.itens.length}</div>`:'')+`<button class="btn" data-a="zipExtrair" data-v="${+i}">Extrair aqui</button>`)},
 zipExtrair:i=>{fechar();A.ocupado=true;A.msg='Extraindo…';App.zipExtrair(+i)},
-tipo:t=>{G.tipo=t;G.sub='albuns';G.soFav=false;G.album=null;G.sel=null;G.org=false;G.capaDe=null;G.limite=150;G.msg='';G.filtro='';ordAplica();m.scrollTop=0},
-sub:t=>{G.sub=t;G.sel=null;G.org=false;G.limite=150;G.msg='';G.filtro='';G.soFav=false;ordAplica()},
+tipo:t=>{G.tipo=t;G.sub='albuns';G.soFav=false;G.album=null;G.sel=null;G.org=false;G.capaDe=null;G.limite=150;G.msg='';ordAplica();m.scrollTop=0},
+sub:t=>{G.sub=t;G.sel=null;G.org=false;G.limite=150;G.msg='';ordAplica()},
 album:k=>{if(!G.org)abrirAlbum(+k,false)},
-sairAlbum:()=>{G.album=null;G.sel=null;G.capaDe=null;G.filtro='';G.soFav=false;G.msg='';ordAplica()},
-modo:()=>G.modo=G.modo==='grade'?'lista':'grade',maisItens:()=>G.limite+=300,capaCancela:()=>G.capaDe=null,
+sairAlbum:()=>{G.album=null;G.sel=null;G.capaDe=null;G.msg='';ordAplica()},
+modo:()=>{G.modo=G.modo==='grade'?'lista':'grade';ordGuarda()},maisItens:()=>G.limite+=300,capaCancela:()=>G.capaDe=null,
 filtrar:()=>{const P=(on,t)=>(on?'● ':'')+t;
  if(!G.album&&G.sub==='albuns')return folha('<b>Ordenar os álbuns por</b>'+Object.keys(ROTA).filter(k=>k!=='manual').map(k=>op('ordAlb',P(G.dados.ordAlb===k,ROTA[k]),k)).join('')+op('organizar',P(G.dados.ordAlb==='manual',G.dados.ordAlb==='manual'?'Manual: editar a organização':'Manual: arrastar os álbuns'),'')+(G.dados.ordAlb==='manual'&&!G.org?op('ordAlb','Usar a organização manual salva','manual'):'')+cancela);
  const ex=[...new Set(baseG().map(x=>extDe(x.c)))].sort();
  folha('<b>Ordenar por</b>'+Object.keys(ROT).map(k=>op('ordem',P(G.ordem===k,ROT[k]+(G.ordem===k?(G.desc?' ↓':' ↑')+' (toque para inverter)':'')),k)).join('')+'<b>Mostrar</b>'+op('filtro',P(!G.filtro,'Todos os tipos'),'')+(G.album?op('filtro',P(G.filtro==='foto','Só fotos'),'foto')+op('filtro',P(G.filtro==='video','Só vídeos'),'video'):'')+ex.map(e=>op('filtro',P(G.filtro===e,'Só .'+esc(e)),esc(e))).join('')+(G.sub==='fav'&&!G.album?'':op('soFav',P(G.soFav,'Só favoritos'),''))+cancela)},
 ordem:k=>{if(G.ordem===k)G.desc=!G.desc;else{G.ordem=k;G.desc=k!=='nome'}ordGuarda();fechar()},
 pgNome:()=>pgOrdena(l=>l.sort((a,b)=>a.nome.localeCompare(b.nome,'pt',{numeric:true}))),pgData:()=>pgOrdena(l=>l.sort((a,b)=>a.m-b.m)),pgInv:()=>pgOrdena(l=>l.reverse()),pgOk:()=>{pgLe();convIr()},
-filtro:e=>{G.filtro=e;G.limite=150;fechar()},soFav:()=>{G.soFav=!G.soFav;fechar()},
+filtro:e=>{G.filtro=e;G.limite=150;ordGuarda();fechar()},soFav:()=>{G.soFav=!G.soFav;ordGuarda();fechar()},
 ordAlb:k=>{G.dados.ordAlb=k;G.org=false;salvar();fechar()},
 organizar:()=>{if(G.dados.ordAlb!=='manual'&&!G.dados.manual.length)G.dados.manual=G.albs.map(a=>a.key);G.dados.ordAlb='manual';G.org=true;salvar();fechar()},
 orgFim:()=>{G.org=false},
@@ -1048,7 +1058,7 @@ if(k==='traduziu'){const min=x=>x>=90?Math.round(x/60)+' min':Math.round(x)+' s'
  else if(r.vazio&&r.soCenario)folha('<b>Não achei legenda neste vídeo</b><span class="sub">Li texto na imagem, mas nada com cara de legenda ou balão (reto e parado na tela). Se quiser traduzir assim mesmo, escolha “Todo texto da tela”.</span>');
  else if(r.vazio)folha('<b>Não achei texto na imagem</b><span class="sub">Passei pelo vídeo e não li nenhum texto na tela. Se o que você quer é o que é falado, use “Criar legenda”.</span>');
  else if(r.erro)folha(`<b>Não consegui traduzir</b><span class="sub">Algo falhou no meio. Me mande este aviso:</span><div class="txt" style="font-size:12px">${esc(r.motivo||'sem detalhe')}</div>`);
- else{folha(`<b>Tradução pronta</b><span class="sub">${r.falas} ${r.falas===1?'texto traduzido':'textos traduzidos'} · vídeo de ${min(r.dur||0)} · levou ${min(r.seg||0)}. Toque o vídeo aqui no app para ver a tradução por cima.</span><div class="txt">${esc(r.amostra||'')}</div>`);if(typeof V==='object'&&V)V.tela={};if(rota()[0]==='arquivos')lerPasta()}
+ else{folha(`<b>Tradução pronta</b><span class="sub">${r.falas} ${r.falas===1?'texto traduzido':'textos traduzidos'} · vídeo de ${min(r.dur||0)} · levou ${min(r.seg||0)}. Toque o vídeo aqui no app para ver a tradução por cima.</span><div class="txt">${esc(r.amostra||'')}</div>`);if(Tv)vpPoe(vpCh(Tv.gal,Tv.i),{to:false});if(typeof V==='object'&&V)V.tela={};if(rota()[0]==='arquivos')lerPasta()}
  return desenhar()}
 if(k==='legendou'){const min=x=>x>=90?Math.round(x/60)+' min':Math.round(x)+' s';
  if(r.cancelado){fechar();aviso('Legenda cancelada.')}
@@ -1057,7 +1067,7 @@ if(k==='legendou'){const min=x=>x>=90?Math.round(x/60)+' min':Math.round(x)+' s'
  else if(r.semSom)folha('<b>Não achei som neste arquivo</b><span class="sub">O vídeo pode estar sem áudio ou num formato que o celular não toca.</span>');
  else if(r.vazio)folha('<b>Não encontrei fala</b><span class="sub">O detector não achou voz neste arquivo. Em música com batida forte isso pode acontecer; tente o modelo preciso.</span>');
  else if(r.erro)folha(`<b>Não consegui criar a legenda</b><span class="sub">Algo falhou no meio. Me mande este aviso:</span><div class="txt" style="font-size:12px">${esc(r.motivo||'sem detalhe')}</div>`);
- else{folha(`<b>Legenda pronta</b><span style="overflow-wrap:anywhere">${esc(r.saida)}</span><span class="sub">${r.falas} falas · áudio de ${min(r.dur||0)} · levou ${min(r.seg||0)}. Fica guardada ao lado do arquivo, sem aparecer na lista, e passa por cima do vídeo quando você tocar ele aqui no app.</span><button class="btn" data-a="legVer">Ver a legenda</button>`);Lg=Lg||{};Lg.texto=r.texto||'';Lg.saida=r.saida;if(typeof V==='object'&&V)V.leg={};if(rota()[0]==='arquivos')lerPasta()}
+ else{folha(`<b>Legenda pronta</b><span style="overflow-wrap:anywhere">${esc(r.saida)}</span><span class="sub">${r.falas} falas · áudio de ${min(r.dur||0)} · levou ${min(r.seg||0)}. Fica guardada ao lado do arquivo, sem aparecer na lista, e passa por cima do vídeo quando você tocar ele aqui no app.</span><button class="btn" data-a="legVer">Ver a legenda</button>`);if(Lg&&Lg.i!==undefined)vpPoe(vpCh(Lg.gal,Lg.i),{lo:false});Lg=Lg||{};Lg.texto=r.texto||'';Lg.saida=r.saida;if(typeof V==='object'&&V)V.leg={};if(rota()[0]==='arquivos')lerPasta()}
  return desenhar()}
 if(k==='arqCopiou'){A.ocupado=false;A.sel=null;G.itens=null;S.mapa=null;A.msg=r.erro||!r.n?'Não consegui copiar. Pode ser nome que não vale, pasta protegida ou falta de espaço.':pl(r.n,'cópia feita','cópias feitas')+' em '+(r.destino?'"'+nomeDe(r.destino)+'"':'a raiz do armazenamento')+'.'+(r.falhou?' '+pl(r.falhou,'item não foi copiado','itens não foram copiados')+' (pastas ainda não são copiadas).':'');lerPasta()}
 if(k==='arqMoveu'){A.ocupado=false;G.itens=null;S.mapa=null;A.msg=r.erro?'Não consegui mover.':pl(r.n,'arquivo foi','arquivos foram')+' para a lixeira.'+(r.falhou?' '+pl(r.falhou,'item não pôde','itens não puderam')+' ser movido(s): pasta padrão ou protegida.':'');lerPasta()}

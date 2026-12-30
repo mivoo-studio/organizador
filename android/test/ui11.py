@@ -26,8 +26,8 @@ with sync_playwright() as p:
   E("void(App.legendaDe=(gl,i)=>!gl&&A.itens[i].n==='clipe.mp4'?'1\\n00:00:01,000 --> 00:00:02,000\\n<u>Oi</u>':'')")
   E("arqOpc(A.itens.findIndex(x=>x.n==='clipe.mp4'))"); W(300); t=g.inner_text('#f'); ck('opções do vídeo com legenda: ver e ocultar','Ver a legenda' in t and 'Ocultar legenda e tradução' in t)
   g.tap('#f [data-a=legVerA]'); W(300); ck('Ver a legenda abre o texto','00:00:01,000' in g.inner_text('#f') and g.locator('#f u').count()==0)
-  E("arqOpc(A.itens.findIndex(x=>x.n==='clipe.mp4'))"); W(300); g.tap('#f [data-a=legAlt]'); W(500); ck('ocultar guarda a escolha',E('G.dados.legOff')==True and 'legOff' in E('window.__sd'))
-  E("arqOpc(A.itens.findIndex(x=>x.n==='clipe.mp4'))"); W(300); ck('depois oferece mostrar de novo','Mostrar legenda e tradução' in g.inner_text('#f')); g.tap('#f [data-a=legAlt]'); W(500)
+  E("arqOpc(A.itens.findIndex(x=>x.n==='clipe.mp4'))"); W(300); g.tap('#f [data-a=legAltA]'); W(500); ck('ocultar guarda a escolha para aquele vídeo',E("G.dados.vid['clipe.mp4'].lo")==True and E("G.dados.vid['clipe.mp4'].to")==True and '"vid"' in E('window.__sd'),str(E('G.dados.vid')))
+  E("arqOpc(A.itens.findIndex(x=>x.n==='clipe.mp4'))"); W(300); ck('depois oferece mostrar de novo','Mostrar legenda e tradução' in g.inner_text('#f')); g.tap('#f [data-a=legAltA]'); W(500)
   E("arqOpc(A.itens.findIndex(x=>x.n==='rap.mp3'))"); W(300); ck('áudio sem legenda não mostra essas opções','Ver a legenda' not in g.inner_text('#f')); g.tap('#f .fx'); W(400)
   E("A.filtro='srt';desenhar()"); W(300); t=g.inner_text('main'); ck('filtro Só .srt mostra as legendas escondidas','clipe.srt' in t and 'clipe (2).srt' in t and 'solta.srt' in t); E("A.filtro='';desenhar()"); W(300)
   def segura(nome):
@@ -52,7 +52,7 @@ with sync_playwright() as p:
   ck('acha a fala do instante',E("[srtEm(srtLer('1\\n00:00:01,000 --> 00:00:02,500\\nOi'),1.7),srtEm(srtLer('1\\n00:00:01,000 --> 00:00:02,500\\nOi'),5)]")==['Oi',''])
   r=E("""(()=>{const sv=V;V={l:[7],p:0,cofre:false};App.legendaDe=(gl,i)=>gl&&i===7?'1\\n00:00:01,000 --> 00:00:02,500\\n<i>Yo</i>':'';const h=document.getElementById('v');const eraH=h.hidden;const sl=document.createElement('div');sl.className='sl';const v=document.createElement('video');sl.appendChild(v);h.appendChild(sl);
    const em=t=>{Object.defineProperty(v,'currentTime',{value:t,configurable:true});v.dispatchEvent(new Event('timeupdate'));const d=sl.querySelector('.leg');return d?[d.textContent,d.hidden,d.children.length]:null};
-   const o=[em(1.5),em(4)];G.dados.legOff=true;sl.querySelector('.leg').remove();o.push(em(1.5));G.dados.legOff=false;sl.remove();V=sv;return o})()""")
+   const o=[em(1.5),em(4)];G.itens=G.itens||[];G.itens[7]={c:'DCIM/sete.mp4',t:1,m:1,v:true,k:1,g:'',i:7};vpPoeV({lo:true});sl.querySelector('.leg').remove();o.push(em(1.5));vpPoeV({lo:false});sl.remove();V=sv;return o})()""")
   ck('vídeo tocando: a fala aparece por cima na hora certa e some depois, como texto; desligada não aparece',r==[['<i>Yo</i>',False,0],['',True,0],None],str(r))
   for r,frase in (({'vazio':True},'Não encontrei fala'),({'semSom':True},'Não achei som'),({'erro':True,'motivo':'<i>x</i>'},'Não consegui criar')):
     E("r=>window.__fim(r)",r); W(350); ck('aviso: '+frase,frase in g.inner_text('#f') and g.locator('#f i:not(.pux)').count()==0)
@@ -81,7 +81,7 @@ with sync_playwright() as p:
   E("arqOpc(1)"); W(300); g.tap('#f [data-a=tvVerA]'); W(300); t=g.inner_text('#f'); ck('Ver a tradução lista original e tradução com o tempo','0:01  HELLO THERE' in t and '→ Olá <i>aí</i>' in t and g.locator('#f .txt i').count()==0,t[:160].replace('\n','|')); g.tap('#f .fx'); W(400)
   r=E("""(()=>{const sv=V;V={l:[1],p:0,cofre:false};const antL=App.legendaDe,antT=App.telaDe;App.legendaDe=()=>'';App.telaDe=(gl,i)=>gl&&i===1?window.__tela:'';const h=document.getElementById('v');const sl=document.createElement('div');sl.className='sl';sl.style.cssText='position:absolute;left:0;top:0;width:400px;height:800px';const v=document.createElement('video');v.style.cssText='position:absolute;left:0;top:200px;width:400px;height:400px';Object.defineProperty(v,'videoWidth',{value:800});Object.defineProperty(v,'videoHeight',{value:400});sl.appendChild(v);h.hidden=false;h.appendChild(sl);
    const em=t=>{Object.defineProperty(v,'currentTime',{value:t,configurable:true});v.dispatchEvent(new Event('timeupdate'));const d=sl.querySelector('.tela');return d?[...d.children].map(b=>[b.textContent,Math.round(parseFloat(b.style.left)),Math.round(parseFloat(b.style.top)),Math.round(parseFloat(b.style.width)),b.children.length]):null};
-   const o=[em(0.5),em(1.5),em(2.5),em(5)];G.dados.tradOff=true;sl.querySelectorAll('.tela').forEach(x=>x.remove());o.push(em(1.5));G.dados.tradOff=false;sl.remove();h.hidden=true;V=sv;App.legendaDe=antL;App.telaDe=antT;return o})()""")
+   const o=[em(0.5),em(1.5),em(2.5),em(5)];G.itens=G.itens||[];G.itens[1]=G.itens[1]||{c:'DCIM/um.mp4',t:1,m:1,v:true,k:1,g:'',i:1};vpPoeV({to:true});sl.querySelectorAll('.tela').forEach(x=>x.remove());o.push(em(1.5));vpPoeV({to:false});sl.remove();h.hidden=true;V=sv;App.legendaDe=antL;App.telaDe=antT;return o})()""")
   ck('vídeo tocando: a tradução cobre o lugar do texto original, na hora certa, como texto',r==[None,[['Olá <i>aí</i>',73,443,243,0]],[['Olá <i>aí</i>',73,443,243,0],['Topo',34,298,126,0]],None,None],str(r))
   E("location.hash='#ia'"); W(600); t=g.inner_text('main'); ck('tela Inteligência lista o que funciona e os pacotes','PACOTES INSTALADOS' in t and 'Legendas · rápido' in t and 'Ler o texto de imagens' in t and 'Traduzir o texto que aparece no vídeo' in t and 'Tradução · francês' in t)
   g.tap('main [data-a=iaRemover] >> nth=0'); W(400); ck('remove um pacote',['remover','traducao-en-pt'] in E('window.__c'))
@@ -95,7 +95,7 @@ with sync_playwright() as p:
   E("arqOpc(A.itens.findIndex(x=>x.n==='rap.mp3'))"); W(300); ck('sem legenda não oferece','Traduzir a legenda' not in g.inner_text('#f'))
   E("arqOpc(A.itens.findIndex(x=>x.n==='clipe.mp4'))"); W(300); g.tap('#f [data-a=arqTl]'); W(300); g.tap('#f [data-a=tlIdioma][data-v=en]'); W(200); g.tap('#f [data-a=tlIr]'); W(300)
   ck('manda traduzir a legenda',E('window.__c')[-1][0]=='traduzirLeg' and E('window.__c')[-1][3]=='en',str(E('window.__c')[-1]))
-  E("window.__ev('traduziuLeg',{falas:12,seg:20,saida:'clipe.pt.srt',amostra:'Hi\\n→ Oi',galeria:false})"); W(400); t=g.inner_text('#f'); ck('fim: avisa e mostra amostra','Legenda traduzida' in t and '12 falas' in t and '→ Oi' in t and E("G.dados.legIdi")=='pt',t[:100].replace('\n','|')); g.tap('#f .fx'); W(300)
+  E("window.__ev('traduziuLeg',{falas:12,seg:20,saida:'clipe.pt.srt',amostra:'Hi\\n→ Oi',galeria:false})"); W(400); t=g.inner_text('#f'); ck('fim: avisa e mostra amostra, e o vídeo passa a abrir em português','Legenda traduzida' in t and '12 falas' in t and '→ Oi' in t and E("G.dados.vid['clipe.mp4'].li")=='pt',t[:100].replace('\n','|')); g.tap('#f .fx'); W(300)
   E("window.__ev('traduziuLeg',{semLegenda:true})"); W(300); ck('sem legenda: manda criar primeiro','ainda não tem legenda' in g.inner_text('#f')); g.tap('#f .fx'); W(300)
   # ----- traduzir o texto de uma imagem -----
   E("location.hash='#arquivos'"); W(700); E("window.__est.pacotes=[{id:'traducao-en-pt',tam:35e7}];window.__est.pecas.traducao=true;void(App.traduzirImagem=(g,p,i)=>{window.__c.push(['traduzirImg',g,p,i])})")
@@ -120,9 +120,9 @@ with sync_playwright() as p:
    const o={K,q:bs.length,altura:parseFloat(bs[0].style.height)/K,fonte:parseFloat(bs[0].style.fontSize)/K,real:parseFloat(bs[0].style.fontSize),cabe:bs.every(b=>b.scrollWidth<=b.clientWidth+1&&b.scrollHeight<=b.clientHeight+1),vis:bs[0].getBoundingClientRect().height};h.innerHTML='';h.hidden=true;V=sv;return o})()""")
   ck('texto pequeno (linha de 3,6 pontos): a letra acompanha, cabe inteira na faixa e na tela ocupa a altura da linha',r2['q']==40 and abs(r2['altura']-3.6)<0.1 and r2['fonte']<3.6 and r2['real']>=14 and r2['cabe'] and abs(r2['vis']-3.6)<0.2,str(r2))
   # ----- tocador de vídeo e progresso em segundo plano -----
-  r=E("""(()=>{const sv=V,o={};G.dados.legOff=false;G.dados.tradOff=false;G.dados.tradIdi='pt';
+  r=E("""(()=>{const sv=V,o={};G.dados.vid={};
    G.itens=[{c:'DCIM/a.mp4',t:1,m:1,v:true,g:'LTfr',i:0}];V={l:[0],p:0,cofre:false,toca:true,ctl:false,url:{},meta:{},tira:{0:['data:image/gif;base64,R0lGODlhAQABAAAAACw=','']}};
-   App.legendaDe=()=>'1\\n00:00:01,000 --> 00:00:09,000\\nFala';App.legendaPtDe=()=>'1\\n00:00:01,000 --> 00:00:09,000\\nFala PT';G.dados.legIdi='pt';App.telaDe=()=>JSON.stringify({falas:[{a:0,z:9,x:.2,y:.8,w:.6,h:.1,o:'Bonjour',t:'Olá',e:'Hello',f:true}]});App.quadroFoto=(i,s)=>{window.__q=[i,s]};
+   App.legendaDe=()=>'1\\n00:00:01,000 --> 00:00:09,000\\nFala';App.legendaPtDe=()=>'1\\n00:00:01,000 --> 00:00:09,000\\nFala PT';App.telaDe=()=>JSON.stringify({falas:[{a:0,z:9,x:.2,y:.8,w:.6,h:.1,o:'Bonjour',t:'Olá',e:'Hello',f:true}]});App.quadroFoto=(i,s)=>{window.__q=[i,s]};
    const h=document.getElementById('v');h.hidden=false;h.innerHTML='<div class="trilho" id="tr"><div class="sl at" style="position:absolute;inset:0"><video></video></div></div>';const vd=h.querySelector('video');
    let ct=12;Object.defineProperty(vd,'duration',{value:80});Object.defineProperty(vd,'currentTime',{get:()=>ct,set:x=>{ct=x}});let pausado=false;Object.defineProperty(vd,'paused',{get:()=>pausado});vd.play=()=>{pausado=false};vd.pause=()=>{pausado=true};
    pvDesenha();o.limpo=h.querySelectorAll('.pv button').length;
@@ -130,7 +130,7 @@ with sync_playwright() as p:
    pvAcao('pvMais');o.mais=ct;pvAcao('pvMenos');pvAcao('pvMenos');o.menos=ct;pvAcao('pvPlay');o.pausou=pausado;o.icone=h.querySelector('[data-x=pvPlay]').getAttribute('aria-label');pvAcao('pvPlay');
    ct=2;vd.dispatchEvent(new Event('timeupdate'));o.leg=(h.querySelector('.leg')||{}).textContent;pvAcao('pvLegIdi');ct=2;vd.dispatchEvent(new Event('timeupdate'));o.orig=(h.querySelector('.leg')||{}).textContent;o.trad=(h.querySelector('.tela div')||{}).textContent;
    pvAcao('pvIdi');o.en=(h.querySelector('.tela div')||{}).textContent;o.idi=h.querySelector('[data-x=pvIdi]').textContent;pvAcao('pvIdi');
-   pvAcao('pvTrad');o.semTrad=!h.querySelector('.tela');o.legFica=(h.querySelector('.leg')||{}).textContent;pvAcao('pvLeg');o.semLeg=!h.querySelector('.leg');pvAcao('pvTrad');pvAcao('pvLeg');
+   pvAcao('pvTrad');o.semTrad=!h.querySelector('.tela');o.legFica=(h.querySelector('.leg')||{}).textContent;pvAcao('pvLeg');o.semLeg=!h.querySelector('.leg');o.guardou=JSON.stringify(G.dados.vid['DCIM/a.mp4']);pvAcao('pvTrad');pvAcao('pvLeg');o.outro=JSON.stringify(vpDe('DCIM/outro.mp4'));
    const st=document.getElementById('pvt'),rc=st.getBoundingClientRect();st.onpointerdown({pointerId:1,clientX:rc.left+rc.width/2});st.onpointerup();o.meio=Math.round(ct);
    pvAcao('pvFoto');o.foto=window.__q;
    h.innerHTML='';h.hidden=true;V=sv;return o})()""")
@@ -142,6 +142,7 @@ with sync_playwright() as p:
   ck('legenda em português por padrão; o botão troca para a original; tradução da tela junto',r['leg']=='Fala PT' and r['orig']=='Fala' and r['trad']=='Olá',str([r['leg'],r['orig'],r['trad']]))
   ck('troca o idioma da tradução para inglês',r['en']=='Hello' and r['idi']=='EN',str([r['en'],r['idi']]))
   ck('ocultar a tradução deixa a legenda; ocultar a legenda tira a legenda',r['semTrad'] and r['legFica']=='Fala' and r['semLeg'])
+  ck('o que eu ligo ou desligo fica guardado para aquele vídeo, sem mexer nos outros','"lo":true' in r['guardou'] and '"to":true' in r['guardou'] and '"li":"orig"' in r['guardou'] and r['outro']=='{}',str([r['guardou'],r['outro']]))
   ck('tocar no meio da tira leva ao meio do vídeo',r['meio']==40,str(r['meio']))
   ck('print manda salvar o quadro daquele segundo',r['foto']==[0,40] or r['foto'][0]==0,str(r['foto']))
   E("location.hash='#galeria'"); W(500)
@@ -157,12 +158,12 @@ with sync_playwright() as p:
   # ----- ordem guardada por álbum e ordem das páginas do PDF -----
   r=E("""(()=>{const o={};G.itens=[['DCIM/b.jpg',5,9,0,''],['DCIM/a.jpg',7,8,0,''],['Pictures/z.jpg',5,7,0,''],['DCIM/c10.jpg',5,6,0,''],['DCIM/c2.jpg',5,5,0,'']].map((a,i)=>({c:a[0],t:a[1],m:a[2],v:false,k:0,g:'',i}));G.dados.ord={};G.dados.albuns=[];acoes.tipo('foto');desenhar();
    const k=G.albs.findIndex(a=>a.pasta==='DCIM'),k2=G.albs.findIndex(a=>a.pasta==='Pictures');abrirAlbum(k,false);o.padrao=G.ordem+G.desc;acoes.ordem('nome');o.nome=G.ordem+G.desc;desenhar();o.vis=G.vis.map(x=>nomeDe(x.c)).join(',');
-   acoes.sairAlbum();abrirAlbum(k2,false);o.outro=G.ordem+G.desc;acoes.sairAlbum();abrirAlbum(k,false);o.volta=G.ordem+G.desc;o.salvo=window.__sd.includes('"ord"');acoes.sairAlbum();
+   acoes.filtro('jpg');acoes.modo();acoes.sairAlbum();abrirAlbum(k2,false);o.outro=G.ordem+G.desc;o.outroF=G.filtro+'|'+G.modo;acoes.modo();acoes.sairAlbum();abrirAlbum(k,false);o.volta=G.ordem+G.desc;o.voltaF=G.filtro+'|'+G.modo;acoes.filtro('');acoes.modo();o.salvo=window.__sd.includes('"ord"');acoes.sairAlbum();
    App.converter=(g,ids,tipo,fmt,q,nome)=>{window.__cv=[ids,tipo,nome]};convAbrir(true,[0,1,3,4]);Cv.fmt='pdf';convIr();o.tela=document.getElementById('f').textContent.includes('Ordem das páginas');const N=()=>[...document.querySelectorAll('#ordp .pgc')].map(e=>e.querySelector('i').textContent+':'+e.querySelector('em').textContent).join(',');o.ini=N();
    acoes.pgNome();o.porNome=N();acoes.pgInv();o.inv=N();
    const cs=[...document.querySelectorAll('#ordp .pgc')],r0=cs[0].getBoundingClientRect(),r2=cs[2].getBoundingClientRect();cs[0].dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,clientX:r0.left+5,clientY:r0.top+5}));document.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,clientX:r2.left+r2.width/2,clientY:r2.top+r2.height/2}));document.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));o.arr=N();o.ids=Cv.ids.join(',');
    acoes.pgOk();o.pedeNome=!!document.getElementById('campo');acoes.ok();o.conv=JSON.stringify(window.__cv);G.msg='';return o})()""")
-  ck('a ordem escolhida num álbum fica guardada só para ele e volta quando abre de novo',r['padrao']=='datatrue' and r['nome']=='nomefalse' and r['outro']=='datatrue' and r['volta']=='nomefalse' and r['salvo'] and r['vis']=='a.jpg,b.jpg,c2.jpg,c10.jpg',str(r))
+  ck('a ordem escolhida num álbum fica guardada só para ele e volta quando abre de novo',r['padrao']=='datatrue' and r['nome']=='nomefalse' and r['outro']=='datatrue' and r['volta']=='nomefalse' and r['outroF']=='|lista' and r['voltaF']=='jpg|lista' and r['salvo'] and r['vis']=='a.jpg,b.jpg,c2.jpg,c10.jpg',str(r))
   ck('juntar em PDF abre a grade com a ordem das páginas',r['tela'] and r['ini']=='1:b.jpg,2:a.jpg,3:c10.jpg,4:c2.jpg',r['ini'])
   ck('ordena por nome (com número certo) e inverte',r['porNome']=='1:a.jpg,2:b.jpg,3:c2.jpg,4:c10.jpg' and r['inv']=='1:c10.jpg,2:c2.jpg,3:b.jpg,4:a.jpg',str([r['porNome'],r['inv']]))
   ck('arrastar troca de lugar e renumera',r['arr']=='1:c2.jpg,2:b.jpg,3:c10.jpg,4:a.jpg' and r['ids']=='4,0,3,1',str([r['arr'],r['ids']]))

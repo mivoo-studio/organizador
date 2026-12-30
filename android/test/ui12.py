@@ -37,6 +37,10 @@ with sync_playwright() as p:
   E("pdfConf()"); W(300); t=g.inner_text('#f'); ck('com tradução: oferece ocultar e traduzir de novo','Ocultar a tradução' in t and 'Traduzir de novo' in t and 'Continuar a tradução' not in t); g.tap('#f [data-a=pdfTradAlt]'); W(400)
   ck('ocultar tira as faixas',g.locator('.pag .timg').count()==0); E("acoes.pdfTradAlt()"); W(300); ck('mostrar traz de volta',g.locator('.pag[data-p="0"] .timg div').count()==2)
   E("acoes.pdfGirar()"); W(900); ck('página girada não leva a faixa (os lugares não bateriam)',g.locator('.pag[data-p="0"] .timg').count()==0)
+  E("acoes.pdfGirar()"); W(600); E("acoes.pdfGirar()"); W(600); E("acoes.pdfGirar()"); W(900)
+  E("acoes.pdfDir('h')"); W(700); E("acoes.pdfTradAlt()"); W(300); pref=E("JSON.stringify(G.dados.pdfPref)"); ck('PDF: o sentido e a tradução oculta ficam guardados para este arquivo','manual.pdf|' in pref and '"d":"h"' in pref and '"t":1' in pref,pref)
+  E("history.back()"); W(600); E("G.dados.pdfDir='v'"); g.tap('[data-a=arqToque]'); g.wait_for_selector('.pag canvas',timeout=20000); W(800)
+  ck('abrir o mesmo PDF de novo volta com a configuração dele',E("V.dir")=='h' and E("V.tradOff")==True and g.locator('.pag .timg').count()==0,str([E("V.dir"),E("V.tradOff")]))
   ck('sem erro de script',not er,str(er[:3])); g.context.close()
   # reabrir com a tradução já guardada
   g,er=abre(pdf,2); g.evaluate("window.__tela=JSON.stringify({v:2,tipo:'pdf',de:'en',paginas:[[{x:.1,y:.05,w:.5,h:.02,t:'Guardada',g:0,bg:'#FFFFFF',fg:'#111111'}],[]]})"); g.tap('[data-a=arqToque]'); g.wait_for_selector('.pag canvas',timeout=20000); g.wait_for_timeout(900)
