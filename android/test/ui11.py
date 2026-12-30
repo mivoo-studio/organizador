@@ -5,7 +5,7 @@ MOCK = """
 const D=1766000000000;let ult={};window.__c=[];window.__est={ocupado:false,pecas:{texto:true,legenda:true},pacotes:[],zips:[]};
 window.App={temAcesso:()=>true,pedirAcesso:()=>{},espaco:()=>JSON.stringify({total:256e9,dados:235e9,livre:25e9}),vibrar:()=>{},miniaturas:j=>{},
  iniciar:k=>{ult[k]={itens:[]};setTimeout(()=>chegou(k),30)},pegar:k=>JSON.stringify(ult[k]),
- listarPasta:rel=>{ult.pasta={rel,itens:[['rap.mp3',0,5e6,D,0],['clipe.mp4',0,9e7,D,0],['foto1.jpg',0,3e6,D,0]]};setTimeout(()=>chegou('pasta'),30)},
+ listarPasta:rel=>{ult.pasta={rel,itens:[['rap.mp3',0,5e6,D,0],['clipe.mp4',0,9e7,D,0],['foto1.jpg',0,3e6,D,0],['clipe.srt',0,900,D,0],['clipe (2).srt',0,900,D,0],['solta.srt',0,500,D,0]]};setTimeout(()=>chegou('pasta'),30)},
  salvarDados:j=>{window.__sd=j},iaEstado:()=>JSON.stringify(window.__est),copiar:t=>{window.__c.push(['copiar',t]);return true},
  iaInstalar:n=>{window.__c.push(['instalar',n]);ult.iaProg={tipo:'instala',parte:.5};setTimeout(()=>chegou('iaProg'),40);setTimeout(()=>{window.__est.pacotes=[{id:'legendas-rapido',tam:36e7}];ult.iaInstalou={id:'legendas-rapido',nome:n};chegou('iaInstalou')},400)},
  iaRemover:id=>{window.__c.push(['remover',id]);window.__est.pacotes=[];return true},iaCancelar:()=>{window.__c.push(['cancelar'])},
@@ -20,7 +20,16 @@ with sync_playwright() as p:
   c.add_init_script(MOCK); g=c.new_page(); er=[]; g.on('pageerror',lambda e:er.append(str(e)))
   W=lambda ms=350: g.wait_for_timeout(ms); E=g.evaluate
   g.goto(sys.argv[1]+'#arquivos'); W(900)
-  ck('lista a pasta','rap.mp3' in g.inner_text('main'))
+  t=g.inner_text('main'); ck('lista a pasta','rap.mp3' in t)
+  ck('legenda com o nome do vídeo fica escondida; a solta aparece','clipe.srt' not in t and 'clipe (2).srt' not in t and 'solta.srt' in t and '4 arquivos' in t,t[:200].replace('\n','|'))
+  ck('o vídeo ganha a marca "com legenda" e o áudio sem legenda não',E("[...document.querySelectorAll('main [data-a=arqToque]')].filter(b=>b.textContent.includes('com legenda')).map(b=>b.querySelector('b').textContent)")==['clipe.mp4'])
+  E("void(App.legendaDe=(gl,i)=>!gl&&A.itens[i].n==='clipe.mp4'?'1\\n00:00:01,000 --> 00:00:02,000\\n<u>Oi</u>':'')")
+  E("arqOpc(A.itens.findIndex(x=>x.n==='clipe.mp4'))"); W(300); t=g.inner_text('#f'); ck('opções do vídeo com legenda: ver e ocultar','Ver a legenda' in t and 'Ocultar legenda no vídeo' in t)
+  g.tap('#f [data-a=legVerA]'); W(300); ck('Ver a legenda abre o texto','00:00:01,000' in g.inner_text('#f') and g.locator('#f u').count()==0)
+  E("arqOpc(A.itens.findIndex(x=>x.n==='clipe.mp4'))"); W(300); g.tap('#f [data-a=legAlt]'); W(500); ck('ocultar guarda a escolha',E('G.dados.legOff')==True and 'legOff' in E('window.__sd'))
+  E("arqOpc(A.itens.findIndex(x=>x.n==='clipe.mp4'))"); W(300); ck('depois oferece mostrar de novo','Mostrar legenda no vídeo' in g.inner_text('#f')); g.tap('#f [data-a=legAlt]'); W(500)
+  E("arqOpc(A.itens.findIndex(x=>x.n==='rap.mp3'))"); W(300); ck('áudio sem legenda não mostra essas opções','Ver a legenda' not in g.inner_text('#f')); g.tap('#f .fx'); W(400)
+  E("A.filtro='srt';desenhar()"); W(300); t=g.inner_text('main'); ck('filtro Só .srt mostra as legendas escondidas','clipe.srt' in t and 'clipe (2).srt' in t and 'solta.srt' in t); E("A.filtro='';desenhar()"); W(300)
   def segura(nome):
     E("n=>arqOpc(A.itens.findIndex(x=>x.n===n))",nome); W(400)
   segura('rap.mp3'); t=g.inner_text('#f'); ck('segurar um áudio mostra Criar legenda','Criar legenda' in t,t[:80].replace('\n','|'))
@@ -41,10 +50,10 @@ with sync_playwright() as p:
   c2=E("srtLer('1\\n00:00:01,000 --> 00:00:02,500\\nOi\\nmundo\\n\\n2\\r\\n00:01:00,250 --> 00:01:03,000\\r\\nSegunda\\n\\nlixo sem tempo\\n')")
   ck('lê o .srt (tempos, duas linhas, ignora bloco sem tempo)',c2==[[1,2.5,'Oi\nmundo'],[60.25,63,'Segunda']],str(c2))
   ck('acha a fala do instante',E("[srtEm(srtLer('1\\n00:00:01,000 --> 00:00:02,500\\nOi'),1.7),srtEm(srtLer('1\\n00:00:01,000 --> 00:00:02,500\\nOi'),5)]")==['Oi',''])
-  r=E("""(()=>{const sv=V;V={l:[7],p:0,cofre:false};App.legendaDe=i=>i===7?'1\\n00:00:01,000 --> 00:00:02,500\\n<i>Yo</i>':'';const h=document.getElementById('v');const eraH=h.hidden;const sl=document.createElement('div');sl.className='sl';const v=document.createElement('video');sl.appendChild(v);h.appendChild(sl);
+  r=E("""(()=>{const sv=V;V={l:[7],p:0,cofre:false};App.legendaDe=(gl,i)=>gl&&i===7?'1\\n00:00:01,000 --> 00:00:02,500\\n<i>Yo</i>':'';const h=document.getElementById('v');const eraH=h.hidden;const sl=document.createElement('div');sl.className='sl';const v=document.createElement('video');sl.appendChild(v);h.appendChild(sl);
    const em=t=>{Object.defineProperty(v,'currentTime',{value:t,configurable:true});v.dispatchEvent(new Event('timeupdate'));const d=sl.querySelector('.leg');return d?[d.textContent,d.hidden,d.children.length]:null};
-   const o=[em(1.5),em(4)];sl.remove();V=sv;return o})()""")
-  ck('vídeo tocando: a fala aparece por cima na hora certa e some depois, como texto',r==[['<i>Yo</i>',False,0],['',True,0]],str(r))
+   const o=[em(1.5),em(4)];G.dados.legOff=true;sl.querySelector('.leg').remove();o.push(em(1.5));G.dados.legOff=false;sl.remove();V=sv;return o})()""")
+  ck('vídeo tocando: a fala aparece por cima na hora certa e some depois, como texto; desligada não aparece',r==[['<i>Yo</i>',False,0],['',True,0],None],str(r))
   for r,frase in (({'vazio':True},'Não encontrei fala'),({'semSom':True},'Não achei som'),({'erro':True,'motivo':'<i>x</i>'},'Não consegui criar')):
     E("r=>window.__fim(r)",r); W(350); ck('aviso: '+frase,frase in g.inner_text('#f') and g.locator('#f i:not(.pux)').count()==0)
   E("window.__est.ocupado=true"); E("legAbrir(false,0)"); W(300); ck('não começa duas tarefas de IA ao mesmo tempo','Já tem uma tarefa' in g.inner_text('#f')); E("window.__est.ocupado=false")

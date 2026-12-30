@@ -1033,10 +1033,10 @@ public class MainActivity extends Activity {
 
     @JavascriptInterface public void iaCancelar() { iaParar = true; }
 
-    /** A legenda (.srt) mais nova que estiver ao lado de um vídeo da galeria, para mostrar por cima dele. Vazio se não houver. */
-    @JavascriptInterface public String legendaDe(int idx) {
+    /** A legenda (.srt) mais nova que estiver ao lado de um vídeo ou áudio, para mostrar por cima dele. Vazio se não houver. */
+    @JavascriptInterface public String legendaDe(boolean daGaleria, int idx) {
       try {
-        File f = Converter.origem(raiz(), caminhoPara(true, idx));
+        File f = Converter.origem(raiz(), caminhoPara(daGaleria, idx));
         File l = f == null ? null : Srt.aoLado(f);
         if (l == null) return "";
         byte[] b = new byte[(int) Math.min(l.length(), 400 * 1024)];
