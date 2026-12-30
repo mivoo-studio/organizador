@@ -44,6 +44,13 @@ public final class TradutorOnnx implements Tradutor {
     return t;
   }
 
+  @Override public String[] passos(String texto) throws Exception {
+    String[] o = new String[modelos.size()];
+    String t = texto;
+    for (int i = 0; i < o.length; i++) { t = passo(modelos.get(i), t); o[i] = t; }
+    return o;
+  }
+
   private String passo(M m, String texto) throws Exception {
     int[] ids = m.p.ids(texto);
     if (ids.length > 220) { int[] c = java.util.Arrays.copyOf(ids, 220); c[219] = m.p.eos; ids = c; }

@@ -10,7 +10,7 @@ window.App={temAcesso:()=>true,pedirAcesso:()=>{},espaco:()=>JSON.stringify({tot
  iaInstalar:n=>{window.__c.push(['instalar',n]);ult.iaProg={tipo:'instala',parte:.5};setTimeout(()=>chegou('iaProg'),40);setTimeout(()=>{window.__est.pacotes=[{id:'legendas-rapido',tam:36e7}];ult.iaInstalou={id:'legendas-rapido',nome:n};chegou('iaInstalou')},400)},
  iaRemover:id=>{window.__c.push(['remover',id]);window.__est.pacotes=[];return true},iaCancelar:()=>{window.__c.push(['cancelar'])},
  legendar:(g,p,i,pk)=>{window.__c.push(['legendar',g,p,i,pk]);ult.iaProg={tipo:'legenda',parte:.42,falas:7,ultima:'<b>fala</b> de teste'};setTimeout(()=>chegou('iaProg'),40)}};
-window.__fim=r=>{ult.legendou=r;chegou('legendou')};window.__fimT=r=>{ult.traduziu=r;chegou('traduziu')};
+window.__fim=r=>{ult.legendou=r;chegou('legendou')};window.__fimT=r=>{ult.traduziu=r;chegou('traduziu')};window.__ev=(k,r)=>{ult[k]=r;chegou(k)};
 """
 OK=[0,0]
 def ck(nome,cond,extra=''):
@@ -44,7 +44,7 @@ with sync_playwright() as p:
   g.tap('#f [data-a=legIdioma][data-v=fr]'); W(250); g.tap('#f [data-a=legIr]'); W(300)
   ck('manda legendar com idioma e pacote',E('window.__c')[-1]==['legendar',False,0,'fr','legendas-rapido'],str(E('window.__c')[-1]))
   ck('progresso: porcentagem, falas e última fala como texto','42%' in g.inner_text('#iat') and '7 falas' in g.inner_text('#iat') and g.inner_text('#iau')=='<b>fala</b> de teste' and g.locator('#iau b').count()==0)
-  g.tap('#f [data-a=iaCancelar]'); W(150); ck('cancelar avisa o app',['cancelar'] in E('window.__c') and 'Parando' in g.inner_text('#iat'))
+  g.tap('#iap [data-a=iaCancelar]'); W(150); ck('cancelar avisa o app',['cancelar'] in E('window.__c') and 'Parando' in g.inner_text('#iat'))
   E("window.__fim({saida:'rap.srt',falas:31,seg:140,dur:200,galeria:false,texto:'1\\n00:00:01,000 --> 00:00:02,500\\nPrimeira <b>fala</b>\\n'})"); W(500); t=g.inner_text('#f'); ck('fim: mostra o nome, as falas e o tempo','Legenda pronta' in t and 'rap.srt' in t and '31 falas' in t and '2 min' in t,t.replace('\n','|')[:160])
   g.tap('#f [data-a=legVer]'); W(300); ck('Ver a legenda mostra o texto do .srt','00:00:01,000 --> 00:00:02,500' in g.inner_text('#f') and g.locator('#f .txt b').count()==0)
   c2=E("srtLer('1\\n00:00:01,000 --> 00:00:02,500\\nOi\\nmundo\\n\\n2\\r\\n00:01:00,250 --> 00:01:03,000\\r\\nSegunda\\n\\nlixo sem tempo\\n')")
@@ -81,11 +81,46 @@ with sync_playwright() as p:
   E("arqOpc(1)"); W(300); g.tap('#f [data-a=tvVerA]'); W(300); t=g.inner_text('#f'); ck('Ver a tradução lista original e tradução com o tempo','0:01  HELLO THERE' in t and '→ Olá <i>aí</i>' in t and g.locator('#f .txt i').count()==0,t[:160].replace('\n','|')); g.tap('#f .fx'); W(400)
   r=E("""(()=>{const sv=V;V={l:[1],p:0,cofre:false};const antL=App.legendaDe,antT=App.telaDe;App.legendaDe=()=>'';App.telaDe=(gl,i)=>gl&&i===1?window.__tela:'';const h=document.getElementById('v');const sl=document.createElement('div');sl.className='sl';sl.style.cssText='position:absolute;left:0;top:0;width:400px;height:800px';const v=document.createElement('video');v.style.cssText='position:absolute;left:0;top:200px;width:400px;height:400px';Object.defineProperty(v,'videoWidth',{value:800});Object.defineProperty(v,'videoHeight',{value:400});sl.appendChild(v);h.hidden=false;h.appendChild(sl);
    const em=t=>{Object.defineProperty(v,'currentTime',{value:t,configurable:true});v.dispatchEvent(new Event('timeupdate'));const d=sl.querySelector('.tela');return d?[...d.children].map(b=>[b.textContent,Math.round(parseFloat(b.style.left)),Math.round(parseFloat(b.style.top)),Math.round(parseFloat(b.style.width)),b.children.length]):null};
-   const o=[em(0.5),em(1.5),em(2.5),em(5)];G.dados.legOff=true;o.push(em(1.5));G.dados.legOff=false;sl.remove();h.hidden=true;V=sv;App.legendaDe=antL;App.telaDe=antT;return o})()""")
+   const o=[em(0.5),em(1.5),em(2.5),em(5)];G.dados.tradOff=true;sl.querySelectorAll('.tela').forEach(x=>x.remove());o.push(em(1.5));G.dados.tradOff=false;sl.remove();h.hidden=true;V=sv;App.legendaDe=antL;App.telaDe=antT;return o})()""")
   ck('vídeo tocando: a tradução cobre o lugar do texto original, na hora certa, como texto',r==[None,[['Olá <i>aí</i>',73,443,243,0]],[['Olá <i>aí</i>',73,443,243,0],['Topo',34,298,126,0]],None,None],str(r))
   E("location.hash='#ia'"); W(600); t=g.inner_text('main'); ck('tela Inteligência lista o que funciona e os pacotes','PACOTES INSTALADOS' in t and 'Legendas · rápido' in t and 'Ler o texto de imagens' in t and 'Traduzir o texto que aparece no vídeo' in t and 'Tradução · francês' in t)
   g.tap('main [data-a=iaRemover] >> nth=0'); W(400); ck('remove um pacote',['remover','traducao-en-pt'] in E('window.__c'))
   g.screenshot(path='/home/claude/work/ia.png')
   E("location.hash='#inicio'"); W(500); ck('início leva para Inteligência',g.locator('main a[href="#ia"]').count()==1)
+  # ----- tocador de vídeo e progresso em segundo plano -----
+  r=E("""(()=>{const sv=V,o={};G.dados.legOff=false;G.dados.tradOff=false;G.dados.tradIdi='pt';
+   G.itens=[{c:'DCIM/a.mp4',t:1,m:1,v:true,g:'LTfr',i:0}];V={l:[0],p:0,cofre:false,toca:true,ctl:false,url:{},meta:{},tira:{0:['data:image/gif;base64,R0lGODlhAQABAAAAACw=','']}};
+   App.legendaDe=()=>'1\\n00:00:01,000 --> 00:00:09,000\\nFala';App.telaDe=()=>JSON.stringify({falas:[{a:0,z:9,x:.2,y:.8,w:.6,h:.1,o:'Bonjour',t:'Olá',e:'Hello',f:true}]});App.quadroFoto=(i,s)=>{window.__q=[i,s]};
+   const h=document.getElementById('v');h.hidden=false;h.innerHTML='<div class="trilho" id="tr"><div class="sl at" style="position:absolute;inset:0"><video></video></div></div>';const vd=h.querySelector('video');
+   let ct=12;Object.defineProperty(vd,'duration',{value:80});Object.defineProperty(vd,'currentTime',{get:()=>ct,set:x=>{ct=x}});let pausado=false;Object.defineProperty(vd,'paused',{get:()=>pausado});vd.play=()=>{pausado=false};vd.pause=()=>{pausado=true};
+   pvDesenha();o.limpo=h.querySelectorAll('.pv button').length;
+   V.ctl=true;pvDesenha();o.botoes=[...h.querySelectorAll('.pv [data-x]')].map(b=>b.dataset.x).join(',');o.tempo=document.getElementById('pva').textContent+'/'+document.getElementById('pvd').textContent;o.pos=document.getElementById('pvp').style.left;o.tira=h.querySelectorAll('.pvt img').length;
+   pvAcao('pvMais');o.mais=ct;pvAcao('pvMenos');pvAcao('pvMenos');o.menos=ct;pvAcao('pvPlay');o.pausou=pausado;o.icone=h.querySelector('[data-x=pvPlay]').getAttribute('aria-label');pvAcao('pvPlay');
+   ct=2;vd.dispatchEvent(new Event('timeupdate'));o.leg=(h.querySelector('.leg')||{}).textContent;o.trad=(h.querySelector('.tela div')||{}).textContent;
+   pvAcao('pvIdi');o.en=(h.querySelector('.tela div')||{}).textContent;o.idi=h.querySelector('[data-x=pvIdi]').textContent;pvAcao('pvIdi');
+   pvAcao('pvTrad');o.semTrad=!h.querySelector('.tela');o.legFica=(h.querySelector('.leg')||{}).textContent;pvAcao('pvLeg');o.semLeg=!h.querySelector('.leg');pvAcao('pvTrad');pvAcao('pvLeg');
+   const st=document.getElementById('pvt'),rc=st.getBoundingClientRect();st.onpointerdown({pointerId:1,clientX:rc.left+rc.width/2});st.onpointerup();o.meio=Math.round(ct);
+   pvAcao('pvFoto');o.foto=window.__q;
+   h.innerHTML='';h.hidden=true;V=sv;return o})()""")
+  ck('vídeo tocando: tela limpa, sem botão nenhum',r['limpo']==0,str(r['limpo']))
+  ck('toque: voltar, opções, legenda, tradução, idioma, print, -10, pausar, +10',r['botoes']=='voltar,mais,pvLeg,pvTrad,pvIdi,pvFoto,pvMenos,pvPlay,pvMais',r['botoes'])
+  ck('mostra o tempo, a posição e a tira de miniaturas',r['tempo']=='0:12/1:20' and r['pos']=='15%' and r['tira']==1,str([r['tempo'],r['pos'],r['tira']]))
+  ck('avança e volta 10 segundos',r['mais']==22 and r['menos']==2,str([r['mais'],r['menos']]))
+  ck('pausa e oferece continuar',r['pausou']==True and r['icone']=='Continuar')
+  ck('legenda e tradução aparecem juntas',r['leg']=='Fala' and r['trad']=='Olá',str([r['leg'],r['trad']]))
+  ck('troca o idioma da tradução para inglês',r['en']=='Hello' and r['idi']=='EN',str([r['en'],r['idi']]))
+  ck('ocultar a tradução deixa a legenda; ocultar a legenda tira a legenda',r['semTrad'] and r['legFica']=='Fala' and r['semLeg'])
+  ck('tocar no meio da tira leva ao meio do vídeo',r['meio']==40,str(r['meio']))
+  ck('print manda salvar o quadro daquele segundo',r['foto']==[0,40] or r['foto'][0]==0,str(r['foto']))
+  E("location.hash='#galeria'"); W(500)
+  r=E("""(()=>{G.itens=[{c:'DCIM/a.mp4',t:1,m:1,v:true,g:'LTfr',i:0},{c:'DCIM/b.mp4',t:1,m:1,v:true,g:'',i:1}];const s=selos(G.itens[0]);const d=document.createElement('div');d.innerHTML=s;const o={selos:d.querySelectorAll('.selo').length,idi:(d.querySelector('.idi')||{}).textContent};
+   iaBarra('Criando a tradução…',{gal:true,i:1,de:'en'});o.pil=!document.getElementById('iap').hidden&&document.getElementById('iat').textContent;o.folha=document.getElementById('f').hidden;
+   window.__ev('iaProg',{tipo:'le',parte:.3});o.prog=document.getElementById('iat').textContent+'|'+document.getElementById('iab').style.width;
+   window.__ev('traduziu',{falas:3,seg:9,dur:20,amostra:'a',galeria:true});o.fim=document.getElementById('iap').hidden;o.marca=G.itens[1].g;return o})()""")
+  ck('miniatura: selo de legenda, selo de tradução e idioma',r['selos']==2 and r['idi']=='FR→PT',str(r))
+  ck('tarefa de IA vira pílula de progresso, sem folha na frente',r['pil']=='Criando a tradução…' and r['folha']==True,str([r['pil'],r['folha']]))
+  ck('a pílula acompanha o progresso e some no fim',r['prog']=='Lendo o texto da tela… 30%|30%' and r['fim']==True,str([r['prog'],r['fim']]))
+  ck('ao terminar, o vídeo ganha o selo na hora',r['marca']=='Ten',r['marca'])
+  g.tap('#f .fx'); W(300)
   ck('sem erro de script',not er,str(er[:3])); b.close()
 print('TOTAL ok',OK[0],'erros',OK[1])

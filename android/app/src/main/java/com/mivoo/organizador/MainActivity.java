@@ -246,8 +246,40 @@ public class MainActivity extends Activity {
     List<Galeria.Item> l = Galeria.listar(raiz());
     ultimaGaleria = l;
     JSONArray a = new JSONArray();
-    for (Galeria.Item i : l) a.put(new JSONArray().put(i.caminho).put(i.tam).put(i.mod).put(i.video ? 1 : 0));
+    java.util.HashMap<String, java.util.HashSet<String>> pastas = new java.util.HashMap<String, java.util.HashSet<String>>();
+    for (Galeria.Item i : l) a.put(new JSONArray().put(i.caminho).put(i.tam).put(i.mod).put(i.video ? 1 : 0).put(i.video ? marcas(i.caminho, pastas) : ""));
     return new JSONObject().put("itens", a).toString();
+  }
+
+  /** O que um vídeo já tem ao lado dele: "L" = legenda, "T" + idioma de origem = tradução do texto da tela (ex.: "LTfr"). */
+  private String marcas(String caminho, java.util.HashMap<String, java.util.HashSet<String>> pastas) {
+    try {
+      File f = new File(raiz(), caminho), d = f.getParentFile();
+      java.util.HashSet<String> nomes = pastas.get(d.getPath());
+      if (nomes == null) {
+        nomes = new java.util.HashSet<String>();
+        String[] ls = d.list();
+        if (ls != null) for (String n : ls) if (n.endsWith(".srt") || n.endsWith(".traducao.json")) nomes.add(n);
+        pastas.put(d.getPath(), nomes);
+      }
+      if (nomes.isEmpty()) return "";
+      String base = Converter.semExt(f.getName()), o = "";
+      if (Srt.aoLado(f) != null) o = "L";
+      if (nomes.contains(base + ".traducao.json")) {
+        String de = "";
+        File t = arquivoTela(f);
+        if (t.length() < 2 * 1024 * 1024) {
+          byte[] b = new byte[(int) t.length()];
+          FileInputStream in = new FileInputStream(t);
+          int n = 0;
+          try { while (n < b.length) { int k = in.read(b, n, b.length - n); if (k < 0) break; n += k; } } finally { in.close(); }
+          java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"de\":\"([a-z]{2})\"").matcher(new String(b, 0, n, "UTF-8"));
+          if (m.find()) de = m.group(1);
+        }
+        o += "T" + de;
+      }
+      return o;
+    } catch (Throwable t) { return ""; }
   }
 
   private Galeria.Item item(int idx) {
@@ -1047,6 +1079,58 @@ public class MainActivity extends Activity {
 
     @JavascriptInterface public void iaCancelar() { iaParar = true; }
 
+    /** Dez quadros pequenos ao longo do vídeo, para a tira de miniaturas do tocador. */
+    @JavascriptInterface public void tiraVideo(final int idx) {
+      filaMini.execute(new Runnable() { public void run() {
+        String sai = "{\"erro\":true,\"idx\":" + idx + "}";
+        android.media.MediaMetadataRetriever mm = new android.media.MediaMetadataRetriever();
+        try {
+          File f = Converter.origem(raiz(), caminhoPara(true, idx));
+          mm.setDataSource(f.getPath());
+          long dur = Long.parseLong(mm.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION));
+          java.lang.reflect.Method q = android.media.MediaMetadataRetriever.class.getMethod("getScaledFrameAtTime", long.class, int.class, int.class, int.class);
+          JSONArray a = new JSONArray();
+          for (int k = 0; k < 10; k++) {
+            Bitmap b = null;
+            try { b = (Bitmap) q.invoke(mm, (long) ((k + 0.5) / 10 * dur * 1000), android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 160, 160); } catch (Throwable e) { }
+            if (b == null) { a.put(""); continue; }
+            java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+            b.compress(Bitmap.CompressFormat.JPEG, 60, o);
+            b.recycle();
+            a.put("data:image/jpeg;base64," + android.util.Base64.encodeToString(o.toByteArray(), android.util.Base64.NO_WRAP));
+          }
+          sai = new JSONObject().put("idx", idx).put("q", a).toString();
+        } catch (Throwable t) { }
+        finally { try { mm.release(); } catch (Throwable t) { } }
+        caixa.put("tira", sai);
+        avisar("tira");
+      } });
+    }
+
+    /** Salva como foto (JPG, ao lado do vídeo) o quadro que está na tela naquele segundo. O vídeo não é alterado. */
+    @JavascriptInterface public void quadroFoto(final int idx, final double seg) {
+      tarefa("quadro", new java.util.concurrent.Callable<String>() { public String call() throws Exception {
+        File tmp = null;
+        android.media.MediaMetadataRetriever mm = new android.media.MediaMetadataRetriever();
+        try {
+          File f = Converter.origem(raiz(), caminhoPara(true, idx));
+          if (f == null) return "{\"erro\":true}";
+          mm.setDataSource(f.getPath());
+          Bitmap b = mm.getFrameAtTime((long) (Math.max(0, seg) * 1e6), android.media.MediaMetadataRetriever.OPTION_CLOSEST);
+          if (b == null) return "{\"erro\":true}";
+          int s = (int) Math.max(0, seg);
+          File fim = Arquivos.livre(f.getParentFile(), Converter.semExt(f.getName()) + " " + (s / 60) + "m" + String.format(java.util.Locale.US, "%02d", s % 60) + "s", ".jpg");
+          if (fim == null) { b.recycle(); return "{\"erro\":true}"; }
+          tmp = new File(f.getParentFile(), ".organizador-" + System.nanoTime() + ".parte");
+          FileOutputStream o = new FileOutputStream(tmp);
+          try { b.compress(Bitmap.CompressFormat.JPEG, 95, o); o.getFD().sync(); } finally { o.close(); b.recycle(); }
+          if (!tmp.renameTo(fim)) { tmp.delete(); return "{\"erro\":true}"; }
+          return new JSONObject().put("nome", fim.getName()).toString();
+        } catch (Throwable t) { if (tmp != null) tmp.delete(); return "{\"erro\":true}"; }
+        finally { try { mm.release(); } catch (Throwable t) { } }
+      } });
+    }
+
     /** A tradução do texto da tela guardada ao lado de um vídeo (JSON), ou vazio. */
     @JavascriptInterface public String telaDe(boolean daGaleria, int idx) {
       try {
@@ -1105,16 +1189,18 @@ public class MainActivity extends Activity {
           if (falas.size() > 3000) falas = falas.subList(0, 3000);
           progresso("traduz", 0.7, "");
           tr.abrir(fr ? new File[] { fren, enpt } : new File[] { enpt });
-          java.util.HashMap<String, String> feito = new java.util.HashMap<String, String>();
+          java.util.HashMap<String, String[]> feito = new java.util.HashMap<String, String[]>();
           JSONArray arr = new JSONArray();
           int n = 0;
           try {
             for (TextoTela.Fala x : falas) {
               if (iaParar) return "{\"cancelado\":true}";
-              String o = TextoTela.paraTraduzir(x.o), t = feito.get(o);
-              if (t == null) { t = tr.traduzir(o); feito.put(o, t); }
+              String o = TextoTela.paraTraduzir(x.o);
+              String[] ps = feito.get(o);
+              if (ps == null) { ps = tr.passos(o); feito.put(o, ps); }
+              String t = ps[ps.length - 1];
               x.t = t;
-              arr.put(new JSONObject().put("a", Math.round(x.a * 100) / 100.0).put("z", Math.round(x.z * 100) / 100.0).put("x", x.x).put("y", x.y).put("w", x.w).put("h", x.h).put("o", x.o).put("t", t).put("f", x.faixa));
+              arr.put(new JSONObject().put("a", Math.round(x.a * 100) / 100.0).put("z", Math.round(x.z * 100) / 100.0).put("x", x.x).put("y", x.y).put("w", x.w).put("h", x.h).put("o", x.o).put("t", t).put("f", x.faixa).put("e", fr && ps.length > 1 ? ps[0] : ""));
               n++;
               long agora = System.currentTimeMillis();
               if (agora - ultimo >= 400) { ultimo = agora; progresso("traduz", 0.7 + 0.3 * n / falas.size(), t); }
