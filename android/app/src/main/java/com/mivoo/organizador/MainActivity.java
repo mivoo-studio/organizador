@@ -181,6 +181,31 @@ public class MainActivity extends Activity {
   private FileOutputStream gravaSaida;
   private long gravaTotal;
   /** Fecha a gravação em andamento; o provisório só sobrevive se já ganhou o nome final. */
+  /** O provisório já está gravado: dá o nome final. Sem substituir vira "nome (editado).pdf"; substituindo, o original vai antes para a lixeira do app. */
+  private String darNome(boolean substituir) throws Exception {
+    File fim = null;
+    boolean trocou = false;
+    if (substituir) {
+      File r = raiz(), orig = gravaDe;
+      String p = orig.getPath(), rp = r.getPath() + File.separator;
+      if (p.startsWith(rp) && Lixeira.mover(r, p.substring(rp.length())) && !orig.exists() && gravaTmp.renameTo(orig)) { fim = orig; trocou = true; }
+    }
+    if (fim == null) {
+      fim = Arquivos.copiaLivre(gravaDe, "editado");
+      if (fim == null || fim.exists() || !gravaTmp.renameTo(fim)) { soltarGravacao(false); return "{\"erro\":true}"; }
+    }
+    gravaTmp = null; gravaFim = fim;
+    ultimoMapa = null; ultimosDups = null; ultimo = null; ultimaGaleria = null;
+    return new JSONObject().put("nome", fim.getName()).put("tam", fim.length()).put("substituiu", trocou).toString();
+  }
+  private volatile boolean gravandoGrande;
+  private EditorPdf editorPdf() {
+    try {
+      try { Class.forName("com.tom_roush.pdfbox.android.PDFBoxResourceLoader").getMethod("init", android.content.Context.class).invoke(null, getApplicationContext()); } catch (Throwable t) { }
+      return (EditorPdf) Class.forName("com.mivoo.organizador.EditorPdfBox").newInstance();
+    } catch (Throwable t) { return null; }
+  }
+  private static void limparPasta(File d) { File[] l = d == null ? null : d.listFiles(); if (l != null) for (File f : l) f.delete(); }
   private void soltarGravacao(boolean manter) {
     try { if (gravaSaida != null) gravaSaida.close(); } catch (Throwable t) { }
     gravaSaida = null;
@@ -1651,6 +1676,54 @@ public class MainActivity extends Activity {
       }
     }
 
+    /**
+     * PDF grande demais para a tela regravar: o app regrava direto no disco, em segundo plano, e avisa com "salvouPdfG".
+     * Mesmas regras: provisório na mesma pasta, o original não é tocado, nada é sobrescrito.
+     */
+    @JavascriptInterface public boolean pdfSalvarGrande(String ordemJson, String giraJson, final int n, final boolean substituir) {
+      final int[] ordem, giro;
+      final File de, tmp;
+      try {
+        org.json.JSONArray a = new org.json.JSONArray(ordemJson);
+        JSONObject g = new JSONObject(giraJson == null || giraJson.isEmpty() ? "{}" : giraJson);
+        if (n < 1 || n > 100000 || a.length() < 1 || a.length() > n) return false;
+        ordem = new int[a.length()]; giro = new int[n];
+        for (int i = 0; i < ordem.length; i++) ordem[i] = a.getInt(i);
+        for (java.util.Iterator<String> it = g.keys(); it.hasNext();) { String k = it.next(); int i = Integer.parseInt(k); if (i >= 0 && i < n) giro[i] = g.getInt(k); }
+      } catch (Throwable t) { return false; }
+      final EditorPdf ed = editorPdf();
+      if (ed == null) return false;
+      synchronized (travaPdf) {
+        if (gravandoGrande) return false;
+        soltarGravacao(false);
+        de = pdfAtual;
+        if (de == null || pdfDoCofre || !de.isFile()) return false;
+        tmp = new File(de.getParentFile(), ".organizador-" + System.currentTimeMillis() + ".parte");
+        gravandoGrande = true;
+      }
+      new Thread(new Runnable() { public void run() {
+        String r;
+        File rasc = new File(getCacheDir(), "pdf");
+        telaAcesa(true);
+        try {
+          rasc.mkdirs(); limparPasta(rasc);
+          // precisa caber o rascunho e a cópia nova, com folga
+          if (de.getParentFile().getUsableSpace() < de.length() * 2 + 200L * 1024 * 1024) throw new Exception("espaco");
+          ed.salvar(de, tmp, n, ordem, giro, rasc);
+          if (tmp.length() < 20) throw new Exception("vazio");
+          synchronized (travaPdf) { gravaDe = de; gravaTmp = tmp; r = darNome(substituir); }
+        } catch (Throwable t) {
+          tmp.delete();
+          synchronized (travaPdf) { gravaTmp = null; gravaDe = null; }
+          String m = String.valueOf(t.getMessage());
+          String qual = "senha".equals(m) || "paginas".equals(m) || "espaco".equals(m) ? m : t instanceof OutOfMemoryError ? "memoria" : "erro";
+          r = "{\"erro\":\"" + qual + "\"}";
+        } finally { limparPasta(rasc); gravandoGrande = false; telaAcesa(false); }
+        caixa.put("salvouPdfG", r); avisar("salvouPdfG");
+      } }).start();
+      return true;
+    }
+
     /** Termina a gravação. Sem substituir: vira "nome (editado).pdf". Substituindo: o original vai antes para a lixeira do app (dá para restaurar) e o novo fica com o nome dele. */
     @JavascriptInterface public String pdfSalvarFim(boolean ok, boolean substituir) {
       synchronized (travaPdf) {
@@ -1658,20 +1731,7 @@ public class MainActivity extends Activity {
           if (!ok || gravaSaida == null || gravaTotal < 20) { soltarGravacao(false); return "{\"erro\":true}"; }
           gravaSaida.getFD().sync();
           gravaSaida.close(); gravaSaida = null;
-          File fim = null;
-          boolean trocou = false;
-          if (substituir) {
-            File r = raiz(), orig = gravaDe;
-            String p = orig.getPath(), rp = r.getPath() + File.separator;
-            if (p.startsWith(rp) && Lixeira.mover(r, p.substring(rp.length())) && !orig.exists() && gravaTmp.renameTo(orig)) { fim = orig; trocou = true; }
-          }
-          if (fim == null) {
-            fim = Arquivos.copiaLivre(gravaDe, "editado");
-            if (fim == null || fim.exists() || !gravaTmp.renameTo(fim)) { soltarGravacao(false); return "{\"erro\":true}"; }
-          }
-          gravaTmp = null; gravaFim = fim;
-          esquecer();
-          return new JSONObject().put("nome", fim.getName()).put("tam", fim.length()).put("substituiu", trocou).toString();
+          return darNome(substituir);
         } catch (Throwable t) { soltarGravacao(false); return "{\"erro\":true}"; }
       }
     }

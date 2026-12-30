@@ -64,7 +64,16 @@ with sync_playwright() as p:
   ck('tradução parada no meio: oferece continuar com as páginas que faltam','Continuar a tradução (faltam 1 páginas)' in g.inner_text('#f'),g.inner_text('#f')[:160].replace('\n','|'))
   g.tap('#f [data-a=pdfTradMais]'); g.wait_for_timeout(300); ck('continuar usa o idioma guardado e não recomeça',g.evaluate('window.__c')[-1]==['traduzirPdf','en',True],str(g.evaluate('window.__c')[-1]))
   g.evaluate("window.__ev('traduziuPdf',{cancelado:true,paginas:1,total:2})"); g.wait_for_timeout(300)
-  ck('abrir o PDF de novo já mostra a tradução guardada',g.locator('.pag[data-p="0"] .timg div').count()==1 and g.inner_text('.pag[data-p="0"] .timg div')=='Guardada'); g.context.close()
+  ck('abrir o PDF de novo já mostra a tradução guardada',g.locator('.pag[data-p="0"] .timg div').count()==1 and g.inner_text('.pag[data-p="0"] .timg div')=='Guardada')
+  # arquivo grande: quem regrava é o app, direto no disco
+  g.evaluate("window.__g=null;window.__salvo=null;App.pdfInfo=()=>JSON.stringify({tam:733.2e6,cofre:false,mod:1,local:'Documents'});App.pdfSalvarGrande=(o,gi,n,s)=>{window.__g=[o,gi,n,s];return true};App.pdfSalvarIni=()=>{window.__g='errado';return false};App.pdfAbrirSalvo=()=>JSON.stringify({paginas:1,tam:13452});App.pdfTelaGravar=j=>{window.__salvo=j;return true};V.ordem=[1];V.gira={1:90};V.n=1;void pdfSalvar(false)"); g.wait_for_timeout(500)
+  ck('PDF de 733 MB: não recusa mais, pede ao app com a ordem, o giro e a contagem certos',g.evaluate('window.__g')==['[1]','{"1":90}',2,False] and 'Salvando' in g.inner_text('#f') and '733,2 MB' in g.inner_text('#f'),str(g.evaluate('window.__g'))+g.inner_text('#f')[:80])
+  ck('enquanto grava não começa outra gravação',g.evaluate('V.salvando')==True)
+  g.evaluate("window.__ev('salvouPdfG',{nome:'manual (editado).pdf',tam:700e6,substituiu:false})"); g.wait_for_timeout(1500)
+  sv=json.loads(g.evaluate('window.__salvo') or '{}'); ck('ao terminar leva a tradução junto (página girada fica sem faixas) e abre a cópia',sv.get('paginas')==[[]] and g.evaluate('V.nome')=='manual (editado).pdf' and g.evaluate('!!V.salvando')==False,str(sv)[:120]+str(g.evaluate('V.nome')))
+  g.evaluate("V.ordem=[0];V.gira={0:90};V.salvando=false;App.pdfInfo=()=>JSON.stringify({tam:733.2e6,cofre:false});void pdfSalvar(false)"); g.wait_for_timeout(300); g.evaluate("window.__ev('salvouPdfG',{erro:'espaco'})"); g.wait_for_timeout(300)
+  ck('sem espaço: avisa o motivo e diz que o original continua igual','Falta espaço' in g.inner_text('#f') and 'original continua igual' in g.inner_text('#f') and g.evaluate('!!V.salvando')==False,g.inner_text('#f')[:160])
+  ck('sem erro de script (arquivo grande)',not er,str(er[:3])); g.context.close()
   # página muito alta
   g,er=abre(alto,1); g.tap('[data-a=arqToque]'); g.wait_for_selector('.pag canvas',timeout=20000); g.wait_for_timeout(2500)
   r=g.evaluate("""(()=>{const c=document.querySelector('.pag canvas'),x=c.getContext('2d'),d=x.getImageData(Math.floor(c.width/2),Math.floor(c.height*.25),1,1).data,e=x.getImageData(Math.floor(c.width/2),Math.floor(c.height*.75),1,1).data;return {w:c.width,h:c.height,area:c.width*c.height,cima:[...d],baixo:[...e]}})()""")

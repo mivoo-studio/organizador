@@ -20,6 +20,7 @@ android {
   buildTypes { release { minifyEnabled false } }
   compileOptions { sourceCompatibility JavaVersion.VERSION_11; targetCompatibility JavaVersion.VERSION_11 }
   lint { checkReleaseBuilds false; abortOnError false }
+  packaging { resources { excludes += ['META-INF/versions/9/OSGI-INF/MANIFEST.MF', 'META-INF/DEPENDENCIES', 'META-INF/LICENSE*', 'META-INF/NOTICE*'] } }
 }
 
 dependencies {
@@ -31,4 +32,6 @@ dependencies {
   // Traduzir sem internet: o mesmo motor (onnxruntime) que a biblioteca de áudio já traz, agora com a parte Java. Modelos em pacotes.
   // (vem de app/libs, preparado pela montagem: a cópia do motor dela ganha outro nome para não brigar com a da biblioteca de áudio)
   implementation files('libs/onnxruntime-java.aar')
+  // Regravar PDF de qualquer tamanho (ordem, giro, apagar página) com o rascunho em disco
+  implementation 'com.tom-roush:pdfbox-android:2.0.27.0'
 }

@@ -745,10 +745,10 @@ pdfDoc.getMetadata().catch(()=>({})).then(md=>{if(vez!==pdfVez||!V)return;const 
 // salvar cópia: lê o arquivo inteiro, aplica giro e ordem com a pdf-lib e grava ao lado do original, com outro nome
 const paraB64=u=>{let t='';for(let i=0;i<u.length;i+=32768)t+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(t)},respira=()=>new Promise(r=>setTimeout(r,0));
 let PDFLIB=null;
-async function pdfSalvar(subst){if(!V||!V.pdf||V.cofre||!pdfMudou()||V.salvando)return;const vez=pdfVez,ordem=V.ordem.slice(),gira=Object.assign({},V.gira),n=V.tot||V.n,tradAnt=V.trad,deAnt=V.tradDe;let aberto=false;V.salvando=true;
+async function pdfSalvar(subst){if(!V||!V.pdf||V.cofre||!pdfMudou()||V.salvando)return;const vez=pdfVez,ordem=V.ordem.slice(),gira=Object.assign({},V.gira),n=V.tot||V.n,tradAnt=V.trad,deAnt=V.tradDe;let aberto=false,grande=false;V.salvando=true;
 const erro=t=>folha(`<b>Não consegui salvar a cópia</b><span class="sub">${t} O arquivo original continua igual.</span>`);
 try{let r={};try{r=JSON.parse(App.pdfInfo())||{}}catch(e){}
- if(!r.tam)return erro('Não achei o arquivo.');if(r.tam>150e6)return erro('Este PDF tem '+fmt(r.tam)+'. Por enquanto só regravo até 150 MB.');
+ if(!r.tam)return erro('Não achei o arquivo.');if(r.tam>150e6){let ok=false;try{ok=App.pdfSalvarGrande(JSON.stringify(ordem),JSON.stringify(gira),n,!!subst)}catch(e){}if(!ok)return erro('Não consegui começar a regravar este PDF de '+fmt(r.tam)+'.');PG={vez,ordem,gira,tradAnt,deAnt,subst};grande=true;folha('<b>Salvando…</b><span class="sub">Este PDF tem '+fmt(r.tam)+'. Pode levar alguns minutos. Deixe o app aberto.</span>');return}
  folha('<b>Salvando…</b><span class="sub">Pode levar um pouco em arquivos grandes. Não feche o app.</span>');await respira();
  if(!PDFLIB)PDFLIB=script('pdf-lib.min.js');try{await PDFLIB}catch(e){PDFLIB=null;throw e}
  const u=new Uint8Array(r.tam);for(let p=0;p<r.tam;p+=1048576){const d=deB64(App.pdfLer(p,Math.min(1048576,r.tam-p)));if(!d.length)throw new Error('leitura');u.set(d,p);if(p%4194304===0)await respira()}
@@ -762,14 +762,18 @@ try{let r={};try{r=JSON.parse(App.pdfInfo())||{}}catch(e){}
  if(!App.pdfSalvarIni())return erro('Não consegui criar o arquivo nesta pasta.');aberto=true;
  for(let p=0;p<saida.length;p+=524288){if(!App.pdfSalvarParte(paraB64(saida.subarray(p,p+524288))))throw new Error('gravação');if(p%2097152===0)await respira()}
  let fim={};try{fim=JSON.parse(App.pdfSalvarFim(true,!!subst))||{}}catch(e){}aberto=false;if(fim.erro||!fim.nome)return erro('Não consegui terminar a gravação.');
+ pdfDepois(fim,{vez,ordem,gira,tradAnt,deAnt,subst})}
+catch(e){if(aberto){try{App.pdfSalvarFim(false,false)}catch(_){}}erro('Algo deu errado no meio do caminho.')}
+finally{if(V&&!grande)V.salvando=false}}
+// o que vem depois de gravar: atualizar a pasta, levar a tradução junto e abrir a cópia
+let PG=null;const PGERRO={senha:'Este PDF tem senha ou proteção contra mudanças.',paginas:'A contagem de páginas não bateu.',espaco:'Falta espaço livre no celular: precisa de pelo menos duas vezes o tamanho do PDF.',memoria:'Faltou memória para este arquivo.'};
+function pdfDepois(fim,{vez,ordem,gira,tradAnt,deAnt,subst}){
  try{if(A.itens)lerPasta()}catch(e){}
  let r2=null;try{r2=JSON.parse(App.pdfAbrirSalvo())}catch(e){}
    // a tradução acompanha as páginas: mesma ordem nova, sem as apagadas; página girada perde as faixas (os lugares não bateriam mais)
    if(tradAnt&&r2&&!r2.erro&&App.pdfTelaGravar){try{App.pdfTelaGravar(JSON.stringify({v:2,tipo:'pdf',de:deAnt||'en',paginas:ordem.map(o=>((gira[o]||0)%360)||!tradAnt[o]?[]:tradAnt[o].map(f=>({x:f.x,y:f.y,w:f.w,h:f.h,t:f.t,g:f.g?1:0,bg:f.bg,fg:f.fg})))}))}catch(e){}}
  if(vez===pdfVez&&V&&V.pdf&&r2&&!r2.erro&&r2.paginas){const pg=V.pag-1;V.salvando=false;fechar();abrirPdf(fim.nome,r2,false,true);V.ir=pg;aviso(fim.substituiu?'Original substituído. O antigo está na lixeira do app.':(subst?'Não deu para substituir; salvei como cópia: ':'Cópia salva. Você já está nela: ')+fim.nome)}
  else{fechar();aviso('Cópia salva na mesma pasta: '+fim.nome)}}
-catch(e){if(aberto){try{App.pdfSalvarFim(false,false)}catch(_){}}erro('Algo deu errado no meio do caminho.')}
-finally{if(V)V.salvando=false}}
 v.addEventListener('scroll',()=>{if(!V||!V.pdf||!V.js)return;const hz=V.dir==='h',y=hz?v.scrollLeft+v.clientWidth*0.5:v.scrollTop+v.clientHeight*0.35;let pg=1;v.querySelectorAll('.pag').forEach(e=>{if((hz?e.parentNode.offsetLeft:e.offsetTop)<=y)pg=+e.dataset.p+1});if(pg!==V.pag){V.pag=pg;const s2=document.getElementById('pgn');if(s2)s2.textContent=pg+' / '+V.n}},{passive:true});
 function pedirPagina(){if(!V||!V.pdf||V.js||V.pedindo)return;const k=V.urls.length;if(k>=V.ate)return;V.pedindo=true;App.pdfPagina(++pid,k)}
 function verP(){if(V.js)return;const y=v.scrollTop;v.hidden=false;v.className='pdf';
@@ -1056,6 +1060,7 @@ if(k==='converteu'){A.ocupado=false;A.sel=null;G.sel=null;G.itens=null;S.mapa=nu
  A.msg=t;G.msg=t;aviso(t);if(rota()[0]==='arquivos')lerPasta();return desenhar()}
 if(k==='texto'){textoLido(r);return}
 if(k==='iaProg'){iaProgresso(r);return}
+if(k==='salvouPdfG'){const c=PG;PG=null;if(V)V.salvando=false;if(!c)return;if(!r||r.erro||!r.nome){folha(`<b>Não consegui salvar a cópia</b><span class="sub">${PGERRO[r&&r.erro]||'Algo deu errado no meio do caminho.'} O arquivo original continua igual.</span>`);return}pdfDepois(r,c);return}
 if(k==='tira'){if(V&&V.tira&&r.q){V.tira[r.idx]=r.q;if(V.ctl)pvDesenha()}return}
 if(k==='quadro'){aviso(r.erro?'Não consegui salvar o quadro.':'Foto salva ao lado do vídeo: '+r.nome);G.em=0;return}
 if(k==='traduziuPdf'){Ia=null;iaPilula();tpPronto(r);return desenhar()}
