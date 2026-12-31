@@ -1060,7 +1060,19 @@ public class MainActivity extends Activity {
     @JavascriptInterface public String subpastas(String rel) {
       try {
         List<String> l = Arquivos.subpastas(raiz(), rel);
-        return l == null ? "{\"erro\":true}" : new JSONObject().put("pastas", new JSONArray(l)).toString();
+        if (l == null) return "{\"erro\":true}";
+        JSONArray q = new JSONArray();
+        File d = Arquivos.pasta(raiz(), rel);
+        for (String n : l) { int c = 0; String[] fs = new File(d, n).list(); if (fs != null) for (String x : fs) if (!x.startsWith(".")) c++; q.put(c); }
+        return new JSONObject().put("pastas", new JSONArray(l)).put("qtd", q).toString();
+      } catch (Throwable t) { return "{\"erro\":true}"; }
+    }
+
+    /** Cria uma pasta dentro de "rel" (na escolha do destino de um mover ou copiar) e devolve o caminho dela. */
+    @JavascriptInterface public String novaPastaEm(String rel, String nome) {
+      try {
+        String v = Arquivos.novaPasta(raiz(), rel, nome);
+        return v == null ? "{\"erro\":true}" : new JSONObject().put("rel", v).toString();
       } catch (Throwable t) { return "{\"erro\":true}"; }
     }
 

@@ -13,6 +13,7 @@ window.App=new Proxy({temAcesso:()=>true,espaco:()=>JSON.stringify({total:256e9,
  listarPasta:r=>{window.__pasta={rel:r,itens:PASTAS[r]||[]};setTimeout(()=>chegou('pasta'),30)},
  listarGaleria:()=>setTimeout(()=>chegou('galeria'),30),
  galPdfContar:j=>JSON.stringify(JSON.parse(j).map(i=>i===4?261:130)),galJuntarPdfs:j=>{L('galJuntarPdfs',j);return true},buscarExt:(r,e)=>{L('buscarExt',r,e);window.__b={ext:e,rel:r,itens:[['Docs/b.pdf',5e6,1e12],['Docs/a.pdf',7e6,1e12],['Download/Sub/z.pdf',1e6,1e12]],cortou:false};setTimeout(()=>chegou('busca'),40)},
+ subpastas:r=>{const m={'':['DCIM','Download','Pictures'],DCIM:['Camera','Novo'],Pictures:['Zap']}[r]||[];return JSON.stringify({pastas:m,qtd:m.map((x,i)=>i+2)})},novaPastaEm:(r,n)=>{L('novaPastaEm',r,n);return JSON.stringify({rel:r+'/'+n})},
  galMover:(j,d,n)=>{L('galMover',j,d,n)},
  pdfContar:j=>JSON.stringify(JSON.parse(j).map(i=>i===1?261:130)),juntarPdfs:j=>{L('juntarPdfs',j);return true},
  compartilhar:i=>{L('compartilhar',i);return true},galCompartilhar:i=>{L('galCompartilhar',i);return true},
@@ -89,16 +90,21 @@ with sync_playwright() as p:
   R=lambda o: g.evaluate("o=>{const an=App.pegar;App.pegar=k=>k==='galMoveu'?JSON.stringify(o):an(k);chegou('galMoveu');App.pegar=an}",o)
   g.goto(U+'#inicio'); W(); g.evaluate("G.sel=null;0"); g.tap('nav a >> nth=1'); g.wait_for_selector('.alb'); g.evaluate("acoes.tipo('doc');desenhar();0"); W(300); g.tap('.alb'); W(400)
   g.evaluate("G.dados.albuns=[{id:'m1',n:'Meu livro',it:[]}];G.dados.vid={'DCIM/Novo/livro a.pdf':{lo:1}};G.dados.fav={'DCIM/Novo/livro a.pdf':1};opcoes(4);0"); W(300); ck('opções do arquivo têm Mover para álbum','Mover para álbum' in g.inner_text('#f'),g.inner_text('#f').replace('\n','|'))
-  g.screenshot(path='/home/claude/work/mv1.png'); g.tap('#f [data-a=movAlb]'); W(300); f=g.inner_text('#f')
-  ck('lista os outros álbuns, sem o álbum atual, com novo álbum e outra pasta',all(x in f for x in ['Mover 1 item para','Novo álbum','Camera','Zap','Outra pasta do celular','Meu livro']) and 'DCIM/Novo' not in f,f.replace('\n','|'))
-  g.screenshot(path='/home/claude/work/mv2.png'); g.tap('#f [data-a=mvPara] >> nth=0'); W(300); ck('manda a posição do arquivo e a pasta escolhida',LOG('galMover')==[['galMover','[4]','DCIM/Camera','']],str(LOG('galMover')))
+  g.screenshot(path='/home/claude/work/mv1.png'); g.tap('#f [data-a=movAlb]'); W(300); P=lambda: g.evaluate("[...document.querySelectorAll('#selp .pastas .col')].map(e=>e.textContent).join()"); TR=lambda: g.evaluate("document.querySelector('.trilha').textContent")
+  ck('mover começa na raiz e mostra só as pastas da raiz',P()=='DCIM,Download,Pictures' and TR()=='Armazenamento' and 'Mover 1 item' in g.inner_text('#f'),P()+'|'+TR())
+  g.screenshot(path='/home/claude/work/mv2.png'); g.tap('#selp .pastas button >> nth=0'); W(200); ck('entrar no DCIM mostra só o que tem dentro dele',P()=='Camera,Novo' and TR()=='Armazenamento›DCIM',P()+'|'+TR())
+  g.tap('#selp .pastas button >> nth=1'); W(200); ck('na pasta onde o arquivo já está o botão avisa',g.is_disabled('#selp [data-a=movAqui]') and 'Já está aqui' in g.inner_text('#selp') and 'Nenhuma pasta aqui dentro' in g.inner_text('#selp'))
+  g.tap('.trilha button >> nth=1'); W(200); ck('tocar no caminho volta para o DCIM',P()=='Camera,Novo',P()); g.tap('.trilha button >> nth=0'); W(200); ck('e para a raiz',P()=='DCIM,Download,Pictures')
+  g.tap('#selp .pastas button >> nth=0'); W(200); g.tap('#selp .pastas button >> nth=0'); W(200); g.screenshot(path='/home/claude/work/mv3.png'); g.tap('#selp [data-a=movAqui]'); W(300)
+  ck('manda a posição do arquivo e a pasta escolhida',LOG('galMover')==[['galMover','[4]','DCIM/Camera','']],str(LOG('galMover')))
   R({'ok':[[4,'DCIM/Camera/livro a.pdf']],'falhou':0,'destino':'DCIM/Camera'}); W(400); t=T()
   ck('o arquivo sai do álbum na hora e leva favorito e preferência','livro a.pdf' not in t and 'livro b.pdf' in t and g.evaluate("!!G.dados.fav['DCIM/Camera/livro a.pdf']&&!!G.dados.vid['DCIM/Camera/livro a.pdf']&&!G.dados.fav['DCIM/Novo/livro a.pdf']"),t[:200].replace('\n','|'))
-  g.tap('[data-a=galMarcar]'); W(200); g.tap('[data-a=selTudo]'); W(200); g.tap('[data-a=selMovAlb]'); W(300); g.tap('#f [data-a=mvNovo]'); W(300); g.fill('#campo','Livros'); g.tap('#f [data-a=ok]'); W(300)
-  ck('vários marcados para um álbum novo',sorted(json.loads(LOG('galMover')[-1][1]))==[3,5] and LOG('galMover')[-1][2:]==['','Livros'],str(LOG('galMover')[-1]))
+  g.tap('[data-a=galMarcar]'); W(200); g.tap('[data-a=selTudo]'); W(200); ck('barra de seleção é uma faixa só, no lugar do menu',g.locator('.sbar').count()==1 and not g.is_visible('#n') and g.locator('main .btn').count()==0); g.screenshot(path='/home/claude/work/mv4.png')
+  g.tap('[data-a=selMovAlb]'); W(300); g.tap('#selp .pastas button >> nth=0'); W(200); g.tap('[data-a=movNova]'); W(300); g.fill('#campo','Livros'); g.tap('#f [data-a=ok]'); W(400); ck('nova pasta é criada dentro da aberta e já entra nela',LOG('novaPastaEm')==[['novaPastaEm','DCIM','Livros']] and TR()=='Armazenamento›DCIM›Livros',str(LOG('novaPastaEm'))+TR()); g.tap('#selp [data-a=movAqui]'); W(300)
+  ck('vários marcados para um álbum novo',sorted(json.loads(LOG('galMover')[-1][1]))==[3,5] and LOG('galMover')[-1][2:]==['DCIM/Livros',''],str(LOG('galMover')[-1]))
   R({'ok':[[3,'DCIM/Livros/livro b.pdf']],'falhou':1,'destino':'DCIM/Livros'}); W(400); ck('o que não pôde ir é avisado e continua no álbum','1 item ficou onde estava' in g.inner_text('#f') and 'nota.txt' in T() and g.evaluate('G.sel')==None,g.inner_text('#f'))
-  g.evaluate("fechar();0"); W(250); g.evaluate("mvAbrir([5]);0"); W(250); g.tap('#f [data-a=mvMeu]'); W(300); ck('álbum criado no app: entra na lista e o arquivo não muda de pasta',g.evaluate("G.dados.albuns[0].it.join()")=='DCIM/Novo/nota.txt' and len(LOG('galMover'))==2,g.evaluate("G.dados.albuns[0].it.join()"))
+  g.evaluate("fechar();0"); W(250); g.evaluate("G.sel={5:true};desenhar();0"); g.tap('[data-a=selAlbum]'); W(300); g.tap('#f [data-a=selAlbPor]'); W(300); ck('álbum criado no app: entra na lista e o arquivo não muda de pasta',g.evaluate("G.dados.albuns[0].it.join()")=='DCIM/Novo/nota.txt' and len(LOG('galMover'))==2 and g.is_visible('#n'),g.evaluate("G.dados.albuns[0].it.join()"))
   R({'erro':'nome'}); W(300); ck('nome de álbum repetido: explica','Já existe uma pasta com esse nome' in g.inner_text('#f'))
-  g.evaluate("fechar();0"); W(250); g.evaluate("acoes.tipo('foto');desenhar();0"); W(300); g.evaluate("abrirAlbum(G.albs.findIndex(a=>a.nome==='Camera'));desenhar();verAbrir(0);0"); W(500); g.evaluate("mvAbrir([0]);0"); W(250); g.evaluate("mvIr('Pictures/Zap','')"); R({'ok':[[0,'Pictures/Zap/f1.jpg']],'falhou':0,'destino':'Pictures/Zap'}); W(400)
+  g.evaluate("fechar();0"); W(250); g.evaluate("acoes.tipo('foto');desenhar();0"); W(300); g.evaluate("abrirAlbum(G.albs.findIndex(a=>a.nome==='Camera'));desenhar();verAbrir(0);0"); W(500); g.evaluate("mvAbrir([0]);0"); W(250); g.evaluate("mvIr('Pictures/Zap','');0"); R({'ok':[[0,'Pictures/Zap/f1.jpg']],'falhou':0,'destino':'Pictures/Zap'}); W(400)
   ck('com a foto aberta em tela cheia: ela sai e aparece a próxima do álbum',g.evaluate("!!V&&V.l.join()")=='1',str(g.evaluate("V&&V.l")))
   ck('sem erros de script',pe==[],str(pe)); print('TOTAL ok',ok,'erros',er); b.close()
