@@ -1,0 +1,48 @@
+name: Conferir zip, rar e 7z
+on:
+  push:
+    branches: [app]
+    paths: ['testes-ia/zip/**', '.github/workflows/zip-lab.yml', 'android/app/src/ia/java/com/mivoo/organizador/CaixaLibs.java', 'android/app/src/main/java/com/mivoo/organizador/Resgate.java']
+permissions:
+  contents: write
+jobs:
+  conferir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - name: Conferir
+        run: |
+          mkdir -p lab/src lab/jar lab/dados/orig/sub lab/dados/pac resultado
+          M=https://repo1.maven.org/maven2
+          pega() { curl -fsSL -o lab/jar/$2-$3.jar $M/$1/$2/$3/$2-$3.jar; }
+          pega com/github/junrar junrar 8.1.2; pega org/slf4j slf4j-api 1.7.36; pega net/lingala/zip4j zip4j 2.11.5
+          pega org/apache/commons commons-compress 1.27.1; pega org/tukaani xz 1.10; pega commons-io commons-io 2.16.1; pega org/apache/commons commons-lang3 3.16.0; pega commons-codec commons-codec 1.17.1
+          P=android/app/src/main/java/com/mivoo/organizador
+          cp $P/Caixa.java $P/Resgate.java $P/Desempacota.java $P/Galeria.java $P/Scanner.java $P/Lixeira.java $P/Arquivos.java android/app/src/ia/java/com/mivoo/organizador/CaixaLibs.java testes-ia/zip/*.java lab/src/
+          javac -cp 'lab/jar/*' -d lab/out lab/src/*.java 2>&1 | tee resultado/relatorio.md
+          sudo apt-get update -qq && sudo apt-get install -y -qq p7zip-full imagemagick ffmpeg >/dev/null
+          cd lab/dados/orig
+          for i in 1 2 3 4 5 6; do convert -size 900x700 plasma:fractal -quality 90 "sub/foto $i.jpg"; done
+          convert -size 500x400 plasma:fractal desenho.png; convert -size 600x800 plasma:fractal "doc ção.pdf"
+          ffmpeg -loglevel error -f lavfi -i testsrc=duration=3:size=640x360 -pix_fmt yuv420p video.mp4
+          for i in 1 2 3; do seq 1 40000 | sed "s/^/linha $i /" > texto$i.txt; done
+          cd ../pac; S='abc 123é'
+          (cd ../orig && zip -qr ../pac/comum.zip . && zip -qr - . | cat > ../pac/corrente.zip && zip -q0r ../pac/guardado.zip . && zip -q0r - . | cat > ../pac/guardado-corrente.zip)
+          (cd ../orig && 7z a ../pac/padrao.7z . >/dev/null && 7z a -ms=off ../pac/solto.7z . >/dev/null && 7z a -m0=lzma ../pac/antigo-lzma.7z . >/dev/null && 7z a -p"$S" ../pac/senha.7z . >/dev/null && 7z a -p"$S" -mhe=on ../pac/senha-nomes.7z . >/dev/null && 7z a -tzip -p"$S" -mem=AES256 ../pac/senha-aes.zip . >/dev/null)
+          R=https://raw.githubusercontent.com/junrar/junrar/v8.1.2/src/test/resources/com/github/junrar
+          curl -fsSL -o rar-4.rar $R/tika-documents.rar; curl -fsSL -o rar-4b.rar $R/bugfixes/gh-86-missing-data.rar; curl -fsSL -o rar-5.rar $R/rar5unpack/m3-plain-128k.rar; curl -fsSL -o rar-5solido.rar $R/rar5unpack/m3-solid-128k.rar
+          cd ../../..
+          java -Xmx256m -cp 'lab/out:lab/jar/*' Lab lab/dados resultado/relatorio.md
+      - name: Guardar o relatório no ramo testes-ia-zip
+        if: always()
+        run: |
+          cd resultado
+          [ -f relatorio.md ] || echo "A conferência não terminou." > relatorio.md
+          echo "${{ github.sha }}" > origem.txt
+          git init -q -b testes-ia-zip
+          git config user.name "github-actions"; git config user.email "actions@users.noreply.github.com"
+          git add -A && git commit -q -m "Relatório de ${{ github.sha }}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" testes-ia-zip

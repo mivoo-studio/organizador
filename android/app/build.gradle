@@ -34,4 +34,9 @@ dependencies {
   implementation files('libs/onnxruntime-java.aar')
   // Regravar PDF de qualquer tamanho (ordem, giro, apagar página) com o rascunho em disco
   implementation 'com.tom-roush:pdfbox-android:2.0.27.0'
+  // Zip, rar e 7z: abrir, recuperar e criar (rar só abre)
+  implementation 'com.github.junrar:junrar:8.1.2'
+  implementation 'net.lingala.zip4j:zip4j:2.11.5'
+  implementation 'org.apache.commons:commons-compress:1.27.1'
+  implementation 'org.tukaani:xz:1.10'
 }

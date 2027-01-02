@@ -1512,7 +1512,9 @@ public class MainActivity extends Activity {
           FileOutputStream o = new FileOutputStream(tmp);
           try { b.compress(Bitmap.CompressFormat.JPEG, 95, o); o.getFD().sync(); } finally { o.close(); b.recycle(); }
           if (!tmp.renameTo(fim)) { tmp.delete(); return "{\"erro\":true}"; }
-          return new JSONObject().put("nome", fim.getName()).toString();
+          // sem este aviso a foto existe na pasta, mas a galeria do celular não fica sabendo dela
+          try { MediaScannerConnection.scanFile(getApplicationContext(), new String[] { fim.getPath() }, null, null); } catch (Throwable t) { }
+          return new JSONObject().put("nome", fim.getName()).put("pasta", fim.getParentFile().getName()).toString();
         } catch (Throwable t) { if (tmp != null) tmp.delete(); return "{\"erro\":true}"; }
         finally { try { mm.release(); } catch (Throwable t) { } }
       } });

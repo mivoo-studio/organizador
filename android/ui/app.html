@@ -1171,7 +1171,7 @@ if(k==='juntouPdf'){jnFim(r);return}
 if(k==='busca'){if(A.busca&&!r.erro&&r.ext===A.busca.ext&&r.rel===A.busca.rel){A.busca.itens=r.itens.map(a=>({c:a[0],t:a[1],m:a[2]})).sort((a,b)=>nomeDe(a.c).localeCompare(nomeDe(b.c),'pt',{numeric:true}));A.busca.cortou=!!r.cortou}else if(A.busca&&r.erro)A.busca.erro=true;desenhar();return}
 if(k==='salvouPdfG'){const c=PG;PG=null;if(V)V.salvando=false;if(!c)return;if(!r||r.erro||!r.nome){folha(`<b>Não consegui salvar a cópia</b><span class="sub">${PGERRO[r&&r.erro]||'Algo deu errado no meio do caminho.'} O arquivo original continua igual.</span>`);return}pdfDepois(r,c);return}
 if(k==='tira'){if(V&&V.tira&&r.q){V.tira[r.idx]=r.q;if(V.ctl)pvDesenha()}return}
-if(k==='quadro'){aviso(r.erro?'Não consegui salvar o quadro.':'Foto salva ao lado do vídeo: '+r.nome);G.em=0;return}
+if(k==='quadro'){aviso(r.erro?'Não consegui salvar o quadro.':'Foto salva no álbum '+(r.pasta||'do vídeo'));G.em=0;return}
 if(k==='traduziuPdf'){Ia=null;iaPilula();tpPronto(r);return desenhar()}
 if(k==='traduziuLeg'){Ia=null;iaPilula();tlPronto(r);return desenhar()}
 if(k==='traduziuImg'){Ia=null;iaPilula();tiPronto(r);return desenhar()}
