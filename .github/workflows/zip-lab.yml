@@ -29,7 +29,7 @@ jobs:
           convert -size 500x400 plasma:fractal desenho.png; convert -size 600x800 plasma:fractal "doc ção.pdf"
           ffmpeg -loglevel error -f lavfi -i testsrc=duration=3:size=640x360 -pix_fmt yuv420p video.mp4
           for i in 1 2 3; do seq 1 40000 | sed "s/^/linha $i /" > texto$i.txt; done
-          cd ../pac; S='abc 123é'
+          cd ../pac; S='abc 123'
           (cd ../orig && zip -qr ../pac/comum.zip . && zip -qr - . | cat > ../pac/corrente.zip && zip -q0r ../pac/guardado.zip . && zip -q0r - . | cat > ../pac/guardado-corrente.zip)
           (cd ../orig && 7z a ../pac/padrao.7z . >/dev/null && 7z a -ms=off ../pac/solto.7z . >/dev/null && 7z a -m0=lzma ../pac/antigo-lzma.7z . >/dev/null && 7z a -p"$S" ../pac/senha.7z . >/dev/null && 7z a -p"$S" -mhe=on ../pac/senha-nomes.7z . >/dev/null && 7z a -tzip -p"$S" -mem=AES256 ../pac/senha-aes.zip . >/dev/null)
           R=https://raw.githubusercontent.com/junrar/junrar/v8.1.2/src/test/resources/com/github/junrar

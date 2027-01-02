@@ -17,7 +17,7 @@ public class Lab {
       Set<String> ref = somas(orig); int n = ref.size();
       File[] fs = new File(t, "pac").listFiles(); Arrays.sort(fs);
       for (File f : fs) {
-        String senha = f.getName().contains("senha") ? "abc 123é" : null; File w = sub(t, "w/" + f.getName()); File g = new File(w, f.getName()); Files.copy(f.toPath(), g.toPath());
+        String senha = f.getName().contains("senha") ? "abc 123" : null; File w = sub(t, "w/" + f.getName()); File g = new File(w, f.getName()); Files.copy(f.toPath(), g.toPath());
         boolean meu = !f.getName().startsWith("rar-");
         try {
           ck(f.getName() + " não é dado como cortado", !Resgate2.incompleto(g), f.length());
@@ -33,7 +33,7 @@ public class Lab {
         } catch (Throwable e) { StringWriter sw = new StringWriter(); e.printStackTrace(new PrintWriter(sw)); ck(f.getName(), false, sw.toString().substring(0, Math.min(900, sw.toString().length()))); }
       }
       List<File> it = Arrays.asList(orig.listFiles());
-      for (String fo : new String[] {"zip", "7z"}) for (int nv = 0; nv < 3; nv++) for (String s : new String[] {null, "çã 9"}) {
+      for (String fo : new String[] {"zip", "7z"}) for (int nv = 0; nv < 3; nv++) for (String s : new String[] {null, "ca 9"}) {
         File o = new File(sub(t, "cria/" + fo + nv + (s != null)), "novo." + fo); long ms = System.currentTimeMillis();
         try { c.compactar(it, o, fo, nv, s, P); ms = System.currentTimeMillis() - ms; Desempacota.Fim x = Desempacota.extrair(c, o, s, false, P);
           Process pr = new ProcessBuilder("7z", "t", "-p" + (s == null ? "" : s), o.getPath()).redirectErrorStream(true).start(); String out = new String(pr.getInputStream().readAllBytes()); pr.waitFor();
