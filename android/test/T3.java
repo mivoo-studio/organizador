@@ -11,8 +11,9 @@ public class T3 {
     r = new File(a[0]).getCanonicalFile();
     f("DCIM/Camera/a.jpg", 10, 3000000L); f("DCIM/Camera/b.MP4", 20, 5000000L); f("Pictures/c.heic", 5, 1000000L); f("Docs/x.pdf", 9, 9000000L);
     f(".oculta/h.jpg", 1, 9000000L); f("Android/media/z.jpg", 1, 9000000L); f("Pictures/.thumbs/t.jpg", 1, 9000000L);
+    f("Docs/x.zip", 7, 8000000L); f("DCIM/Camera/b.srt", 7, 8000000L); f("DCIM/Camera/b.traducao.json", 7, 8000000L);
     List<Galeria.Item> l = Galeria.listar(r);
-    ok(l.size() == 3 && l.get(0).caminho.equals("DCIM/Camera/b.MP4") && l.get(0).video && l.get(2).caminho.equals("Pictures/c.heic") && !l.get(2).video, "lista so fotos e videos visiveis, mais novo primeiro");
+    ok(l.size() == 5 && l.get(0).tipo == 3 && l.get(1).caminho.equals("Docs/x.zip") && l.get(1).tipo == 4 && l.get(2).caminho.equals("DCIM/Camera/b.MP4") && l.get(2).video && l.get(4).caminho.equals("Pictures/c.heic") && !l.get(4).video, "lista tudo que e visivel, mais novo primeiro, sem legendas do app");
     ok("DCIM/Camera/praia.jpg".equals(Galeria.renomear(r, "DCIM/Camera/a.jpg", "praia")) && tem("DCIM/Camera/praia.jpg") && !tem("DCIM/Camera/a.jpg"), "renomeia mantendo a extensao");
     ok("DCIM/Camera/sol.jpg".equals(Galeria.renomear(r, "DCIM/Camera/praia.jpg", " sol.JPG ")), "nao duplica a extensao");
     f("DCIM/Camera/outro.jpg", 3, 1L);

@@ -31,7 +31,7 @@ with sync_playwright() as p:
     if E('voltarApp()') is not True: g.go_back()
     W(450)
   H=lambda: E('location.hash')
-  g.goto(U+'#inicio'); W(); g.tap('nav a >> nth=1'); g.wait_for_selector('.alb')
+  g.goto(U+'#inicio'); W(); (g.tap('nav a >> nth=1'),g.evaluate("acoes.tipo('foto');G.pilha=[];G.itens&&desenhar();0")); g.wait_for_selector('.alb')
   g.tap('.alb:has-text("Muitas")'); g.wait_for_selector('.cel[data-h]'); W(); E("m.scrollTop=900;0"); W(); y=E('m.scrollTop'); g.tap('.cel[data-h="30"]'); W(500); ck('foto aberta',E('!!V'))
   E("V.info=true;ver();0"); W(); V(); ck('1: fecha as informações e fica na foto',E('!!V&&!V.info')); V(); ck('2: sai da foto e fica no álbum, na mesma altura',E('!V') and E('G.album!==null') and abs(E('m.scrollTop')-y)<3,str([E('m.scrollTop'),y,H()]))
   E("opcoes(30);0"); W(); V(); ck('pop-up aberto: voltar só fecha o pop-up',E('f.hidden') and E('G.album!==null') and H()=='#galeria')

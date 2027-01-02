@@ -654,6 +654,27 @@ public class MainActivity extends Activity {
     String a = d.format(new java.util.Date(ms));
     return new String[] {a.substring(0, 1).toUpperCase(BR) + a.substring(1), h.format(new java.util.Date(ms))};
   }
+  /** Dia e hora que o nome do arquivo conta ("20250905_135452", "IMG-20270102-WA0001"): {ms como se fosse UTC, 1 se tem hora} ou null. */
+  static long[] dataDoNome(String n) {
+    java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?<!\\d)(20\\d\\d)[-_]?(0[1-9]|1[0-2])[-_]?(0[1-9]|[12]\\d|3[01])(?:[-_ ]?([01]\\d|2[0-3])[-_.]?([0-5]\\d)[-_.]?([0-5]\\d))?(?!\\d)").matcher(n);
+    if (!m.find()) return null;
+    java.util.GregorianCalendar c = new java.util.GregorianCalendar(java.util.TimeZone.getTimeZone("UTC"));
+    c.clear(); c.setLenient(false);
+    try { c.set(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)) - 1, Integer.parseInt(m.group(3)), m.group(4) == null ? 12 : Integer.parseInt(m.group(4)), m.group(4) == null ? 0 : Integer.parseInt(m.group(5)), m.group(4) == null ? 0 : Integer.parseInt(m.group(6))); return new long[] {c.getTimeInMillis(), m.group(4) == null ? 0 : 1}; }
+    catch (Throwable t) { return null; }
+  }
+  private static int fusoMs(String fuso, long ms) {
+    if (fuso != null && fuso.matches("[+-]\\d\\d:?\\d\\d")) return java.util.TimeZone.getTimeZone("GMT" + fuso).getRawOffset();
+    return java.util.TimeZone.getDefault().getOffset(ms);
+  }
+  /** O celular grava no vídeo a hora em que a gravação terminou; se o nome traz a hora do começo e as duas combinam, vale a do começo. */
+  static long comecoVideo(String nome, long gravado, double seg, String fuso) {
+    long[] n = dataDoNome(nome);
+    if (n == null || n[1] == 0 || gravado <= 0) return gravado;
+    long ini = n[0] - fusoMs(fuso, gravado);
+    return Math.abs(gravado - seg * 1000 - ini) < 180000 ? ini : gravado;
+  }
+
   private static String utc(String fuso) {
     if (fuso == null || !fuso.matches("[+-]\\d\\d:?\\d\\d")) return "";
     String m = fuso.substring(fuso.length() - 2);
@@ -700,7 +721,7 @@ public class MainActivity extends Activity {
       long criado = 0;
       if (x.containsKey("criado")) criado = Long.parseLong(x.get("criado")) * 1000;
       else if (data != null && data.matches("\\d{8}T\\d{6}.*")) { java.text.SimpleDateFormat p = new java.text.SimpleDateFormat("yyyyMMdd'T'HHmmss", java.util.Locale.US); p.setTimeZone(java.util.TimeZone.getTimeZone("UTC")); try { criado = p.parse(data.substring(0, 15)).getTime(); } catch (Throwable t) { } }
-      if (criado > 631152000000L) { String[] q = quando(criado, x.get("fuso")); par(pr, "Gravado em", q[0], q[1]); par(a1, "Gravado em", q[0], q[1] + (x.containsKey("fuso") ? " · " + utc(x.get("fuso")) : "")); }
+      if (criado > 631152000000L) { String[] q = quando(comecoVideo(f.getName(), criado, seg, x.get("fuso")), x.get("fuso")); par(pr, "Criado em", q[0], q[1]); par(a1, "Criado em", q[0], q[1] + (x.containsKey("fuso") ? " · " + utc(x.get("fuso")) : "")); }
       String ap = aparelho(x.get("marca"), x.containsKey("modelo") ? x.get("modelo") : x.get("codigo"));
       par(pr, "Aparelho", ap, ""); par(a2, "Modelo", ap, x.containsKey("modelo") && x.containsKey("codigo") ? x.get("codigo") : ""); par(a2, "Sistema", x.get("sistema"), ""); par(a2, "Programa", x.get("programa"), "");
       android.media.MediaExtractor me = new android.media.MediaExtractor();
@@ -738,11 +759,11 @@ public class MainActivity extends Activity {
         ExifInterface x = new ExifInterface(f.getPath());
         int or = x.getAttributeInt("Orientation", 1);
         if (or >= 5) { int q = w; w = h; h = q; }
-        String dt = x.getAttribute("DateTimeOriginal"); boolean orig = dt != null; if (!orig) dt = x.getAttribute("DateTime");
+        String dt = x.getAttribute("DateTimeOriginal"); if (dt == null) dt = x.getAttribute("DateTime");
         if (dt != null && dt.matches("\\d{4}:\\d\\d:\\d\\d \\d\\d:\\d\\d.*") && !dt.startsWith("0000")) {
           java.text.SimpleDateFormat p = new java.text.SimpleDateFormat("yyyy:MM:dd HH:mm", java.util.Locale.US); p.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
           String[] q = quando(p.parse(dt.substring(0, 16)).getTime(), "+0000"); String fz = x.getAttribute("OffsetTimeOriginal");
-          par(pr, orig ? "Tirada em" : "Data na foto", q[0], q[1]); par(a1, orig ? "Tirada em" : "Data na foto", q[0], q[1] + (utc(fz).length() > 0 ? " · " + utc(fz) : ""));
+          par(pr, "Criado em", q[0], q[1]); par(a1, "Criado em", q[0], q[1] + (utc(fz).length() > 0 ? " · " + utc(fz) : ""));
         }
         String ap = aparelho(x.getAttribute("Make"), x.getAttribute("Model"));
         par(pr, "Aparelho", ap, ""); par(a2, "Modelo", ap, "");
@@ -759,12 +780,21 @@ public class MainActivity extends Activity {
       } catch (Throwable t) { }
       if (w > 0) { double mp = w * (double) h / 1e6; o.put("w", w).put("h", h).put("res", mp >= .95 ? nr(mp) + " MP" : ""); par(a5, "Resolução", w + " × " + h, mp >= .95 ? nr(mp) + " milhões de pontos" : ""); }
     }
+    String[] mo = quando(f.lastModified(), null);
+    if (a1.length() == 0 || !"Criado em".equals(a1.getJSONArray(0).optString(0))) {       // sem data dentro do arquivo: usa a do nome, quando ele traz
+      long[] dn = dataDoNome(f.getName());
+      if (dn != null) { String[] q = quando(dn[0], "+0000"); JSONArray n1 = new JSONArray(), n2 = new JSONArray(); par(n1, "Criado em", q[0], dn[1] == 1 ? q[1] : ""); par(n2, "Criado em", q[0], (dn[1] == 1 ? q[1] + " · " : "") + "pelo nome do arquivo"); for (int i = 0; i < pr.length(); i++) n1.put(pr.get(i)); for (int i = 0; i < a1.length(); i++) n2.put(a1.get(i)); pr = n1; a1 = n2; }
+    }
+    JSONArray p2 = new JSONArray(); boolean pos = false;       // "Modificado em" logo depois de "Criado em"
+    if (pr.length() == 0 || !"Criado em".equals(pr.getJSONArray(0).optString(0))) { par(p2, "Modificado em", mo[0], mo[1]); pos = true; }
+    for (int i = 0; i < pr.length(); i++) { p2.put(pr.get(i)); if (!pos) { par(p2, "Modificado em", mo[0], mo[1]); pos = true; } }
+    pr = p2;
     if (gps) { pr.put(local); a1.put(local); }
     String pasta = f.getParentFile().equals(raiz()) ? "Raiz do celular" : Arquivos.rel(raiz(), f.getParentFile());
     par(pr, "Pasta", pasta, "");
     JSONArray arq = new JSONArray();
     par(arq, "Tipo", tipo.length() > 0 ? tipo : "Sem extensão", ""); par(arq, "Pasta", pasta, "");
-    String[] mo = quando(f.lastModified(), null); par(arq, "Modificado em", mo[0], mo[1]);
+    par(arq, "Modificado em", mo[0], mo[1]);
     grupo(gr, "Quando e onde", a1); grupo(gr, it.video ? "Aparelho" : "Câmera", a2); grupo(gr, "Vídeo", a3); grupo(gr, "Música", a6); grupo(gr, "Som", a4);
     if (it.tipo == 0 && !it.video) grupo(gr, "Imagem", a5);
     grupo(gr, "Arquivo", arq);
@@ -1614,6 +1644,18 @@ public class MainActivity extends Activity {
           tmp = new File(f.getParentFile(), ".organizador-" + System.nanoTime() + ".parte");
           FileOutputStream o = new FileOutputStream(tmp);
           try { b.compress(Bitmap.CompressFormat.JPEG, 95, o); o.getFD().sync(); } finally { o.close(); b.recycle(); }
+          try {       // a foto guarda o dia e a hora daquele momento do vídeo
+            java.util.Map<String, String> md = Metadados.lerMp4(f); String fz = md.get("fuso");
+            if (md.containsKey("criado")) {
+              double dur = 0; try { dur = Long.parseLong(mm.extractMetadata(9)) / 1000.0; } catch (Throwable t) { }
+              long q = comecoVideo(f.getName(), Long.parseLong(md.get("criado")) * 1000, dur, fz) + (long) (seg * 1000);
+              java.text.SimpleDateFormat df = new java.text.SimpleDateFormat("yyyy:MM:dd HH:mm:ss", java.util.Locale.US); df.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+              ExifInterface ex = new ExifInterface(tmp.getPath());
+              ex.setAttribute("DateTimeOriginal", df.format(new java.util.Date(q + fusoMs(fz, q)))); ex.setAttribute("DateTime", df.format(new java.util.Date(q + fusoMs(fz, q))));
+              if (fz != null && fz.matches("[+-]\\d{4}")) ex.setAttribute("OffsetTimeOriginal", fz.substring(0, 3) + ":" + fz.substring(3));
+              ex.saveAttributes();
+            }
+          } catch (Throwable t) { }
           if (!tmp.renameTo(fim)) { tmp.delete(); return "{\"erro\":true}"; }
           // sem este aviso a foto existe na pasta, mas a galeria do celular não fica sabendo dela
           try { MediaScannerConnection.scanFile(getApplicationContext(), new String[] { fim.getPath() }, null, null); } catch (Throwable t) { }
@@ -1712,6 +1754,22 @@ public class MainActivity extends Activity {
         } catch (Throwable e) { if (tmp != null) tmp.delete(); return new JSONObject().put("erro", true).put("motivo", String.valueOf(e)).toString(); }
         finally { try { mm.release(); } catch (Throwable e) { } }
       } });
+    }
+
+    /** Apaga de vez a tradução da tela ("tela"), só a legenda em português ("pt") ou a legenda com a tradução dela ("leg"). O vídeo não é tocado. */
+    @JavascriptInterface public boolean apagarLegenda(int idx, String oque) {
+      try {
+        File f = Converter.origem(raiz(), caminhoPara(true, idx));
+        if (f == null) return false;
+        boolean fez = false;
+        if ("tela".equals(oque)) return arquivoTela(f).isFile() && arquivoTela(f).delete();
+        if (!"pt".equals(oque) && !"leg".equals(oque)) return false;
+        File pt = Srt.traduzida(f);
+        if (pt != null && pt.isFile()) fez = pt.delete();
+        // pode haver mais de uma tentativa guardada ("nome (2).srt"): se sobrasse uma, a legenda antiga voltava
+        if ("leg".equals(oque)) for (int k = 0; k < 50; k++) { File l = Srt.aoLado(f); if (l == null) break; if (!l.delete()) return false; fez = true; }
+        return fez;
+      } catch (Throwable t) { return false; }
     }
 
     /** A legenda já traduzida para português ("nome.pt.srt"), ou vazio. */

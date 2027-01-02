@@ -156,8 +156,8 @@ with sync_playwright() as p:
   ck('ao terminar, o vídeo ganha o selo na hora',r['marca']=='Ten',r['marca'])
   g.tap('#f .fx'); W(300)
   # ----- ordem guardada por álbum e ordem das páginas do PDF -----
-  r=E("""(()=>{const o={};G.itens=[['DCIM/b.jpg',5,9,0,''],['DCIM/a.jpg',7,8,0,''],['Pictures/z.jpg',5,7,0,''],['DCIM/c10.jpg',5,6,0,''],['DCIM/c2.jpg',5,5,0,'']].map((a,i)=>({c:a[0],t:a[1],m:a[2],v:false,k:0,g:'',i}));G.dados.ord={};G.dados.albuns=[];acoes.tipo('foto');desenhar();
-   const k=G.albs.findIndex(a=>a.pasta==='DCIM'),k2=G.albs.findIndex(a=>a.pasta==='Pictures');abrirAlbum(k,false);o.padrao=G.ordem+G.desc;acoes.ordem('nome');o.nome=G.ordem+G.desc;desenhar();o.vis=G.vis.map(x=>nomeDe(x.c)).join(',');
+  r=E("""(()=>{const o={};G.itens=[['DCIM/X/b.jpg',5,9,0,''],['DCIM/X/a.jpg',7,8,0,''],['Pictures/Y/z.jpg',5,7,0,''],['DCIM/X/c10.jpg',5,6,0,''],['DCIM/X/c2.jpg',5,5,0,'']].map((a,i)=>({c:a[0],t:a[1],m:a[2],v:false,k:0,g:'',i}));G.dados.ord={};G.dados.albuns=[];acoes.tipo('foto');desenhar();
+   const k=G.albs.findIndex(a=>a.pasta==='DCIM/X'),k2=G.albs.findIndex(a=>a.pasta==='Pictures/Y');abrirAlbum(k,false);o.padrao=G.ordem+G.desc;acoes.ordem('nome');o.nome=G.ordem+G.desc;desenhar();o.vis=G.vis.map(x=>nomeDe(x.c)).join(',');
    acoes.filtro('jpg');acoes.modo();acoes.sairAlbum();abrirAlbum(k2,false);o.outro=G.ordem+G.desc;o.outroF=G.filtro+'|'+G.modo;acoes.modo();acoes.sairAlbum();abrirAlbum(k,false);o.volta=G.ordem+G.desc;o.voltaF=G.filtro+'|'+G.modo;acoes.filtro('');acoes.modo();o.salvo=window.__sd.includes('"ord"');acoes.sairAlbum();
    App.converter=(g,ids,tipo,fmt,q,nome)=>{window.__cv=[ids,tipo,nome]};convAbrir(true,[0,1,3,4]);Cv.fmt='pdf';convIr();o.tela=document.getElementById('f').textContent.includes('Ordem das páginas');const N=()=>[...document.querySelectorAll('#ordp .pgc')].map(e=>e.querySelector('i').textContent+':'+e.querySelector('em').textContent).join(',');o.ini=N();
    acoes.pgNome();o.porNome=N();acoes.pgInv();o.inv=N();
@@ -170,15 +170,15 @@ with sync_playwright() as p:
   ck('depois pede o nome e converte na ordem escolhida',r['pedeNome'] and r['conv']=='["[4,0,3,1]","imgpdf","Fotos"]',r['conv'])
   # ----- galeria com áudio e documento -----
   r=E("""(()=>{const o={};window.__ab=[];App.pdfGal=i=>{window.__ab.push(['pdf',i]);return '{"erro":true}'};App.galTexto=i=>JSON.stringify({texto:'linha <b>1</b>',cortado:false});App.galFora=i=>{window.__ab.push(['fora',i]);return true};App.abrir=()=>{};
-   G.itens=[['DCIM/a.jpg',5,9,0,''],['DCIM/v.mp4',5,8,1,'L'],['Music/rap.mp3',5,7,2,''],['Music/b.m4a',5,6,2,''],['Documents/c.pdf',5,5,3,''],['Documents/n.txt',5,4,3,''],['Download/p.docx',5,3,3,'']].map((a,i)=>({c:a[0],t:a[1],m:a[2],v:a[3]===1,k:a[3],g:a[4],i}));
+   G.itens=[['DCIM/Cam/a.jpg',5,9,0,''],['DCIM/Cam/v.mp4',5,8,1,'L'],['Music/rap.mp3',5,7,2,''],['Music/b.m4a',5,6,2,''],['Documents/c.pdf',5,5,3,''],['Documents/n.txt',5,4,3,''],['Download/p.docx',5,3,3,'']].map((a,i)=>({c:a[0],t:a[1],m:a[2],v:a[3]===1,k:a[3],g:a[4],i}));
    G.album=null;G.sub='albuns';G.sel=null;G.dados.albuns=[];const T=t=>{acoes.tipo(t);desenhar();return [...document.querySelectorAll('main .alb b')].map(b=>b.textContent).join(',')};
-   o.botoes=[...document.querySelectorAll('main .tp')].map(b=>b.dataset.v).join(',');o.foto=T('foto');o.video=T('video');o.audio=T('audio');o.doc=T('doc');o.capa=!!document.querySelector('main .alb .tipoA');o.etq=document.querySelector('main .alb .etq').textContent;
+   o.botoes=[...document.querySelectorAll('main .tps9 button')].map(b=>b.dataset.v).join(',');o.foto=T('foto');o.video=T('video');o.audio=T('audio');o.doc=T('doc');o.capa=!!document.querySelector('main .alb .tipoA');o.etq=document.querySelector('main .alb .etq').textContent;
    acoes.sub('todas');desenhar();o.lista=[...document.querySelectorAll('main [data-a=abrir]')].map(b=>b.querySelector('b').textContent).join(',');o.grade=!!document.querySelector('main .gr .cel[data-a=abrir]');
    abrirItem(4);o.pdf=JSON.stringify(window.__ab);fechar();abrirItem(5);o.txt=document.getElementById('f').textContent.includes('linha <b>1</b>')&&!document.querySelector('#f .txt b');fechar();abrirItem(6);o.fora=JSON.stringify(window.__ab[window.__ab.length-1]);
    galRail([6]);o.opDoc=document.getElementById('mn').textContent;mnFecha();galRail([2]);o.opAud=document.getElementById('mn').textContent;mnFecha();
    acoes.tipo('audio');acoes.sub('todas');desenhar();abrirItem(2);o.antes=!!document.querySelector('#v .aud');V.url[2]='data:audio/mp3;base64,AAAA';ver();o.som=!!document.querySelector('#v .aud')&&!!document.querySelector('#v video.som')&&document.querySelectorAll('#v .pv [data-x]').length>0;o.lista2=V&&V.l.join(',');V=null;ver();return o})()""")
-  ck('galeria tem quatro tipos: foto, vídeo, áudio e documento',r['botoes']=='foto,video,audio,doc',r['botoes'])
-  ck('cada tipo mostra só as pastas que têm aquele tipo',r['foto']=='DCIM' and r['video']=='DCIM' and r['audio']=='Music' and set(r['doc'].split(','))=={'Documents','Download'},str([r['foto'],r['video'],r['audio'],r['doc']]))
+  ck('galeria tem quatro tipos: foto, vídeo, áudio e documento',r['botoes']=='tudo,foto,video,audio,doc',r['botoes'])
+  ck('cada tipo mostra só as pastas que têm aquele tipo',r['foto']=='Cam' and r['video']=='Cam' and r['audio']=='Music' and set(r['doc'].split(','))=={'Documents','Download'},str([r['foto'],r['video'],r['audio'],r['doc']]))
   ck('álbum de documento tem capa com ícone e a contagem',r['capa'] and r['etq'].startswith(('1','2')),r['etq'])
   ck('documentos aparecem em lista com o nome',r['lista']=='c.pdf,n.txt,p.docx' and not r['grade'],r['lista'])
   ck('PDF abre no leitor do app, texto abre na folha, o resto vai para outro app',r['pdf']=='[["pdf",4]]' and r['txt'] and r['fora']=='["fora",6]',str([r['pdf'],r['txt'],r['fora']]))

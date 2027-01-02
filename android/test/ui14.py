@@ -42,9 +42,9 @@ with sync_playwright() as p:
   # arquivo solto na raiz
   g.goto(U+'#lista/zip'); g.wait_for_selector('[data-a=listaOpc]'); g.tap('[data-a=listaOpc][data-v="2"]'); g.wait_for_selector('#f:not([hidden])'); W(200); ck('arquivo da raiz também abre opções','solto.zip' in g.inner_text('#f'),g.inner_text('#f')[:80])
   # galeria sempre no início
-  g.goto(U+'#inicio'); W(); g.tap('nav a >> nth=1'); g.wait_for_selector('.alb'); g.tap('.alb'); g.wait_for_selector('.cel[data-h]'); ck('entrou num álbum',g.evaluate('G.album')!=None)
-  g.tap('nav a >> nth=0'); W(); g.tap('nav a >> nth=1'); W(400); ck('voltar pela barra abre a Galeria no início',g.evaluate('G.album')==None and g.locator('.alb').count()>0 and g.evaluate('G.sub')=='albuns')
-  g.tap('.alb'); g.wait_for_selector('.cel[data-h]'); g.tap('nav a >> nth=1'); W(400); ck('tocar em Galeria estando nela também volta ao início',g.evaluate('G.album')==None and g.locator('.alb').count()>0)
+  g.goto(U+'#inicio'); W(); (g.tap('nav a >> nth=1'),g.evaluate("acoes.tipo('foto');G.pilha=[];G.itens&&desenhar();0")); g.wait_for_selector('.alb'); g.tap('.alb'); g.wait_for_selector('.cel[data-h]'); ck('entrou num álbum',g.evaluate('G.album')!=None)
+  g.tap('nav a >> nth=0'); W(); (g.tap('nav a >> nth=1'),g.evaluate("acoes.tipo('foto');G.pilha=[];G.itens&&desenhar();0")); W(400); ck('voltar pela barra abre a Galeria no início',g.evaluate('G.album')==None and g.locator('.alb').count()>0 and g.evaluate('G.sub')=='albuns')
+  g.tap('.alb'); g.wait_for_selector('.cel[data-h]'); (g.tap('nav a >> nth=1'),g.evaluate("acoes.tipo('foto');G.pilha=[];G.itens&&desenhar();0")); W(400); ck('tocar em Galeria estando nela também volta ao início',g.evaluate('G.album')==None and g.locator('.alb').count()>0)
   # juntar PDFs
   g.goto(U+'#arquivos/Docs'); g.wait_for_selector('[data-a=arqToque]'); g.evaluate("A.sel={0:true,2:true};desenhar();0"); W()
   ck('um PDF só marcado: não oferece juntar','arqSelJuntar' not in str(g.evaluate('Rs')))
@@ -73,7 +73,7 @@ with sync_playwright() as p:
   g.goto(U+'#arquivos'); g.wait_for_selector('[data-a=arqBuscar]'); g.tap('[data-a=arqBuscar]'); W(200); g.fill('#campo','a b'); g.tap('#f .op[data-a=arqBuscaIr]'); W(300); ck('texto que não é extensão é recusado',len(LOG('buscarExt'))==1)
   g.evaluate("fechar();0"); g.tap('[data-a=arqBuscar]'); W(200); g.tap('#f .chips [data-a=arqBuscaIr][data-v=zip]'); W(400); ck('sugestão procura direto, no armazenamento todo',LOG('buscarExt')[-1]==['buscarExt','','zip'],str(LOG('buscarExt')[-1]))
   # galeria: Marcar, marcar todos e juntar PDFs
-  g.goto(U+'#inicio'); W(); g.tap('nav a >> nth=1'); g.wait_for_selector('.alb'); g.evaluate("acoes.tipo('doc');desenhar();0"); W(400); g.tap('.alb'); W(500); t=T()
+  g.goto(U+'#inicio'); W(); (g.tap('nav a >> nth=1'),g.evaluate("acoes.tipo('foto');G.pilha=[];G.itens&&desenhar();0")); g.wait_for_selector('.alb'); g.evaluate("acoes.tipo('doc');desenhar();0"); W(400); g.tap('.alb'); W(500); t=T()
   ck('álbum de documentos mostra Marcar no lugar do aviso','Marcar' in t and 'segure para ver' not in t and g.locator('[data-a=galMarcar]').count()==1,t[:160].replace('\n','|'))
   g.tap('[data-a=galMarcar]'); W(300); ck('Marcar abre os quadrados na frente e o Marcar todos em cima',g.locator('[data-a=selTudo] .cx').count()==1 and g.locator('main .card.linha .cx').count()==3 and g.locator('#mn button').count()==0,str(g.locator('main .card.linha .cx').count()))
   g.screenshot(path='/home/claude/work/galsel.png')
@@ -88,7 +88,7 @@ with sync_playwright() as p:
   ck('fechar e abrir o app mantém todas as preferências',h.evaluate("JSON.parse(JSON.stringify(G.dados))")==antes and antes['pdfPref']!={},str(h.evaluate("G.dados"))); c2.close()
   # mover para outro álbum pela Galeria
   R=lambda o: g.evaluate("o=>{const an=App.pegar;App.pegar=k=>k==='galMoveu'?JSON.stringify(o):an(k);chegou('galMoveu');App.pegar=an}",o)
-  g.goto(U+'#inicio'); W(); g.evaluate("G.sel=null;0"); g.tap('nav a >> nth=1'); g.wait_for_selector('.alb'); g.evaluate("acoes.tipo('doc');desenhar();0"); W(300); g.tap('.alb'); W(400)
+  g.goto(U+'#inicio'); W(); g.evaluate("G.sel=null;0"); (g.tap('nav a >> nth=1'),g.evaluate("acoes.tipo('foto');G.pilha=[];G.itens&&desenhar();0")); g.wait_for_selector('.alb'); g.evaluate("acoes.tipo('doc');desenhar();0"); W(300); g.tap('.alb'); W(400)
   g.evaluate("G.dados.albuns=[{id:'m1',n:'Meu livro',it:[]}];G.dados.vid={'DCIM/Novo/livro a.pdf':{lo:1}};G.dados.fav={'DCIM/Novo/livro a.pdf':1};G.sel={4:true};desenhar();0"); g.tap('.eng9'); W(300); ck('menu do arquivo tem Mover',g.locator('#mn [data-a=rMover]').count()==1)
   g.screenshot(path='/home/claude/work/mv1.png'); g.tap('#mn [data-a=rMover]'); W(300); P=lambda: g.evaluate("[...document.querySelectorAll('#selp .pastas .col')].map(e=>e.textContent).join()"); TR=lambda: g.evaluate("document.querySelector('.trilha').textContent")
   ck('mover começa na raiz e mostra só as pastas da raiz',P()=='DCIM,Download,Pictures' and TR()=='Armazenamento' and 'Mover 1 item' in g.inner_text('#f'),P()+'|'+TR())
@@ -105,6 +105,6 @@ with sync_playwright() as p:
   R({'ok':[[3,'DCIM/Livros/livro b.pdf']],'falhou':1,'destino':'DCIM/Livros'}); W(400); ck('o que não pôde ir é avisado e continua no álbum','1 item ficou onde estava' in g.inner_text('#f') and 'nota.txt' in T() and g.evaluate('G.sel')==None,g.inner_text('#f'))
   g.evaluate("fechar();0"); W(250); g.evaluate("G.sel={5:true};desenhar();0"); g.tap('.eng9'); g.tap('#mn [data-a=rAlbum]'); W(300); g.tap('#f [data-a=rAlbPor]'); W(300); ck('álbum criado no app: entra na lista e o arquivo não muda de pasta',g.evaluate("G.dados.albuns[0].it.join()")=='DCIM/Novo/nota.txt' and len(LOG('galMover'))==2 and g.is_visible('#n'),g.evaluate("G.dados.albuns[0].it.join()"))
   R({'erro':'nome'}); W(300); ck('nome de álbum repetido: explica','Já existe uma pasta com esse nome' in g.inner_text('#f'))
-  g.evaluate("fechar();0"); W(250); g.evaluate("acoes.tipo('foto');desenhar();0"); W(300); g.evaluate("abrirAlbum(G.albs.findIndex(a=>a.nome==='Camera'));desenhar();verAbrir(0);0"); W(500); g.evaluate("mvAbrir([0]);0"); W(250); g.evaluate("mvIr('Pictures/Zap','');0"); R({'ok':[[0,'Pictures/Zap/f1.jpg']],'falhou':0,'destino':'Pictures/Zap'}); W(400)
+  g.evaluate("fechar();0"); W(250); g.evaluate("G.album=null;acoes.tipo('foto');desenhar();0"); W(300); g.evaluate("abrirAlbum(G.albs.findIndex(a=>a.nome==='Camera'));desenhar();verAbrir(0);0"); W(500); g.evaluate("mvAbrir([0]);0"); W(250); g.evaluate("mvIr('Pictures/Zap','');0"); R({'ok':[[0,'Pictures/Zap/f1.jpg']],'falhou':0,'destino':'Pictures/Zap'}); W(400)
   ck('com a foto aberta em tela cheia: ela sai e aparece a próxima do álbum',g.evaluate("!!V&&V.l.join()")=='1',str(g.evaluate("V&&V.l")))
   ck('sem erros de script',pe==[],str(pe)); print('TOTAL ok',ok,'erros',er); b.close()

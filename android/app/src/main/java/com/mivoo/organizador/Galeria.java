@@ -21,7 +21,7 @@ public class Galeria {
 
   public static class Item {
     public String caminho; public final long tam, mod;
-    /** 0 = foto, 1 = vídeo, 2 = áudio, 3 = documento. */
+    /** 0 = foto, 1 = vídeo, 2 = áudio, 3 = documento, 4 = os outros arquivos. */
     public final int tipo;
     /** Vídeo ou áudio: os detalhes (duração etc.) são lidos do mesmo jeito. */
     public final boolean video;
@@ -46,8 +46,8 @@ public class Galeria {
         if (n.startsWith(".") || (naRaiz && n.equals("Android"))) continue;
         if (f.isDirectory()) { if (!Scanner.ehLink(f)) pilha.push(f); continue; }
         String e = ext(n);
-        int tipo = FOTO.contains(e) ? 0 : VIDEO.contains(e) ? 1 : AUDIO.contains(e) ? 2 : DOC.contains(e) ? 3 : -1;
-        if (tipo < 0) continue;
+        int tipo = FOTO.contains(e) ? 0 : VIDEO.contains(e) ? 1 : AUDIO.contains(e) ? 2 : DOC.contains(e) ? 3 : 4;
+        if (tipo == 4 && (e.equals("srt") || n.endsWith(".traducao.json"))) continue;      // legendas e traduções do app não aparecem soltas
         l.add(new Item(f.getPath().substring(corte), f.length(), f.lastModified(), tipo));
       }
     }

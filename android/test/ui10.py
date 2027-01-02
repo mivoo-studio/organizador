@@ -24,7 +24,7 @@ def roda(origem):
     c.add_init_script(f"const PDF_TAM={len(pdf)},PDF_PAGS=4,PDF_BIN=\"{bin_js}\";"+MOCK); g=c.new_page(); er=[]
     g.on('pageerror',lambda e:er.append(str(e)))
     W=lambda ms=350: g.wait_for_timeout(ms)
-    g.goto(origem); W(600); g.tap('nav a >> nth=1'); W(900); g.tap('.chips button >> nth=1'); W(700); g.tap('.cel[data-h] >> nth=0'); g.wait_for_selector('#v .sl.at img'); W(500)
+    g.goto(origem); W(600); (g.tap('nav a >> nth=1'),g.evaluate("acoes.tipo('foto');G.pilha=[];G.itens&&desenhar();0")); W(900); g.evaluate("acoes.sub('todas');desenhar();0"); W(700); g.tap('.cel[data-h] >> nth=0'); g.wait_for_selector('#v .sl.at img'); W(500)
     cdp=c.new_cdp_session(g)
     def T(tipo,pts): cdp.send('Input.dispatchTouchEvent',{'type':tipo,'touchPoints':[{'x':p[0],'y':p[1],'id':k} for k,p in enumerate(pts)]})
     r=g.evaluate("(()=>{const i=document.querySelector('#v .sl.at img').getBoundingClientRect();return [i.left,i.top,i.width,i.height,getComputedStyle(document.getElementById('v')).backgroundColor]})()")
