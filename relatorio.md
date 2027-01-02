@@ -1,0 +1,94 @@
+# Zip, rar e 7z
+
+ok 90, erros 0
+
+- ok: antigo-lzma.7z não é dado como cortado — 3604051
+- ok: antigo-lzma.7z inteiro — 12 de 12; ruins 0
+- ok: antigo-lzma.7z cortado em 85% — 5 certos de 12 (disse 5 inteiros, 0 incompletos)
+- ok: antigo-lzma.7z cortado em 60% — 1 certos de 12 (disse 1 inteiros, 0 incompletos)
+- ok: antigo-lzma.7z cortado em 30% — quebrado / null
+- ok: comum.zip não é dado como cortado — 3947387
+- ok: comum.zip inteiro — 12 de 12; ruins 0
+- ok: comum.zip cortado em 85% — 11 certos de 12 (disse 11 inteiros, 1 incompletos)
+- ok: comum.zip cortado em 60% — 8 certos de 12 (disse 8 inteiros, 1 incompletos)
+- ok: comum.zip cortado em 30% — 6 certos de 12 (disse 6 inteiros, 1 incompletos)
+- ok: corrente.zip não é dado como cortado — 3947579
+- ok: corrente.zip inteiro — 12 de 12; ruins 0
+- ok: corrente.zip cortado em 85% — 11 certos de 12 (disse 11 inteiros, 1 incompletos)
+- ok: corrente.zip cortado em 60% — 8 certos de 12 (disse 8 inteiros, 1 incompletos)
+- ok: corrente.zip cortado em 30% — 6 certos de 12 (disse 6 inteiros, 1 incompletos)
+- ok: guardado-corrente.zip não é dado como cortado — 5495987
+- ok: guardado-corrente.zip inteiro — 12 de 12; ruins 0
+- ok: guardado-corrente.zip cortado em 85% — 11 certos de 12 (disse 11 inteiros, 1 incompletos)
+- ok: guardado-corrente.zip cortado em 60% — 8 certos de 12 (disse 8 inteiros, 1 incompletos)
+- ok: guardado-corrente.zip cortado em 30% — 4 certos de 12 (disse 4 inteiros, 1 incompletos)
+- ok: guardado.zip não é dado como cortado — 5495795
+- ok: guardado.zip inteiro — 12 de 12; ruins 0
+- ok: guardado.zip cortado em 85% — 11 certos de 12 (disse 11 inteiros, 1 incompletos)
+- ok: guardado.zip cortado em 60% — 8 certos de 12 (disse 8 inteiros, 1 incompletos)
+- ok: guardado.zip cortado em 30% — 4 certos de 12 (disse 4 inteiros, 1 incompletos)
+- ok: padrao.7z não é dado como cortado — 3583358
+- ok: padrao.7z inteiro — 12 de 12; ruins 0
+- ok: padrao.7z cortado em 85% — 5 certos de 12 (disse 5 inteiros, 0 incompletos)
+- ok: padrao.7z cortado em 60% — 1 certos de 12 (disse 1 inteiros, 0 incompletos)
+- ok: padrao.7z cortado em 30% — quebrado / null
+- ok: rar-4.rar não é dado como cortado — 67945
+- ok: rar-4.rar inteiro — 9 de 9; ruins 0
+- ok: rar-4.rar cortado em 85% — 3 certos de 9 (disse 3 inteiros, 0 incompletos)
+- ok: rar-4.rar cortado em 60% — 3 certos de 9 (disse 3 inteiros, 0 incompletos)
+- ok: rar-4.rar cortado em 30% — 2 certos de 9 (disse 2 inteiros, 0 incompletos)
+- ok: rar-4b.rar não é dado como cortado — 53964
+- ok: rar-4b.rar inteiro — 40 de 40; ruins 0
+- ok: rar-4b.rar cortado em 85% — 30 certos de 40 (disse 30 inteiros, 0 incompletos)
+- ok: rar-4b.rar cortado em 60% — 29 certos de 40 (disse 29 inteiros, 0 incompletos)
+- ok: rar-4b.rar cortado em 30% — 26 certos de 40 (disse 26 inteiros, 0 incompletos)
+- ok: rar-5.rar não é dado como cortado — 78521
+- ok: rar-5.rar inteiro — 1 de 1; ruins 0
+- ok: rar-5.rar cortado em 85% — quebrado / null
+- ok: rar-5.rar cortado em 60% — quebrado / null
+- ok: rar-5.rar cortado em 30% — quebrado / null
+- ok: rar-5solido.rar não é dado como cortado — 115675
+- ok: rar-5solido.rar inteiro — 5 de 5; ruins 0
+- ok: rar-5solido.rar cortado em 85% — 4 certos de 5 (disse 4 inteiros, 0 incompletos)
+- ok: rar-5solido.rar cortado em 60% — 3 certos de 5 (disse 3 inteiros, 0 incompletos)
+- ok: rar-5solido.rar cortado em 30% — 1 certos de 5 (disse 1 inteiros, 0 incompletos)
+- ok: senha-aes.zip não é dado como cortado — 3854172
+- ok: senha-aes.zip sem senha avisa — senha
+- ok: senha-aes.zip com senha errada avisa — 
+- ok: senha-aes.zip listar pede senha — senha
+- ok: senha-aes.zip inteiro — 12 de 12; ruins 0
+- ok: senha-nomes.7z não é dado como cortado — 3583425
+- ok: senha-nomes.7z sem senha avisa — senha
+- ok: senha-nomes.7z com senha errada avisa — 
+- ok: senha-nomes.7z listar pede senha — senha
+- ok: senha-nomes.7z inteiro — 12 de 12; ruins 0
+- ok: senha.7z não é dado como cortado — 3583391
+- ok: senha.7z sem senha avisa — senha
+- ok: senha.7z com senha errada avisa — 
+- ok: senha.7z listar pede senha — senha
+- ok: senha.7z inteiro — 12 de 12; ruins 0
+- ok: solto.7z não é dado como cortado — 3601095
+- ok: solto.7z inteiro — 12 de 12; ruins 0
+- ok: solto.7z cortado em 85% — 5 certos de 12 (disse 5 inteiros, 0 incompletos)
+- ok: solto.7z cortado em 60% — 1 certos de 12 (disse 1 inteiros, 0 incompletos)
+- ok: solto.7z cortado em 30% — 1 certos de 12 (disse 1 inteiros, 0 incompletos)
+- ok: criar zip nível 0 — 3866 KB em 117 ms; 7-Zip confere: true
+- ok: criar zip nível 0 com senha — 3867 KB em 183 ms; 7-Zip confere: true; sem senha: senha, errada: senha
+- ok:   protegido de verdade — 
+- ok: criar zip nível 1 — 3851 KB em 120 ms; 7-Zip confere: true
+- ok: criar zip nível 1 com senha — 3852 KB em 190 ms; 7-Zip confere: true; sem senha: senha, errada: senha
+- ok:   protegido de verdade — 
+- ok: criar zip nível 2 — 3851 KB em 141 ms; 7-Zip confere: true
+- ok: criar zip nível 2 com senha — 3852 KB em 207 ms; 7-Zip confere: true; sem senha: senha, errada: senha
+- ok:   protegido de verdade — 
+- ok: criar 7z nível 0 — 3552 KB em 419 ms; 7-Zip confere: true
+- ok: criar 7z nível 0 com senha — 3553 KB em 339 ms; 7-Zip confere: true; sem senha: senha, errada: senha
+- ok:   protegido de verdade — 
+- ok: criar 7z nível 1 — 3511 KB em 1171 ms; 7-Zip confere: true
+- ok: criar 7z nível 1 com senha — 3511 KB em 947 ms; 7-Zip confere: true; sem senha: senha, errada: senha
+- ok:   protegido de verdade — 
+- ok: criar 7z nível 2 — 3517 KB em 2132 ms; 7-Zip confere: true
+- ok: criar 7z nível 2 com senha — 3518 KB em 2172 ms; 7-Zip confere: true; sem senha: senha, errada: senha
+- ok:   protegido de verdade — 
+- ok: nomes maldosos ficam dentro da pasta — [raiz.txt, x, y.txt, b.txt, fora.txt, a_b_.txt]
+- ok: arquivo que não é pacote — quebrado
