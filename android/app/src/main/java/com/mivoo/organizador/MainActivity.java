@@ -145,6 +145,38 @@ public class MainActivity extends Activity {
     runOnUiThread(new Runnable() { public void run() { try { startActivity(escolha); } catch (Throwable t) { } } });
     return true;
   }
+  private boolean enviarVarios(List<File> l) {
+    ArrayList<android.net.Uri> us = new ArrayList<android.net.Uri>();
+    String tipo = null;
+    for (File f : l) if (f != null && f.isFile()) { us.add(Porta.liberar(f)); String t = Porta.tipo(f.getName()); tipo = tipo == null || tipo.equals(t) ? t : "*/*"; }
+    if (us.isEmpty()) return false;
+    final Intent i = new Intent(Intent.ACTION_SEND_MULTIPLE);
+    i.setType(tipo);
+    i.putParcelableArrayListExtra(Intent.EXTRA_STREAM, us);
+    android.content.ClipData c = android.content.ClipData.newRawUri("", us.get(0));
+    for (int k = 1; k < us.size(); k++) c.addItem(new android.content.ClipData.Item(us.get(k)));
+    i.setClipData(c);
+    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+    final Intent escolha = Intent.createChooser(i, "Compartilhar");
+    runOnUiThread(new Runnable() { public void run() { try { startActivity(escolha); } catch (Throwable t) { } } });
+    return true;
+  }
+
+  // ----- organizar -----
+  private volatile java.util.Map<String, Organizar.Lista> orgListas;
+  private volatile List<Organizar.Passo> orgPlano;
+  private volatile String orgRel;
+  private File orgDiario() { return new File(getFilesDir(), "organizou.json"); }
+  private List<Organizar.Arq> orgItens(String lista, String posicoes) throws Exception {
+    java.util.Map<String, Organizar.Lista> m = orgListas;
+    Organizar.Lista l = m == null ? null : m.get(lista);
+    List<Organizar.Arq> r = new ArrayList<Organizar.Arq>();
+    JSONArray a = new JSONArray(posicoes);
+    for (int i = 0; l != null && i < a.length(); i++) { int p = a.getInt(i); if (p >= 0 && p < l.itens.size()) r.add(l.itens.get(p)); }
+    return r;
+  }
+  private void orgMexeu(File r, List<String> mudou) { reler(r, mudou); ultimoMapa = null; ultimosDups = null; ultimo = null; listaAtual = null; ultimaGaleria = null; }
+
   private static String lerArquivo(File l, int max) throws java.io.IOException {
     byte[] b = new byte[(int) Math.min(l.length(), max)];
     FileInputStream in = new FileInputStream(l);
@@ -271,6 +303,11 @@ public class MainActivity extends Activity {
     WebSettings s = web.getSettings();
     // por padrão o WebView não desenha letra menor que 8: a tradução por cima de texto miúdo precisa de menos
     s.setMinimumFontSize(1);
+    s.setMediaPlaybackRequiresUserGesture(false);   // o vídeo começa no primeiro toque
+    web.setWebChromeClient(new android.webkit.WebChromeClient() {
+      // sem isto o Android desenha um "play" cinza gigante enquanto o vídeo carrega
+      @Override public Bitmap getDefaultVideoPoster() { return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888); }
+    });
     s.setMinimumLogicalFontSize(1);
     s.setJavaScriptEnabled(true);
     s.setBlockNetworkLoads(true);
@@ -2123,6 +2160,132 @@ public class MainActivity extends Activity {
         reler(r, mudou);
         ultimoMapa = null; ultimosDups = null; ultimo = null; listaAtual = null;
         return new JSONObject().put("ok", ok).put("falhou", falhou).put("destino", d).toString();
+      } });
+    }
+
+    /** O que está acumulado: capturas, downloads antigos, arquivos grandes e o que chegou agora. */
+    @JavascriptInterface public void orgLer() {
+      tarefa("org", new java.util.concurrent.Callable<String>() { public String call() throws Exception {
+        java.util.Map<String, Organizar.Lista> m = Organizar.revisar(raiz(), System.currentTimeMillis());
+        orgListas = m;
+        JSONObject o = new JSONObject();
+        for (java.util.Map.Entry<String, Organizar.Lista> e : m.entrySet()) {
+          JSONArray a = new JSONArray();
+          for (Organizar.Arq x : e.getValue().itens) a.put(new JSONArray().put(x.c).put(x.t).put(x.m));
+          o.put(e.getKey(), new JSONObject().put("q", e.getValue().q).put("t", e.getValue().t).put("itens", a));
+        }
+        return o.put("desfaz", orgDiario().isFile()).toString();
+      } });
+    }
+    /** Move itens de uma das listas (posições, nunca caminhos) para outra pasta. Não sobrescreve. */
+    @JavascriptInterface public void orgMover(final String lista, final String posicoes, final String destino) {
+      tarefa("orgFez", new java.util.concurrent.Callable<String>() { public String call() throws Exception {
+        File r = raiz();
+        List<Organizar.Arq> l = orgItens(lista, posicoes);
+        List<String> mudou = new ArrayList<String>();
+        if (destino == null || Arquivos.pasta(r, destino) == null) return "{\"erro\":true}";
+        for (Organizar.Arq a : l) { String v = Arquivos.moverComAnexos(r, a.c, destino); if (v != null) { mudou.add(a.c); mudou.add(v); } }
+        orgMexeu(r, mudou);
+        return new JSONObject().put("n", mudou.size() / 2).put("falhou", l.size() - mudou.size() / 2).put("destino", destino).toString();
+      } });
+    }
+    @JavascriptInterface public void orgLixo(final String lista, final String posicoes) {
+      tarefa("orgFez", new java.util.concurrent.Callable<String>() { public String call() throws Exception {
+        File r = raiz();
+        List<Organizar.Arq> l = orgItens(lista, posicoes);
+        List<String> mudou = new ArrayList<String>();
+        for (Organizar.Arq a : l) if (Lixeira.mover(r, a.c)) mudou.add(a.c);
+        orgMexeu(r, mudou);
+        return new JSONObject().put("n", mudou.size()).put("falhou", l.size() - mudou.size()).put("lixo", true).toString();
+      } });
+    }
+    @JavascriptInterface public boolean orgEnviar(String lista, String posicoes) {
+      try { List<File> f = new ArrayList<File>(); for (Organizar.Arq a : orgItens(lista, posicoes)) f.add(new File(raiz(), a.c)); return enviarVarios(f); } catch (Throwable t) { return false; }
+    }
+    /** Prévia de separar a pasta por tipo ou por mês: só conta, não mexe. */
+    @JavascriptInterface public String orgVer(String rel, boolean porMes) {
+      try {
+        List<Organizar.Passo> l = Organizar.plano(raiz(), rel, porMes);
+        orgPlano = l; orgRel = rel;
+        if (l == null) return "{\"erro\":true}";
+        java.util.TreeMap<String, long[]> g = new java.util.TreeMap<String, long[]>();
+        for (Organizar.Passo p : l) { long[] x = g.get(p.grupo); if (x == null) g.put(p.grupo, x = new long[2]); x[0]++; x[1] += p.t; }
+        JSONArray a = new JSONArray();
+        for (java.util.Map.Entry<String, long[]> e : g.entrySet()) a.put(new JSONArray().put(e.getKey()).put(e.getValue()[0]).put(e.getValue()[1]));
+        return new JSONObject().put("grupos", a).put("n", l.size()).toString();
+      } catch (Throwable t) { return "{\"erro\":true}"; }
+    }
+    /** Faz exatamente a última prévia e guarda o caminho de volta para o Desfazer. */
+    @JavascriptInterface public void orgAplicar() {
+      tarefa("orgFez", new java.util.concurrent.Callable<String>() { public String call() throws Exception {
+        File r = raiz();
+        List<Organizar.Passo> l = orgPlano; String rel = orgRel;
+        orgPlano = null;
+        if (l == null || rel == null) return "{\"erro\":true}";
+        List<String> criadas = new ArrayList<String>(), mudou = new ArrayList<String>();
+        List<String[]> ok = Organizar.aplicar(r, rel, l, criadas);
+        JSONArray pares = new JSONArray();
+        for (String[] p : ok) { pares.put(new JSONArray().put(p[0]).put(p[1])); mudou.add(p[0]); mudou.add(p[1]); }
+        if (!ok.isEmpty()) {
+          FileOutputStream s = new FileOutputStream(orgDiario());
+          try { s.write(new JSONObject().put("pares", pares).put("criadas", new JSONArray(criadas)).toString().getBytes("UTF-8")); } finally { s.close(); }
+        }
+        orgMexeu(r, mudou);
+        return new JSONObject().put("n", ok.size()).put("falhou", l.size() - ok.size()).put("separou", rel).toString();
+      } });
+    }
+    @JavascriptInterface public void orgDesfazer() {
+      tarefa("orgFez", new java.util.concurrent.Callable<String>() { public String call() throws Exception {
+        File r = raiz(), d = orgDiario();
+        JSONObject o = new JSONObject(lerArquivo(d, 32 * 1024 * 1024));
+        JSONArray a = o.getJSONArray("pares"), c = o.getJSONArray("criadas");
+        List<String[]> pares = new ArrayList<String[]>(); List<String> criadas = new ArrayList<String>(), mudou = new ArrayList<String>();
+        for (int i = 0; i < a.length(); i++) { String[] p = {a.getJSONArray(i).getString(0), a.getJSONArray(i).getString(1)}; pares.add(p); mudou.add(p[0]); mudou.add(p[1]); }
+        for (int i = 0; i < c.length(); i++) criadas.add(c.getString(i));
+        int n = Organizar.desfazer(r, pares, criadas);
+        d.delete();
+        orgMexeu(r, mudou);
+        return new JSONObject().put("n", n).put("falhou", pares.size() - n).put("desfez", true).toString();
+      } });
+    }
+    @JavascriptInterface public void galCopiar(final String posicoes, final String destino) {
+      tarefa("galCopiou", new java.util.concurrent.Callable<String>() { public String call() throws Exception {
+        JSONArray idx = new JSONArray(posicoes);
+        File r = raiz();
+        List<String> novos = new ArrayList<String>();
+        for (int i = 0; i < idx.length(); i++) { Galeria.Item it = item(idx.getInt(i)); String v = it == null ? null : Arquivos.copiar(r, it.caminho, destino, null); if (v != null) novos.add(v); }
+        reler(r, novos);
+        ultimoMapa = null; ultimosDups = null; listaAtual = null;
+        return new JSONObject().put("n", novos.size()).put("falhou", idx.length() - novos.size()).put("destino", destino).toString();
+      } });
+    }
+    @JavascriptInterface public boolean galCompartilharVarios(String posicoes) {
+      try {
+        JSONArray idx = new JSONArray(posicoes); List<File> f = new ArrayList<File>();
+        for (int i = 0; i < idx.length(); i++) { Galeria.Item it = item(idx.getInt(i)); if (it != null) f.add(new File(raiz(), it.caminho)); }
+        return enviarVarios(f);
+      } catch (Throwable t) { return false; }
+    }
+    /** Primeiro quadro do vídeo, inteiro (sem cortar): aparece enquanto ele não começa. */
+    @JavascriptInterface public void capaVideo(final String pedido) {
+      filaMini.execute(new Runnable() { public void run() {
+        String chave = "vercapa0";
+        android.media.MediaMetadataRetriever mm = new android.media.MediaMetadataRetriever();
+        try {
+          JSONObject o = new JSONObject(pedido);
+          chave = "vercapa" + o.getInt("id");
+          Galeria.Item it = item(o.getInt("idx"));
+          mm.setDataSource(new File(raiz(), it.caminho).getPath());
+          Bitmap b = mm.getFrameAtTime(0);
+          int lado = Math.max(b.getWidth(), b.getHeight());
+          if (lado > 1080) { Bitmap p = Bitmap.createScaledBitmap(b, Math.max(1, b.getWidth() * 1080 / lado), Math.max(1, b.getHeight() * 1080 / lado), true); if (p != b) b.recycle(); b = p; }
+          java.io.ByteArrayOutputStream s = new java.io.ByteArrayOutputStream();
+          b.compress(Bitmap.CompressFormat.JPEG, 80, s);
+          b.recycle();
+          caixa.put(chave, new JSONObject().put("idx", o.getInt("idx")).put("capa", "data:image/jpeg;base64," + android.util.Base64.encodeToString(s.toByteArray(), android.util.Base64.NO_WRAP)).toString());
+        } catch (Throwable t) { caixa.put(chave, "{\"erro\":true}"); }
+        try { mm.release(); } catch (Throwable t) { }
+        avisar(chave);
       } });
     }
 

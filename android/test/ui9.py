@@ -24,7 +24,7 @@ def roda(origem):
     c.add_init_script(f"const PDF_TAM={len(pdf)},PDF_PAGS=4,PDF_BIN=\"{bin_js}\";"+MOCK); g=c.new_page(); er=[]
     g.on('pageerror',lambda e:er.append(str(e)))
     W=lambda ms=350: g.wait_for_timeout(ms)
-    g.goto(origem); W(700); g.tap('a[href="#converter"]'); W(600); t=g.inner_text('main'); ck('tela Converter explica e lista',all(x in t for x in ('Como usar','JPG, PNG ou WEBP','Cada página em JPG ou PNG','PDF em folhas A4'))); g.screenshot(path='/home/claude/work/k1.png')
+    g.goto(origem+'#conf'); W(700); g.tap('a[href="#converter"]'); W(600); t=g.inner_text('main'); ck('tela Converter lista os conversores, sem recado de obra',all(x in t for x in ('Conversores','JPG, PNG ou WEBP','PDF para imagens','Folhas A4','Juntar PDFs')) and 'etapa' not in t.lower()); g.screenshot(path='/home/claude/work/k1.png')
     g.tap('nav a >> nth=2'); g.wait_for_selector('[data-a=arqToque]'); W(500)
     def nomes(): return g.locator('main .card b').all_inner_texts()
     def segura(n):
@@ -38,11 +38,11 @@ def roda(origem):
     segura('notas.txt'); g.tap('#f [data-a=arqConv]'); W(400); ck('texto vira PDF','folhas A4' in g.inner_text('#f')); g.tap('#f [data-a=convIr]'); W(500); ck('pede texto para PDF',g.evaluate('window.__conv')[2]=='txtpdf')
     segura('relatorio.pdf'); g.tap('#f [data-a=arqConv]'); W(400); g.tap('#f [data-a=convFmt][data-v=png]'); W(200); g.tap('#f [data-a=convIr]'); W(500); ck('pede PDF para imagens PNG',g.evaluate('window.__conv')[2:4]==['pdfimg','png'])
     segura('foto1.jpg'); g.tap('#f [data-a=arqSel]'); W(400); g.tap('[data-a=arqToque] >> nth=%d'%nomes().index('foto2.jpg')); W(300)
-    g.tap('[data-a=arqSelConv]'); W(400); t=g.inner_text('#f'); ck('duas fotos JPG já sugerem PDF','2 imagens' in t and 'um PDF só' in t); g.screenshot(path='/home/claude/work/k3.png')
+    g.tap('.eng9'); g.tap('#mn [data-a=arqSelConv]'); W(400); t=g.inner_text('#f'); ck('duas fotos JPG já sugerem PDF','2 imagens' in t and 'um PDF só' in t); g.screenshot(path='/home/claude/work/k3.png')
     g.tap('#f [data-a=convIr]'); W(400); ck('várias imagens: mostra a ordem das páginas antes',g.locator('#ordp .pgc').count()==2); g.tap('#f [data-a=pgOk]'); W(400); ck('pede o nome do PDF',g.input_value('#campo')=='Fotos'); g.fill('#campo','Obra dezembro'); g.tap('#f [data-a=ok]'); W(500)
     c2=g.evaluate('window.__conv'); ck('pede fotos para PDF com o nome',c2[2]=='imgpdf' and c2[5]=='Obra dezembro' and sorted(json.loads(c2[1]))==[1,2],str(c2))
     ck('sai do modo de seleção e avisa','PDF criado com 2 páginas: Obra dezembro.pdf' in g.inner_text('#t') and g.locator('[data-a=arqSelConv]').count()==0,g.inner_text('#t'))
-    segura('relatorio.pdf'); g.tap('#f [data-a=arqSel]'); W(300); g.tap('[data-a=arqToque] >> nth=%d'%nomes().index('notas.txt')); g.tap('[data-a=arqSelConv]'); W(400); ck('mistura que não dá é explicada','Não dá para converter isso junto' in g.inner_text('#f')); g.tap('#f .fx'); W(300); g.tap('[data-a=arqSelCancela]'); W(300)
+    segura('relatorio.pdf'); g.tap('#f [data-a=arqSel]'); W(300); g.tap('[data-a=arqToque] >> nth=%d'%nomes().index('notas.txt')); g.tap('.eng9'); g.tap('#mn [data-a=arqSelConv]'); W(400); ck('mistura que não dá é explicada','Não dá para converter isso junto' in g.inner_text('#f')); g.tap('#f .fx'); W(300); g.tap('[data-a=arqSelCancela]'); W(300)
     g.tap('[data-a=arqToque] >> nth=%d'%nomes().index('relatorio.pdf')); g.wait_for_selector('.pag canvas',timeout=20000); W(1500); ck('o leitor do app abre o PDF feito de fotos (4 páginas)',g.inner_text('#pgn')=='1 / 4' and g.evaluate("(()=>{const c=document.querySelector('.pag canvas');const d=c.getContext('2d').getImageData(c.width>>1,c.height>>1,1,1).data;return d[0]>150&&d[1]<140})()")); g.screenshot(path='/home/claude/work/k4.png'); g.go_back(); W(400)
     ck('sem erros de script',er==[],str(er)[:300])
     b.close()

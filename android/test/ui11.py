@@ -35,7 +35,7 @@ with sync_playwright() as p:
   segura('rap.mp3'); t=g.inner_text('#f'); ck('segurar um áudio mostra Criar legenda','Criar legenda' in t,t[:80].replace('\n','|'))
   g.tap('#f [data-a=arqLegenda]'); W(500); t=g.inner_text('#f'); ck('sem pacote: explica e oferece copiar o link','Falta o pacote' in t and 'Copiar o link' in t)
   g.tap('#f [data-a=iaLink]'); W(200); ck('copia o link dos pacotes',E('window.__c').count(['copiar','https://github.com/mivoo-studio/organizador/releases/tag/pacotes-ia'])==1)
-  g.tap('#f .fx'); W(400)
+  W(400)
   E("window.__est.zips=[{nome:'organizador-pacote-legendas-rapido.zip',id:'legendas-rapido',tam:36e7}]")
   segura('rap.mp3'); g.tap('#f [data-a=arqLegenda]'); W(500); t=g.inner_text('#f'); ck('com o zip na Download: oferece instalar','Instalar Legendas · rápido' in t,t[:120].replace('\n','|'))
   g.tap('#f [data-a=iaInstalar]'); W(150); ck('mostra a barra de instalação',g.locator('#iab').count()==1); W(900)
@@ -82,11 +82,11 @@ with sync_playwright() as p:
   r=E("""(()=>{const sv=V;V={l:[1],p:0,cofre:false};const antL=App.legendaDe,antT=App.telaDe;App.legendaDe=()=>'';App.telaDe=(gl,i)=>gl&&i===1?window.__tela:'';const h=document.getElementById('v');const sl=document.createElement('div');sl.className='sl';sl.style.cssText='position:absolute;left:0;top:0;width:400px;height:800px';const v=document.createElement('video');v.style.cssText='position:absolute;left:0;top:200px;width:400px;height:400px';Object.defineProperty(v,'videoWidth',{value:800});Object.defineProperty(v,'videoHeight',{value:400});sl.appendChild(v);h.hidden=false;h.appendChild(sl);
    const em=t=>{Object.defineProperty(v,'currentTime',{value:t,configurable:true});v.dispatchEvent(new Event('timeupdate'));const d=sl.querySelector('.tela');return d?[...d.children].map(b=>[b.textContent,Math.round(parseFloat(b.style.left)),Math.round(parseFloat(b.style.top)),Math.round(parseFloat(b.style.width)),b.children.length]):null};
    const o=[em(0.5),em(1.5),em(2.5),em(5)];G.itens=G.itens||[];G.itens[1]=G.itens[1]||{c:'DCIM/um.mp4',t:1,m:1,v:true,k:1,g:'',i:1};vpPoeV({to:true});sl.querySelectorAll('.tela').forEach(x=>x.remove());o.push(em(1.5));vpPoeV({to:false});sl.remove();h.hidden=true;V=sv;App.legendaDe=antL;App.telaDe=antT;return o})()""")
-  ck('vídeo tocando: a tradução cobre o lugar do texto original, na hora certa, como texto',r==[None,[['Olá <i>aí</i>',73,443,243,0]],[['Olá <i>aí</i>',73,443,243,0],['Topo',34,298,126,0]],None,None],str(r))
-  E("location.hash='#ia'"); W(600); t=g.inner_text('main'); ck('tela Inteligência lista o que funciona e os pacotes','PACOTES INSTALADOS' in t and 'Legendas · rápido' in t and 'Ler o texto de imagens' in t and 'Traduzir o texto que aparece no vídeo' in t and 'Tradução · francês' in t)
-  g.tap('main [data-a=iaRemover] >> nth=0'); W(400); ck('remove um pacote',['remover','traducao-en-pt'] in E('window.__c'))
+  ck('vídeo tocando: a tradução cobre o lugar do texto original, na hora certa, como texto',r==[None,[['Olá <i>aí</i>',75,457,250,0]],[['Olá <i>aí</i>',75,457,250,0],['Topo',35,307,130,0]],None,None],str(r))
+  E("location.hash='#ia'"); W(600); t=g.inner_text('main'); ck('tela Inteligência lista o que funciona e os pacotes',all(x in t for x in ['Ferramentas','Pacotes','Legendas rápidas','Ler texto de imagem','Traduzir um vídeo','Tradução do francês','Instalado']) and 'funciona' not in t and 'internet' not in t)
+  g.tap('main [data-a=iaTira][data-v=traducao-en-pt]'); W(300); ck('remover pacote pergunta antes',['remover','traducao-en-pt'] not in E('window.__c') and 'Remover' in g.inner_text('#f')); g.tap('#f [data-a=iaRemover]'); W(400); ck('remove um pacote',['remover','traducao-en-pt'] in E('window.__c'))
   g.screenshot(path='/home/claude/work/ia.png')
-  E("location.hash='#inicio'"); W(500); ck('início leva para Inteligência',g.locator('main a[href="#ia"]').count()==1)
+  E("location.hash='#conf'"); W(500); ck('ajustes levam para Inteligência',g.locator('main a[href="#ia"]').count()==1)
   # ----- legenda curta e tradução da legenda -----
   r=E("""(()=>{const longa='Hello everyone and welcome back to the channel, today we are going to talk about something really important. I hope you enjoy it and stay until the end of the video.';const c=srtCurta([[10,20,longa],[20,21,'Ok.']]);return [c.length,c.every(x=>x[2].length<=84),c[0][0],Math.round(c[c.length-2][1]),c.slice(0,-1).map(x=>x[2]).join(' ')===longa,c[c.length-1][2],c.slice(0,-1).every((x,i,a)=>i===0||Math.abs(x[0]-a[i-1][1])<1e-9)]})()""")
   ck('legenda comprida vira pedaços de até duas linhas, sem perder palavra nem tempo',r[0]>=4 and r[1] and r[2]==10 and r[3]==20 and r[4] and r[5]=='Ok.' and r[6],str(r))
@@ -126,16 +126,16 @@ with sync_playwright() as p:
    const h=document.getElementById('v');h.hidden=false;h.innerHTML='<div class="trilho" id="tr"><div class="sl at" style="position:absolute;inset:0"><video></video></div></div>';const vd=h.querySelector('video');
    let ct=12;Object.defineProperty(vd,'duration',{value:80});Object.defineProperty(vd,'currentTime',{get:()=>ct,set:x=>{ct=x}});let pausado=false;Object.defineProperty(vd,'paused',{get:()=>pausado});vd.play=()=>{pausado=false};vd.pause=()=>{pausado=true};
    pvDesenha();o.limpo=h.querySelectorAll('.pv button').length;
-   V.ctl=true;pvDesenha();o.botoes=[...h.querySelectorAll('.pv [data-x]')].map(b=>b.dataset.x).join(',');o.tempo=document.getElementById('pva').textContent+'/'+document.getElementById('pvd').textContent;o.pos=document.getElementById('pvp').style.left;o.tira=h.querySelectorAll('.pvt img').length;
+   V.ctl=true;pvDesenha();o.botoes=[...h.querySelectorAll('.pv [data-x]')].map(b=>b.dataset.x).join(',');o.tempo=document.getElementById('pva').textContent+'/'+document.getElementById('pvd').textContent;o.pos=document.querySelector('.fio9 u').style.left;o.tira=V.tira[V.l[V.p]].filter(x=>x).length;
    pvAcao('pvMais');o.mais=ct;pvAcao('pvMenos');pvAcao('pvMenos');o.menos=ct;pvAcao('pvPlay');o.pausou=pausado;o.icone=h.querySelector('[data-x=pvPlay]').getAttribute('aria-label');pvAcao('pvPlay');
    ct=2;vd.dispatchEvent(new Event('timeupdate'));o.leg=(h.querySelector('.leg')||{}).textContent;pvAcao('pvLegIdi');ct=2;vd.dispatchEvent(new Event('timeupdate'));o.orig=(h.querySelector('.leg')||{}).textContent;o.trad=(h.querySelector('.tela div')||{}).textContent;
    pvAcao('pvIdi');o.en=(h.querySelector('.tela div')||{}).textContent;o.idi=h.querySelector('[data-x=pvIdi]').textContent;pvAcao('pvIdi');
    pvAcao('pvTrad');o.semTrad=!h.querySelector('.tela');o.legFica=(h.querySelector('.leg')||{}).textContent;pvAcao('pvLeg');o.semLeg=!h.querySelector('.leg');o.guardou=JSON.stringify(G.dados.vid['DCIM/a.mp4']);pvAcao('pvTrad');pvAcao('pvLeg');o.outro=JSON.stringify(vpDe('DCIM/outro.mp4'));
-   const st=document.getElementById('pvt'),rc=st.getBoundingClientRect();st.onpointerdown({pointerId:1,clientX:rc.left+rc.width/2});st.onpointerup();o.meio=Math.round(ct);
+   const st=document.getElementById('pvf'),rc=st.getBoundingClientRect();st.onpointerdown({stopPropagation(){},pointerId:1,clientX:rc.left+rc.width/2});st.onpointerup();o.meio=Math.round(ct);
    pvAcao('pvFoto');o.foto=window.__q;
    h.innerHTML='';h.hidden=true;V=sv;return o})()""")
   ck('vídeo tocando: tela limpa, sem botão nenhum',r['limpo']==0,str(r['limpo']))
-  ck('toque: voltar, opções, legenda, tradução, idioma, print, -10, pausar, +10',r['botoes']=='voltar,mais,pvLeg,pvLegIdi,pvTrad,pvIdi,pvFoto,pvMenos,pvPlay,pvMais',r['botoes'])
+  ck('toque: -10, +10, legenda, tradução, idioma, print, -10, pausar, +10',r['botoes']=='pvMenos,pvMais,pvLeg,pvLegIdi,pvTrad,pvIdi,pvFoto,pvPlay,pvVelAb',r['botoes'])
   ck('mostra o tempo, a posição e a tira de miniaturas',r['tempo']=='0:12/1:20' and r['pos']=='15%' and r['tira']==1,str([r['tempo'],r['pos'],r['tira']]))
   ck('avança e volta 10 segundos',r['mais']==22 and r['menos']==2,str([r['mais'],r['menos']]))
   ck('pausa e oferece continuar',r['pausou']==True and r['icone']=='Continuar')
@@ -175,7 +175,7 @@ with sync_playwright() as p:
    o.botoes=[...document.querySelectorAll('main .tp')].map(b=>b.dataset.v).join(',');o.foto=T('foto');o.video=T('video');o.audio=T('audio');o.doc=T('doc');o.capa=!!document.querySelector('main .alb .tipoA');o.etq=document.querySelector('main .alb .etq').textContent;
    acoes.sub('todas');desenhar();o.lista=[...document.querySelectorAll('main [data-a=abrir]')].map(b=>b.querySelector('b').textContent).join(',');o.grade=!!document.querySelector('main .gr .cel[data-a=abrir]');
    abrirItem(4);o.pdf=JSON.stringify(window.__ab);fechar();abrirItem(5);o.txt=document.getElementById('f').textContent.includes('linha <b>1</b>')&&!document.querySelector('#f .txt b');fechar();abrirItem(6);o.fora=JSON.stringify(window.__ab[window.__ab.length-1]);
-   opcoes(6);o.opDoc=document.getElementById('f').textContent;fechar();opcoes(2);o.opAud=document.getElementById('f').textContent;fechar();
+   galRail([6]);o.opDoc=document.getElementById('mn').textContent;mnFecha();galRail([2]);o.opAud=document.getElementById('mn').textContent;mnFecha();
    acoes.tipo('audio');acoes.sub('todas');desenhar();abrirItem(2);o.antes=!!document.querySelector('#v .aud');V.url[2]='data:audio/mp3;base64,AAAA';ver();o.som=!!document.querySelector('#v .aud')&&!!document.querySelector('#v video.som')&&document.querySelectorAll('#v .pv [data-x]').length>0;o.lista2=V&&V.l.join(',');V=null;ver();return o})()""")
   ck('galeria tem quatro tipos: foto, vídeo, áudio e documento',r['botoes']=='foto,video,audio,doc',r['botoes'])
   ck('cada tipo mostra só as pastas que têm aquele tipo',r['foto']=='DCIM' and r['video']=='DCIM' and r['audio']=='Music' and set(r['doc'].split(','))=={'Documents','Download'},str([r['foto'],r['video'],r['audio'],r['doc']]))
