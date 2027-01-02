@@ -370,8 +370,12 @@ public class MainActivity extends Activity {
   }
 
   @Override public void onBackPressed() {
-    if (web.canGoBack()) web.goBack(); else super.onBackPressed();
+    // a tela decide primeiro: fecha o pop-up, a seleção ou o álbum; só se não houver nada disso volta uma página
+    web.evaluateJavascript("window.voltarApp?voltarApp():false", new android.webkit.ValueCallback<String>() {
+      public void onReceiveValue(String r) { if (!"true".equals(r)) voltarPagina(); }
+    });
   }
+  private void voltarPagina() { if (web.canGoBack()) web.goBack(); else super.onBackPressed(); }
 
   @Override protected void onDestroy() {
     fila.shutdownNow();
@@ -1679,7 +1683,10 @@ public class MainActivity extends Activity {
     /** Toque de resposta (vibração curta do próprio sistema; não pede permissão). tipo 1 = segurar. */
     @JavascriptInterface public void vibrar(final int tipo) {
       runOnUiThread(new Runnable() { public void run() {
-        try { web.performHapticFeedback(tipo == 1 ? 0 /* LONG_PRESS */ : 1 /* VIRTUAL_KEY */); } catch (Throwable t) { }
+        try { 
+          // 0: toque comum, o mais fraco que o Android oferece; 1: segurar; 2: ação importante (apagar, mover para a lixeira)
+          int q = tipo == 1 ? 0 /* LONG_PRESS */ : tipo == 2 ? 1 /* VIRTUAL_KEY */ : android.os.Build.VERSION.SDK_INT >= 34 ? 27 /* SEGMENT_FREQUENT_TICK */ : 9 /* TEXT_HANDLE_MOVE */;
+          web.performHapticFeedback(q); } catch (Throwable t) { }
       } });
     }
 

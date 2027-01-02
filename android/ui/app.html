@@ -362,7 +362,7 @@ const imgMini=(i,cl)=>G.itens[i]&&G.itens[i].k>=2?`<span class="tipoA ${cl||''}"
 const nomeAlbum=()=>!G.album?'':G.album.meu!==undefined?(meuAlbum(G.album.meu)||{n:'Álbum'}).n:(nomeDe(G.album.pasta)||'Raiz do celular');
 const ROT={data:'Data',nome:'Nome',tam:'Tamanho'},ROTA={nome:'Nome',data:'Mais recentes',tam:'Tamanho',qtd:'Quantidade',manual:'Manual (arrastar)'};
 const FUNIL='M4 5h16l-6 8v6l-4-2v-4z',PINO='M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4';
-function abrirAlbum(k,info){const a=G.albs[k];if(!a)return;G.album={key:a.key,pasta:a.pasta,meu:a.meu,info:!!info};G.limite=150;G.sel=null;G.msg='';G.capaDe=null;ordAplica();if(info)G.modo='lista';m.scrollTop=0}
+function abrirAlbum(k,info){const a=G.albs[k];if(!a)return;gGuarda();G.album={key:a.key,pasta:a.pasta,meu:a.meu,info:!!info};G.limite=150;G.sel=null;G.msg='';G.capaDe=null;ordAplica();if(info)G.modo='lista';m.scrollTop=0}
 function telaGaleria(){
 if(!S.acesso)return h1('Galeria')+perm();
 if(G.lendo&&!G.itens)return h1('Galeria')+'<div class="sub">Lendo fotos e vídeos…</div>';
@@ -419,7 +419,7 @@ function telaDesenha(v,c,t){const at=c.filter(f=>t>=f.a&&t<f.z);let d=v.parentNo
  const r=v.getBoundingClientRect(),pr=v.parentNode.getBoundingClientRect(),vw=v.videoWidth||r.width,vh=v.videoHeight||r.height,e=Math.min(r.width/vw,r.height/vh),W=vw*e,H=vh*e,L=r.left-pr.left+(r.width-W)/2,T=r.top-pr.top+(r.height-H)/2,en=vpV().ti==='en',ch=at.map(f=>f.k).join(',')+'|'+Math.round(W)+'x'+Math.round(H)+(en?'e':'');
  if(!d){d=document.createElement('div');d.className='tela';v.parentNode.appendChild(d)}if(d.dataset.k===ch)return;d.dataset.k=ch;d.textContent='';
  for(const f of at){const b=document.createElement('div');b.textContent=(en&&f.e)||f.t;const alt=f.h*H,fs=Math.max(11,Math.min(26,alt/f.n*.74));b.style.cssText=`left:${(L+f.x*W-5).toFixed(1)}px;top:${(T+f.y*H-3).toFixed(1)}px;width:${(f.w*W+10).toFixed(1)}px;min-height:${(alt+6).toFixed(1)}px;font-size:${fs.toFixed(1)}px`;d.appendChild(b)}}
-document.getElementById('n').addEventListener('click',e=>{const l=e.target.closest('a');if(l&&l.getAttribute('href')==='#galeria'){G.album=null;G.sub='albuns';G.tipo='foto';G.sel=null;G.org=false;G.capaDe=null;G.msg='';G.limite=150;try{ordAplica()}catch(_){}m.scrollTop=0;if(rota()[0]==='galeria')desenhar()}});
+document.getElementById('n').addEventListener('click',e=>{const l=e.target.closest('a');if(l&&l.getAttribute('href')==='#galeria'){G.pilha=[];G.album=null;G.sub='albuns';G.tipo='foto';G.sel=null;G.org=false;G.capaDe=null;G.msg='';G.limite=150;try{ordAplica()}catch(_){}m.scrollTop=0;if(rota()[0]==='galeria')desenhar()}});
 // ---------- preferências guardadas por arquivo ----------
 // vídeo e áudio: legenda e tradução ligadas ou não, e em que idioma, ficam guardadas para cada arquivo
 const vpCh=(gal,i)=>{if(gal){const x=G.itens&&G.itens[i];return x?x.c:null}const x=A.itens&&A.itens[i];return x?(A.rel?A.rel+'/':'')+x.n:null};
@@ -954,7 +954,7 @@ if(a==='mais')opcoes(i,true)}
 addEventListener('popstate',()=>{if(V){if(V.pdf&&V.org){fechar();orgAcao('orgPronto');history.pushState({v:1},'');return}if(V.pdf&&V.minis){minisPdf();history.pushState({v:1},'');return}V=null;fechar();ver();desenhar()}});
 const fresco=t=>t&&Date.now()-t<12000;
 // Cada tela se atualiza sozinha ao abrir e quando o app volta para a frente (sem atrapalhar o que estiver marcado ou aberto).
-function atualizarTela(){if(!S.acesso||!window.App)return;const t=rota()[0],livre=f.hidden&&!V&&!M;
+function atualizarTela(){if(!S.acesso||!window.App)return;const t=rota()[0],livre=f.hidden&&!V;
 if((t==='detalhes'||t==='lista')&&!S.lendo&&!S.ocupado&&!Object.keys(S.sel).length&&livre&&(!S.mapa||!fresco(S.mapaEm)))lerMapa();
 if(t==='galeria'&&!G.lendo&&!G.sel&&!G.org&&!G.capaDe&&livre&&(!G.itens||!fresco(G.em)))lerGaleria();
 if(t==='arquivos'&&!A.lendo&&!A.sel&&!A.ocupado&&livre&&(!A.itens||!fresco(A.em)))lerPasta();
@@ -1048,10 +1048,10 @@ arqLixoJa:t=>{fechar();A.ocupado=true;A.msg='';App.arqLixo(JSON.stringify(String
 zipVer:i=>{let r;try{r=JSON.parse(App.zipVer(+i))}catch(e){r={erro:true}}if(r.erro)return folha('<b>Não consegui abrir este zip</b><span class="sub">Ele pode estar com senha ou danificado.</span>');
  folha(`<b>${r.qtd} ${r.qtd===1?'arquivo':'arquivos'} · ${fmt(r.total)}</b>`+r.itens.map(a=>`<div class="meta"><span style="overflow-wrap:anywhere;color:#F2F4FA">${esc(a[0])}</span><span style="white-space:nowrap">${fmt(a[1])}</span></div>`).join('')+(r.qtd>r.itens.length?`<div class="sub">… e mais ${r.qtd-r.itens.length}</div>`:'')+`<button class="btn" data-a="zipExtrair" data-v="${+i}">Extrair aqui</button>`)},
 zipExtrair:i=>{fechar();A.ocupado=true;A.msg='Extraindo…';App.zipExtrair(+i)},
-tipo:t=>{G.tipo=t;G.sub='albuns';G.soFav=false;G.album=null;G.sel=null;G.org=false;G.capaDe=null;G.limite=150;G.msg='';ordAplica();m.scrollTop=0},
-sub:t=>{G.sub=t;G.sel=null;G.org=false;G.limite=150;G.msg='';ordAplica()},
+tipo:t=>{if(t!==G.tipo||G.album)gGuarda();G.tipo=t;G.sub='albuns';G.soFav=false;G.album=null;G.sel=null;G.org=false;G.capaDe=null;G.limite=150;G.msg='';ordAplica();m.scrollTop=0},
+sub:t=>{if(t!==G.sub)gGuarda();G.sub=t;G.sel=null;G.org=false;G.limite=150;G.msg='';ordAplica()},
 album:k=>{if(!G.org)abrirAlbum(+k,false)},
-sairAlbum:()=>{G.album=null;G.sel=null;G.capaDe=null;G.msg='';ordAplica()},
+sairAlbum:()=>{if(gVolta())return;G.album=null;G.sel=null;G.capaDe=null;G.msg='';ordAplica()},
 modo:()=>{G.modo=G.modo==='grade'?'lista':'grade';ordGuarda()},maisItens:()=>G.limite+=300,capaCancela:()=>G.capaDe=null,
 filtrar:()=>{const P=(on,t)=>(on?'● ':'')+t;
  if(!G.album&&G.sub==='albuns')return folha('<b>Ordenar os álbuns por</b>'+Object.keys(ROTA).filter(k=>k!=='manual').map(k=>op('ordAlb',P(G.dados.ordAlb===k,ROTA[k]),k)).join('')+op('organizar',P(G.dados.ordAlb==='manual',G.dados.ordAlb==='manual'?'Manual: editar a organização':'Manual: arrastar os álbuns'),'')+(G.dados.ordAlb==='manual'&&!G.org?op('ordAlb','Usar a organização manual salva','manual'):'')+cancela);
@@ -1179,11 +1179,33 @@ desenhar()}
 function voltou(){S.acesso=App.temAcesso();try{S.esp=JSON.parse(App.espaco())}catch(e){}if(rota()[0]==='arquivos'&&!A.itens&&!A.lendo)A.rel=rota()[1]||'';atualizarTela();desenhar()}
 function rota(){const h=location.hash.slice(1),k=h.indexOf('/');let a=k<0?h:h.slice(0,k),b=k<0?undefined:h.slice(k+1);try{a=decodeURIComponent(a);if(b!==undefined)b=decodeURIComponent(b)}catch(e){}return [telas[a]?a:'inicio',b]}
 let telaAntes=null;
-function desenhar(){const r=rota(),y=m.scrollTop;m.innerHTML=telas[r[0]](r[1]);m.scrollTop=y;if(telaAntes!==location.hash){if(telaAntes!==null){m.classList.add('nova');clearTimeout(desenhar.t);desenhar.t=setTimeout(()=>m.classList.remove('nova'),700)}telaAntes=location.hash}n.style.display=document.querySelector('.sbar')?'none':'';if(r[0]==='galeria')pedirMinis();if(r[0]==='cofre')pedirMinisC();if(r[0]==='arquivos')pedirMinisA();
+function desenhar(){const r=rota(),y=m.scrollTop;m.innerHTML=telas[r[0]](r[1]);m.scrollTop=y;if(telaAntes!==location.hash){if(telaAntes!==null){m.classList.add('nova');clearTimeout(desenhar.t);desenhar.t=setTimeout(()=>m.classList.remove('nova'),700)}telaAntes=location.hash}n.style.display=document.querySelector('.sbar')?'none':'';if(r[0]==='galeria')pedirMinis();if(r[0]==='cofre')pedirMinisC();if(r[0]==='arquivos')pedirMinisA();rolarJa();
 n.innerHTML=[['inicio','casa','Início'],['galeria','galeria','Galeria'],['arquivos','pasta','Arquivos'],['cofre','cadeado','Cofre']].map(a=>{const rr=r[0]==='busca'?'arquivos':r[0],on=a[0]==='inicio'?!['cofre','galeria','arquivos'].includes(rr):rr===a[0];return `<a href="#${a[0]}" class="${on?'on':''}">${svg(I[a[1]])}<span>${a[2]}</span></a>`}).join('')}
-function ir(){if(V){V=null;ver()}fechar();S.sel={};S.listaMsg='';const t=rota()[0];if((t==='cofre')!==noCofre){noCofre=t==='cofre';try{App.seguro(noCofre)}catch(e){}if(noCofre){limparC();if(estadoC().aberto)lerCofre()}else{try{App.cofreTrancar()}catch(e){}limparC()}}if(t==='arquivos'){const rel=rota()[1]||'';if(rel!==A.rel){A.rel=rel;A.itens=null;A.em=0;A.filtro='';A.msg=''}A.sel=null}if(t==='lixeira')S.lixoMsg='';atualizarTela();desenhar();m.scrollTop=0}
+// ---------- voltar: sempre um passo, para onde a pessoa estava ----------
+// Galeria: guarda de onde saiu (tipo, aba, álbum e altura da rolagem) a cada passo para dentro
+function gGuarda(){(G.pilha=G.pilha||[]).push({tipo:G.tipo,sub:G.sub,album:G.album,lim:G.limite,y:m.scrollTop});if(G.pilha.length>30)G.pilha.shift()}
+function gVolta(){const p=G.pilha&&G.pilha.pop();if(!p)return false;G.tipo=p.tipo;G.sub=p.sub;G.album=p.album;G.sel=null;G.org=false;G.capaDe=null;G.msg='';ordAplica();G.limite=p.lim;rolar=p.y;return true}
+// rolagem guardada por página; ao voltar, a lista reaparece na mesma altura (assim que os itens chegam)
+let rolar=null;const alturas={},passos=[location.hash];
+function rolarJa(){if(rolar===null)return;if(rolar===0||m.scrollHeight-m.clientHeight>=rolar-2){m.scrollTop=rolar;rolar=null}}
+m.addEventListener('scroll',()=>{if(rolar===null&&!V)alturas[passos[passos.length-1]]=m.scrollTop},{passive:true});
+m.addEventListener('pointerdown',()=>{rolar=null});
+addEventListener('hashchange',()=>{const h=location.hash;if(passos.length>1&&passos[passos.length-2]===h){passos.pop();rolar=alturas[h]||0}else{passos.push(h);alturas[h]=0;rolar=null}});
+// "‹ Voltar" da tela faz o mesmo que o botão do celular quando a página de trás é essa
+document.addEventListener('click',e=>{const l=e.target.closest&&e.target.closest('a.sub[href^="#"]');if(l&&passos.length>1&&passos[passos.length-2]===l.getAttribute('href')){e.preventDefault();history.back()}},true);
+// botão voltar do celular: devolve true quando já resolveu aqui dentro
+function voltarApp(){
+ if(!f.hidden&&!f.classList.contains('sai')){if($('selp')&&M&&M.rel){acoes.movNivel(M.rel.split('/').length-1);return true}fechar();return true}
+ if(V){if(V.info&&!V.pdf){V.info=false;ver();return true}return false}
+ const t=rota()[0];
+ if(t==='galeria'){if(G.sel||G.org||G.capaDe){G.sel=null;G.org=false;G.capaDe=null;desenhar();return true}if(gVolta()){desenhar();return true}}
+ if(t==='arquivos'&&A.sel){A.sel=null;desenhar();return true}
+ if(t==='cofre'&&C.sel){C.sel=null;desenhar();return true}
+ if(t==='lista'&&Object.keys(S.sel).length){S.sel={};desenhar();return true}
+ return false}
+function ir(){if(V){V=null;ver()}fechar();S.sel={};S.listaMsg='';const t=rota()[0];if((t==='cofre')!==noCofre){noCofre=t==='cofre';try{App.seguro(noCofre)}catch(e){}if(noCofre){limparC();if(estadoC().aberto)lerCofre()}else{try{App.cofreTrancar()}catch(e){}limparC()}}if(t==='arquivos'){const rel=rota()[1]||'';if(rel!==A.rel){A.rel=rel;A.itens=null;A.em=0;A.filtro='';A.msg=''}A.sel=null}if(t==='lixeira')S.lixoMsg='';const y0=rolar;atualizarTela();m.scrollTop=0;rolar=y0;desenhar();if(rolar===null)m.scrollTop=0}
 let lp=null,segurou=false,p0=null;
-const clique=e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled&&acoes[b.dataset.a]){vib();acoes[b.dataset.a](b.dataset.v);desenhar()}};
+const clique=e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled&&acoes[b.dataset.a]){vib(/lixo|apagar|moverJa|moverDups|moverLista|confirmar|esvaziar|cofreTirarJa|EsqueciJa|iaRemover|pdfSubst/i.test(b.dataset.a)?2:0);acoes[b.dataset.a](b.dataset.v);desenhar()}};
 m.addEventListener('click',clique);
 let arr=null;
 m.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-h],[data-ha],[data-hf],[data-hc]');clearTimeout(lp);if(!b||G.sel||G.capaDe||A.sel||C.sel)return;
