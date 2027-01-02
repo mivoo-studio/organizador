@@ -197,6 +197,9 @@ public class MainActivity extends Activity {
       avisar(chave);
     } });
   }
+  private final java.util.concurrent.ExecutorService filaCx = java.util.concurrent.Executors.newSingleThreadExecutor();
+  private volatile boolean cxParar;
+  private volatile File cxFeito;
   private volatile Scanner.Resultado ultimo;
   private volatile Scanner.Mapa ultimoMapa;
   private volatile List<Duplicados.Grupo> ultimosDups;
@@ -418,6 +421,7 @@ public class MainActivity extends Activity {
     fila.shutdownNow();
     iaParar = true; filaIa.shutdownNow();
     filaMini.shutdownNow();
+    cxParar = true; filaCx.shutdownNow();
     super.onDestroy();
   }
 
@@ -638,40 +642,134 @@ public class MainActivity extends Activity {
     } catch (Throwable t) { return null; }
   }
 
-  private static void par(JSONArray a, String rotulo, String valor) { if (valor != null && valor.length() > 0) a.put(new JSONArray().put(rotulo).put(valor)); }
+  private static void par(JSONArray a, String rotulo, String valor, String extra) { if (valor != null && valor.trim().length() > 0) a.put(new JSONArray().put(rotulo).put(valor.trim()).put(extra == null ? "" : extra)); }
+  private static void grupo(JSONArray g, String titulo, JSONArray linhas) { if (linhas.length() > 0) g.put(new JSONArray().put(titulo).put(linhas)); }
+  private static String nr(double x) { String s = String.format(java.util.Locale.US, x >= 10 ? "%.0f" : "%.1f", x).replace('.', ','); return s.endsWith(",0") ? s.substring(0, s.length() - 2) : s; }
+  private static final java.util.Locale BR = new java.util.Locale("pt", "BR");
+  /** {dia por extenso, hora}. ms em UTC; fuso como "+0200" ou null para usar o do celular. */
+  private static String[] quando(long ms, String fuso) {
+    java.util.TimeZone z = fuso != null && fuso.matches("[+-]\\d\\d:?\\d\\d") ? java.util.TimeZone.getTimeZone("GMT" + fuso) : java.util.TimeZone.getDefault();
+    java.text.SimpleDateFormat d = new java.text.SimpleDateFormat("EEE, d 'de' MMMM 'de' yyyy", BR), h = new java.text.SimpleDateFormat("HH:mm", BR);
+    d.setTimeZone(z); h.setTimeZone(z);
+    String a = d.format(new java.util.Date(ms));
+    return new String[] {a.substring(0, 1).toUpperCase(BR) + a.substring(1), h.format(new java.util.Date(ms))};
+  }
+  private static String utc(String fuso) {
+    if (fuso == null || !fuso.matches("[+-]\\d\\d:?\\d\\d")) return "";
+    String m = fuso.substring(fuso.length() - 2);
+    return "UTC" + fuso.charAt(0) + Integer.parseInt(fuso.substring(1, 3)) + (m.equals("00") ? "" : ":" + m);
+  }
+  private static String aparelho(String marca, String modelo) {
+    if (modelo == null || modelo.trim().length() == 0) return marca == null ? "" : marca.trim();
+    marca = marca == null ? "" : marca.trim(); modelo = modelo.trim();
+    if (marca.length() > 0) marca = marca.substring(0, 1).toUpperCase(BR) + marca.substring(1);
+    return marca.length() == 0 || modelo.toLowerCase(BR).startsWith(marca.toLowerCase(BR)) ? modelo : marca + " " + modelo;
+  }
+  private static String nomeRes(int w, int h) { int a = Math.min(w, h), b = Math.max(w, h); return b >= 7600 ? "8K" : b >= 3800 ? "4K" : b >= 2500 && a >= 1400 ? "Quad HD" : a >= 1070 && b >= 1900 ? "Full HD" : a >= 700 && b >= 1270 ? "HD" : ""; }
+  private static int inteiro(String s, int seNao) { try { return Integer.parseInt(s.trim()); } catch (Throwable t) { return seNao; } }
+  private static int campo(android.media.MediaFormat f, String k, int seNao) { try { return f.containsKey(k) ? f.getInteger(k) : seNao; } catch (Throwable t) { try { return Math.round(f.getFloat(k)); } catch (Throwable u) { return seNao; } } }
+  private static String codec(String m) {
+    String[][] t = {{"video/hevc", "H.265 (HEVC)"}, {"video/avc", "H.264 (AVC)"}, {"video/av01", "AV1"}, {"vp9", "VP9"}, {"vp8", "VP8"}, {"dolby-vision", "Dolby Vision"}, {"video/3gpp", "H.263"}, {"mp4v", "MPEG-4"}, {"audio/mp4a", "AAC"}, {"audio/mpeg", "MP3"}, {"opus", "Opus"}, {"vorbis", "Vorbis"}, {"flac", "FLAC"}, {"audio/3gpp", "AMR"}, {"amr", "AMR"}, {"audio/raw", "PCM"}, {"eac3", "Dolby Digital+"}, {"ac3", "Dolby Digital"}};
+    for (String[] x : t) if (m.contains(x[0])) return x[1];
+    return m.substring(m.indexOf('/') + 1).toUpperCase(java.util.Locale.ROOT);
+  }
 
+  /** Dados do arquivo já decifrados: "pr" são os principais e "gr" todos, em grupos. A linha "@local" vira o botão do mapa na tela. */
   private String lerInfo(Galeria.Item it) throws Exception {
     File f = new File(raiz(), it.caminho);
+    String ext = Galeria.ext(f.getName());
     JSONObject o = new JSONObject();
-    JSONArray m = new JSONArray();
-    if (it.video) {
+    JSONArray pr = new JSONArray(), gr = new JSONArray(), a1 = new JSONArray(), a2 = new JSONArray(), a3 = new JSONArray(), a4 = new JSONArray(), a5 = new JSONArray(), a6 = new JSONArray();
+    boolean gps = coords(f, it.video) != null;
+    JSONArray local = new JSONArray().put("@local").put("").put("");
+    String tipo = ext.toUpperCase(java.util.Locale.ROOT);
+    if (it.video || it.tipo == 2) {
+      java.util.Map<String, String> x = Metadados.lerMp4(f);
+      int w = 0, h = 0, rot = 0, bits = 0; double seg = 0;
       MediaMetadataRetriever r = new MediaMetadataRetriever();
+      String data = null;
       try {
         r.setDataSource(f.getPath());
-        o.put("w", r.extractMetadata(18)).put("h", r.extractMetadata(19));
-        String d = r.extractMetadata(9);
-        if (d != null) { long s = Long.parseLong(d) / 1000; o.put("dur", (s / 60) + ":" + String.format("%02d", s % 60)); }
-        par(m, "Gravado em", r.extractMetadata(5));
-        par(m, "Localização (GPS)", r.extractMetadata(23));
-        par(m, "Rotação", r.extractMetadata(24));
-        par(m, "Taxa de bits", r.extractMetadata(20));
-        par(m, "Tipo", r.extractMetadata(12));
-      } finally { r.release(); }
-    } else {
+        w = inteiro(String.valueOf(r.extractMetadata(18)), 0); h = inteiro(String.valueOf(r.extractMetadata(19)), 0); rot = inteiro(String.valueOf(r.extractMetadata(24)), 0);
+        bits = inteiro(String.valueOf(r.extractMetadata(20)), 0); data = r.extractMetadata(5);
+        seg = inteiro(String.valueOf(r.extractMetadata(9)), 0) / 1000.0;
+        if (it.tipo == 2) { par(a6, "Título", r.extractMetadata(7), ""); par(a6, "Artista", r.extractMetadata(2), ""); par(a6, "Álbum", r.extractMetadata(1), ""); par(a6, "Ano", r.extractMetadata(8), ""); par(a6, "Gênero", r.extractMetadata(6), ""); }
+      } catch (Throwable t) { } finally { try { r.release(); } catch (Throwable t) { } }
+      if (rot == 90 || rot == 270) { int q = w; w = h; h = q; }
+      if (seg > 0) { long s = (long) seg; o.put("dur", s >= 3600 ? s / 3600 + " h " + s % 3600 / 60 + " min" : s >= 60 ? s / 60 + " min" + (s % 60 > 0 ? " " + s % 60 + " s" : "") : s + " s"); }
+      long criado = 0;
+      if (x.containsKey("criado")) criado = Long.parseLong(x.get("criado")) * 1000;
+      else if (data != null && data.matches("\\d{8}T\\d{6}.*")) { java.text.SimpleDateFormat p = new java.text.SimpleDateFormat("yyyyMMdd'T'HHmmss", java.util.Locale.US); p.setTimeZone(java.util.TimeZone.getTimeZone("UTC")); try { criado = p.parse(data.substring(0, 15)).getTime(); } catch (Throwable t) { } }
+      if (criado > 631152000000L) { String[] q = quando(criado, x.get("fuso")); par(pr, "Gravado em", q[0], q[1]); par(a1, "Gravado em", q[0], q[1] + (x.containsKey("fuso") ? " · " + utc(x.get("fuso")) : "")); }
+      String ap = aparelho(x.get("marca"), x.containsKey("modelo") ? x.get("modelo") : x.get("codigo"));
+      par(pr, "Aparelho", ap, ""); par(a2, "Modelo", ap, x.containsKey("modelo") && x.containsKey("codigo") ? x.get("codigo") : ""); par(a2, "Sistema", x.get("sistema"), ""); par(a2, "Programa", x.get("programa"), "");
+      android.media.MediaExtractor me = new android.media.MediaExtractor();
+      try {
+        me.setDataSource(f.getPath());
+        for (int i = 0; i < me.getTrackCount(); i++) {
+          android.media.MediaFormat m = me.getTrackFormat(i); String mi = m.getString("mime"); if (mi == null) continue;
+          if (mi.startsWith("video/") && a3.length() == 0) {
+            if (w > 0) par(a3, "Resolução", w + " × " + h, (nomeRes(w, h).length() > 0 ? nomeRes(w, h) + ", " : "") + (w > h ? "deitado" : w < h ? "em pé" : "quadrado"));
+            double fps = x.containsKey("quadros") && seg > 0.5 ? Double.parseDouble(x.get("quadros")) / seg : campo(m, "frame-rate", 0);
+            if (fps > 0) { o.put("fps", fps); double c = Math.rint(fps); par(a3, "Quadros por segundo", Math.abs(fps - c) < .35 ? String.valueOf((int) c) : nr(fps), ""); }
+            if (bits > 0) par(a3, "Qualidade", nr(bits / 1e6) + " Mbps", "cerca de " + nr(bits / 8.0 * 60 / 1e6) + " MB por minuto");
+            int ct = campo(m, "color-transfer", 0), pf = campo(m, "profile", 0); boolean dez = mi.contains("hevc") && (pf == 2 || pf >= 4096) || mi.contains("vp9") && pf >= 4 || mi.contains("av01") && pf >= 2;
+            par(a3, "Cores", (ct == 6 || ct == 7 ? "HDR" : "Padrão") + (dez ? ", 10 bits" : ""), ct == 7 ? "HLG" : ct == 6 ? "HDR10" : "");
+            par(a3, "Formato", codec(mi), "");
+          } else if (mi.startsWith("audio/") && a4.length() == 0) {
+            int ch = campo(m, "channel-count", 0), hz = campo(m, "sample-rate", 0), br = campo(m, "bitrate", 0);
+            if (br == 0 && it.tipo == 2) br = bits;
+            par(a4, "Canais", ch == 1 ? "Mono" : ch == 2 ? "Estéreo" : ch > 2 ? ch + " canais" : "", "");
+            if (br > 0) par(a4, "Qualidade", br / 1000 + " kbps", hz > 0 ? nr(hz / 1000.0) + " kHz" : ""); else if (hz > 0) par(a4, "Qualidade", nr(hz / 1000.0) + " kHz", "");
+            par(a4, "Formato", codec(mi), "");
+          }
+        }
+      } catch (Throwable t) { } finally { try { me.release(); } catch (Throwable t) { } }
+      if (it.video && a4.length() == 0 && a3.length() > 0) par(a4, "Som", "Este vídeo não tem som", "");
+      if (w > 0) o.put("w", w).put("h", h).put("res", nomeRes(w, h));
+      if (x.containsKey("quadros")) par(a5, "Total de quadros", String.format(BR, "%,d", Long.parseLong(x.get("quadros"))), "");
+      par(a5, "Camadas de vídeo", x.get("camadas"), ""); par(a5, "Padrão do arquivo", x.get("padrao"), ""); par(a5, "Marcas da Samsung", x.get("marcas"), "");
+    } else if (it.tipo == 0) {
       BitmapFactory.Options b = new BitmapFactory.Options();
       b.inJustDecodeBounds = true;
       BitmapFactory.decodeFile(f.getPath(), b);
-      if (b.outWidth > 0) o.put("w", b.outWidth).put("h", b.outHeight);
+      int w = b.outWidth, h = b.outHeight;
       try {
         ExifInterface x = new ExifInterface(f.getPath());
-        String[][] t = {{"Aparelho (marca)", "Make"}, {"Aparelho (modelo)", "Model"}, {"Tirada em", "DateTimeOriginal"}, {"Data no arquivo", "DateTime"}, {"Abertura", "FNumber"},
-            {"Exposição (s)", "ExposureTime"}, {"ISO", "ISOSpeedRatings"}, {"Distância focal", "FocalLength"}, {"Flash", "Flash"}, {"Orientação", "Orientation"}, {"Editado com", "Software"}};
-        for (String[] p : t) par(m, p[0], x.getAttribute(p[1]));
-        float[] ll = new float[2];
-        if (x.getLatLong(ll)) par(m, "Localização (GPS)", ll[0] + ", " + ll[1]);
+        int or = x.getAttributeInt("Orientation", 1);
+        if (or >= 5) { int q = w; w = h; h = q; }
+        String dt = x.getAttribute("DateTimeOriginal"); boolean orig = dt != null; if (!orig) dt = x.getAttribute("DateTime");
+        if (dt != null && dt.matches("\\d{4}:\\d\\d:\\d\\d \\d\\d:\\d\\d.*") && !dt.startsWith("0000")) {
+          java.text.SimpleDateFormat p = new java.text.SimpleDateFormat("yyyy:MM:dd HH:mm", java.util.Locale.US); p.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+          String[] q = quando(p.parse(dt.substring(0, 16)).getTime(), "+0000"); String fz = x.getAttribute("OffsetTimeOriginal");
+          par(pr, orig ? "Tirada em" : "Data na foto", q[0], q[1]); par(a1, orig ? "Tirada em" : "Data na foto", q[0], q[1] + (utc(fz).length() > 0 ? " · " + utc(fz) : ""));
+        }
+        String ap = aparelho(x.getAttribute("Make"), x.getAttribute("Model"));
+        par(pr, "Aparelho", ap, ""); par(a2, "Modelo", ap, "");
+        double v = x.getAttributeDouble("FNumber", 0); if (v > 0) par(a2, "Abertura", "f/" + String.format(java.util.Locale.US, "%.1f", v).replace('.', ','), "");
+        v = x.getAttributeDouble("ExposureTime", 0); if (v > 0) par(a2, "Tempo de exposição", v >= .5 ? nr(v) + " s" : "1/" + Math.round(1 / v) + " s", "");
+        String iso = x.getAttribute("ISOSpeedRatings"); if (iso == null) iso = x.getAttribute("PhotographicSensitivity"); if (!"0".equals(iso)) par(a2, "ISO", iso, "sensibilidade à luz");
+        int mm = x.getAttributeInt("FocalLengthIn35mmFilm", 0); double fr = x.getAttributeDouble("FocalLength", 0);
+        if (mm > 0) par(a2, "Lente", mm + " mm", mm < 18 ? "ultra-angular" : mm < 35 ? "angular" : mm > 60 ? "aproximação" : ""); else if (fr > 0) par(a2, "Lente", nr(fr) + " mm", "");
+        v = x.getAttributeDouble("DigitalZoomRatio", 0); if (v > 1.01) par(a2, "Zoom digital", nr(v) + "×", "");
+        if (x.getAttribute("Flash") != null) par(a2, "Flash", (x.getAttributeInt("Flash", 0) & 1) == 1 ? "Disparou" : "Não disparou", "");
+        if (x.getAttribute("WhiteBalance") != null) par(a2, "Equilíbrio de cor", x.getAttributeInt("WhiteBalance", 0) == 1 ? "Manual" : "Automático", "");
+        double alt = x.getAltitude(Double.NaN); if (gps && !Double.isNaN(alt) && alt != 0) par(a1, "Altitude", Math.round(alt) + " m", "");
+        par(a2, "Programa", x.getAttribute("Software"), "");
       } catch (Throwable t) { }
+      if (w > 0) { double mp = w * (double) h / 1e6; o.put("w", w).put("h", h).put("res", mp >= .95 ? nr(mp) + " MP" : ""); par(a5, "Resolução", w + " × " + h, mp >= .95 ? nr(mp) + " milhões de pontos" : ""); }
     }
-    return o.put("meta", m).put("gps", coords(f, it.video) != null).toString();
+    if (gps) { pr.put(local); a1.put(local); }
+    String pasta = f.getParentFile().equals(raiz()) ? "Raiz do celular" : Arquivos.rel(raiz(), f.getParentFile());
+    par(pr, "Pasta", pasta, "");
+    JSONArray arq = new JSONArray();
+    par(arq, "Tipo", tipo.length() > 0 ? tipo : "Sem extensão", ""); par(arq, "Pasta", pasta, "");
+    String[] mo = quando(f.lastModified(), null); par(arq, "Modificado em", mo[0], mo[1]);
+    grupo(gr, "Quando e onde", a1); grupo(gr, it.video ? "Aparelho" : "Câmera", a2); grupo(gr, "Vídeo", a3); grupo(gr, "Música", a6); grupo(gr, "Som", a4);
+    if (it.tipo == 0 && !it.video) grupo(gr, "Imagem", a5);
+    grupo(gr, "Arquivo", arq);
+    if (it.video) grupo(gr, "Técnicos", a5);
+    return o.put("pr", pr).put("gr", gr).put("gps", gps).put("limpa", it.tipo < 2 && Metadados.podeLimpar(f.getName())).toString();
   }
 
   private File arquivoDados() { return new File(getFilesDir(), "dados.json"); }
@@ -859,6 +957,11 @@ public class MainActivity extends Activity {
       } catch (Throwable t) { return false; }
     }
 
+    /** Vídeo deitado ou em pé na tela; ao sair do vídeo o app volta a ficar em pé. */
+    @JavascriptInterface public void girar(final boolean deitado) {
+      runOnUiThread(new Runnable() { public void run() { setRequestedOrientation(deitado ? 6 : 1); } });      // 6 = deitado para qualquer lado, 1 = em pé
+    }
+
     @JavascriptInterface public void cofreTrancar() { trancarCofre(); }
 
     /** Liga ou desliga a proteção que impede print e esconde a tela nos apps recentes. */
@@ -1002,7 +1105,7 @@ public class MainActivity extends Activity {
         if (l == null) return new JSONObject().put("rel", rel).put("erro", true).toString();
         pastaAtual = rel; listaAtual = l;
         JSONArray a = new JSONArray();
-        for (Arquivos.Ent e : l) a.put(new JSONArray().put(e.nome).put(e.pasta ? 1 : 0).put(e.tam).put(e.mod).put(e.filhos));
+        for (Arquivos.Ent e : l) a.put(new JSONArray().put(e.nome).put(e.pasta ? 1 : 0).put(e.tam).put(e.mod).put(e.filhos).put(!e.pasta && ehPacote(e.nome) && Resgate.incompleto(new File(rel.length() == 0 ? raiz() : new File(raiz(), rel), e.nome)) ? 1 : 0));
         return new JSONObject().put("rel", rel).put("itens", a).toString();
       } });
     }
@@ -2069,24 +2172,125 @@ public class MainActivity extends Activity {
       } });
     }
 
-    @JavascriptInterface public String zipVer(int idx) {
-      try {
-        String c = caminhoDe(idx);
-        List<String[]> l = c == null ? null : Arquivos.zipListar(raiz(), c, 200);
-        if (l == null) return "{\"erro\":true}";
-        String[] fim = l.remove(l.size() - 1);
-        JSONArray a = new JSONArray();
-        for (String[] e : l) a.put(new JSONArray().put(e[0]).put(Long.parseLong(e[1])));
-        return new JSONObject().put("itens", a).put("total", Long.parseLong(fim[1])).put("qtd", Integer.parseInt(fim[2])).toString();
-      } catch (Throwable t) { return "{\"erro\":true}"; }
+    // ---------- zip, rar e 7z ----------
+    private boolean ehPacote(String n) { return " zip rar 7z ".contains(" " + Galeria.ext(n) + " "); }
+    private File pacoteDe(int idx) { try { String c = ehPasta(idx) ? null : caminhoDe(idx); return c == null || !ehPacote(c) ? null : Converter.origem(raiz(), c); } catch (Throwable t) { return null; } }
+    private Caixa caixaLibs() { try { return (Caixa) Class.forName("com.mivoo.organizador.CaixaLibs").newInstance(); } catch (Throwable t) { return null; } }
+    private Caixa.Passo passoCx(final String id) {
+      return new Caixa.Passo() { long ult; public boolean anda(double p) {
+        long ag = System.currentTimeMillis();
+        if (ag - ult >= 200) { ult = ag; try { caixa.put("cxProg", new JSONObject().put("id", id).put("p", p).toString()); avisar("cxProg"); } catch (Throwable t) { } }
+        return !cxParar;
+      } };
+    }
+    private String erroCx(Throwable t) {
+      String m = String.valueOf(t.getMessage());
+      try { return new JSONObject().put("erro", m.equals("senha") || m.equals("espaco") || m.equals("cancelado") || m.equals("nada") || m.equals("nome") || m.equals("cifrado") ? m : "quebrado").toString(); } catch (Throwable u) { return "{\"erro\":true}"; }
+    }
+    private void tarefaCx(final String chave, final java.util.concurrent.Callable<String> c) {
+      filaCx.execute(new Runnable() { public void run() {
+        cxParar = false; telaAcesa(true);
+        try { caixa.put(chave, c.call()); } catch (Throwable t) { caixa.put(chave, erroCx(t)); } finally { telaAcesa(iaOcupada); }
+        avisar(chave);
+      } });
+    }
+    @JavascriptInterface public void cxCancelar() { cxParar = true; }
+
+    /** O que há dentro do pacote. Se ele chegou pela metade, passa por tudo para dizer o que dá para recuperar. */
+    @JavascriptInterface public void cxVer(final int idx, final String senha) {
+      final File f = pacoteDe(idx);
+      tarefaCx("cxVer", new java.util.concurrent.Callable<String>() { public String call() throws Exception {
+        Caixa c = caixaLibs();
+        if (f == null || c == null) throw new Exception("quebrado");
+        String s = senha == null || senha.length() == 0 ? null : senha;
+        JSONObject o = new JSONObject().put("i", idx).put("tipo", Resgate.tipo(f));
+        boolean cortado = Resgate.incompleto(f);
+        List<Caixa.Item> l = null;
+        if (!cortado) try { l = c.listar(f, s); } catch (Exception e) { if (!"quebrado".equals(e.getMessage())) throw e; cortado = true; }
+        JSONArray a = new JSONArray(); long total = 0; int inteiros = 0, pedacos = 0, qtd = 0;
+        if (l != null) for (Caixa.Item x : l) { qtd++; total += Math.max(0, x.tam); if (a.length() < 300) a.put(new JSONArray().put(x.nome).put(x.tam).put(1)); }
+        else for (Desempacota.Achado x : Desempacota.conferir(c, f, s, passoCx("ver"))) { qtd++; total += x.tam; if (x.inteiro) inteiros++; else pedacos++; if (a.length() < 300 || !x.inteiro) a.put(new JSONArray().put(x.nome).put(x.tam).put(x.inteiro ? 1 : 0)); }
+        return o.put("cortado", cortado).put("itens", a).put("qtd", qtd).put("total", total).put("inteiros", inteiros).put("pedacos", pedacos).toString();
+      } });
     }
 
-    @JavascriptInterface public void zipExtrair(final int idx) {
-      tarefa("zipFim", new java.util.concurrent.Callable<String>() { public String call() throws Exception {
-        String c = caminhoDe(idx);
-        String v = c == null ? "!invalido" : Arquivos.zipExtrair(raiz(), c);
+    @JavascriptInterface public void cxExtrair(final int idx, final String senha, final boolean pedacos) {
+      final File f = pacoteDe(idx);
+      tarefaCx("cxFim", new java.util.concurrent.Callable<String>() { public String call() throws Exception {
+        Caixa c = caixaLibs();
+        if (f == null || c == null) throw new Exception("quebrado");
+        Desempacota.Fim x = Desempacota.extrair(c, f, senha == null || senha.length() == 0 ? null : senha, pedacos, passoCx("extrair"));
         esquecer(); listaAtual = null;
-        return v.startsWith("!") ? new JSONObject().put("erro", v.substring(1)).toString() : new JSONObject().put("pasta", v).toString();
+        avisarNovos(x.pasta);
+        return new JSONObject().put("pasta", Arquivos.rel(raiz(), x.pasta)).put("inteiros", x.inteiros).put("pedacos", x.pedacos).put("ruins", x.ruins).toString();
+      } });
+    }
+    private void avisarNovos(File f) {
+      List<File> l = new ArrayList<File>();
+      if (f.isDirectory()) juntarArquivos(f, l, 0); else l.add(f);
+      String[] p = new String[l.size()]; for (int i = 0; i < p.length; i++) p[i] = l.get(i).getPath();
+      if (p.length > 0) try { MediaScannerConnection.scanFile(getApplicationContext(), p, null, null); } catch (Throwable t) { }
+    }
+
+    /** Junta os itens num zip ou 7z novo. Da galeria vai para Download; de Arquivos fica na pasta aberta. Os originais não mudam. */
+    @JavascriptInterface public void cxCriar(final boolean daGaleria, final String posicoes, final String nome, final String formato, final int nivel, final String senha) {
+      final List<File> l = new ArrayList<File>();
+      File dir = null, r0 = null;
+      try {
+        final File r = r0 = raiz();
+        JSONArray a = new JSONArray(posicoes);
+        for (int i = 0; i < a.length(); i++) {
+          int p = a.getInt(i);
+          if (!daGaleria && ehPasta(p)) { File d = Arquivos.pasta(r, caminhoDe(p)); if (d != null) l.add(d); }
+          else { File f = Converter.origem(r, caminhoPara(daGaleria, p)); if (f != null) l.add(f); }
+        }
+        dir = daGaleria ? new File(r, "Download") : Arquivos.pasta(r, pastaAtual);
+      } catch (Throwable t) { }
+      final File destino = dir, r = r0;
+      tarefaCx("cxFez", new java.util.concurrent.Callable<String>() { public String call() throws Exception {
+        Caixa c = caixaLibs();
+        if (c == null || destino == null || l.isEmpty()) throw new Exception("nada");
+        if (!destino.isDirectory() && !destino.mkdirs()) throw new Exception("nada");
+        String n = nome == null ? "" : nome.trim(), fo = "7z".equals(formato) ? "7z" : "zip";
+        if (!Galeria.nomeValido(n)) throw new Exception("nome");
+        long soma = 0; for (File f : l) soma += f.isDirectory() ? Arquivos.resumo(f)[2] : f.length();
+        if (soma + (50L << 20) > destino.getUsableSpace()) throw new Exception("espaco");
+        File tmp = new File(destino, ".organizador-" + System.nanoTime() + ".parte"), fim;
+        boolean deu = false;
+        try {
+          c.compactar(l, tmp, fo, nivel, senha == null || senha.length() == 0 ? null : senha, passoCx("criar"));
+          fim = Arquivos.livre(destino, n, "." + fo);
+          if (fim == null || !tmp.renameTo(fim)) throw new Exception("nome");
+          deu = true;
+        } finally { if (!deu) tmp.delete(); }
+        esquecer(); listaAtual = null; avisarNovos(fim); cxFeito = fim;
+        return new JSONObject().put("nome", fim.getName()).put("pasta", Arquivos.rel(r, destino)).put("tam", fim.length()).put("antes", soma).toString();
+      } });
+    }
+    /** Compartilha o pacote que acabou de ser criado. */
+    @JavascriptInterface public boolean cxEnviar() { File f = cxFeito; return f != null && f.isFile() && enviar(f); }
+
+    /** Tira localização (1), aparelho (2) e data (4) de uma foto ou vídeo: numa cópia nova ou no próprio arquivo. */
+    @JavascriptInterface public void limparDados(final int idx, final int oque, final boolean copia) {
+      tarefa("limpou", new java.util.concurrent.Callable<String>() { public String call() throws Exception {
+        Galeria.Item it = item(idx);
+        File f = it == null ? null : Converter.origem(raiz(), it.caminho);
+        if (f == null || oque < 1 || oque > 7 || !Metadados.podeLimpar(f.getName())) return "{\"erro\":true}";
+        if (f.length() + (50L << 20) > f.getParentFile().getUsableSpace()) return "{\"erro\":\"espaco\"}";
+        File tmp = new File(f.getParentFile(), ".organizador-" + System.nanoTime() + ".parte");
+        boolean deu = false;
+        try {
+          Metadados.copiaLimpa(f, tmp, oque);
+          // só troca de nome depois de conferir que a foto ou o vídeo continua abrindo
+          if (it.video) { MediaMetadataRetriever r = new MediaMetadataRetriever(); try { r.setDataSource(tmp.getPath()); if (r.extractMetadata(9) == null) return "{\"erro\":true}"; } finally { r.release(); } }
+          else { BitmapFactory.Options b = new BitmapFactory.Options(); b.inJustDecodeBounds = true; BitmapFactory.decodeFile(tmp.getPath(), b); if (b.outWidth <= 0) return "{\"erro\":true}"; }
+          if ((oque & 4) == 0 || !copia) tmp.setLastModified(f.lastModified());
+          File fim = copia ? Arquivos.copiaLivre(f, "limpo") : f;
+          if (fim == null || tmp.length() != f.length() || !tmp.renameTo(fim)) return "{\"erro\":true}";
+          deu = true;
+          avisarNovos(fim);
+          return new JSONObject().put("nome", fim.getName()).put("copia", copia).put("i", idx).toString();
+        } finally { if (!deu) tmp.delete(); }
       } });
     }
 

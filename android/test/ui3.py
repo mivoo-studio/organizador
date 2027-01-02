@@ -11,7 +11,7 @@ window.App={temAcesso:()=>true,pedirAcesso:()=>{},espaco:()=>JSON.stringify({tot
  pegar:k=>JSON.stringify(ult[k]),
  miniaturas:j=>{const o=JSON.parse(j);const m={};o.idx.forEach(i=>m[i]=i===5?'':PX);ult['mini'+o.id]={m};setTimeout(()=>chegou('mini'+o.id),20)},
  abrir:j=>{const o=JSON.parse(j);ult['ver'+o.id]={idx:o.idx,url:IT[o.idx][3]?'file:///nada.mp4':PX};setTimeout(()=>chegou('ver'+o.id),20)},
- info:i=>JSON.stringify({w:4000,h:3000,gps:i===0,meta:[['Aparelho (modelo)','SM-S936B'],['Localização (GPS)','50.0, 4.0']]}),
+ info:i=>JSON.stringify({w:4000,h:3000,gps:i===0,pr:[['Aparelho','Samsung SM-S936B','']].concat(i===0?[['@local','','']]:[]),gr:[]}),
  abrirMapa:i=>{window.__log.push(['mapa',i]);return true},
  renomear:(i,n)=>{window.__log.push(['renomear',i,n]);return JSON.stringify({c:'DCIM/Camera/'+n+'.jpg'})},
  renomearAlbum:(i,n)=>{window.__log.push(['renomearAlbum',i,n]);return i===0?'{"erro":true}':JSON.stringify({de:'Pictures/Loja',para:'Pictures/'+n})},
@@ -55,7 +55,7 @@ try:
     g.reload(); g.tap('nav a >> nth=1'); g.wait_for_selector('.alb'); W(); print('ordem manual continua depois de reabrir',nomes()==['Download','Camera','Loja'])
     g.tap('[data-a=sub][data-v=todas]'); g.wait_for_selector('.cel[data-h]'); W(); print('todas','5 itens' in g.inner_text('main'), g.locator('.cel').count())
     segura('.cel[data-h="0"]'); g.tap('#mn [data-a=rFav]'); W(); g.tap('[data-a=sub][data-v=fav]'); W(); print('favoritos','1 item' in g.inner_text('main'))
-    g.tap('.cel[data-h="0"]'); g.wait_for_selector('#v .sl.at img'); arrasta(206,600,206,300); t=g.inner_text('#v'); print('info com mapa','Ver a localização no mapa' in t); g.screenshot(path='/home/claude/work/c4.png')
+    g.tap('.cel[data-h="0"]'); g.wait_for_selector('#v .sl.at img'); arrasta(206,600,206,300); t=g.inner_text('#v'); print('info com mapa','Ver no mapa' in t); g.screenshot(path='/home/claude/work/c4.png')
     g.tap('[data-x=mapa]'); W(); print('avisa antes','vai para o app de mapas' in g.inner_text('#f')); g.tap('#f [data-a=mapaJa]'); W(); print('abriu mapa',g.evaluate('window.__log.slice(-1)[0]')); g.go_back(); W()
     g.tap('[data-a=tipo][data-v=video]'); g.wait_for_selector('.alb'); W(); print('videos: so album com video',nomes())
     g.tap('[data-a=tipo][data-v=foto]'); W(); k=nomes().index('Camera'); segura(f'.alb >> nth={k}'); g.tap('#mn [data-a=albCapa]'); W(); print('escolher capa','Toque na foto que vai ser a capa' in g.inner_text('main')); g.tap('.cel[data-h="4"]'); W(); print('capa',D()['capa'])

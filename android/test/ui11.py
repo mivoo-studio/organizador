@@ -51,7 +51,7 @@ with sync_playwright() as p:
   ck('lê o .srt (tempos, duas linhas, ignora bloco sem tempo)',c2==[[1,2.5,'Oi\nmundo'],[60.25,63,'Segunda']],str(c2))
   ck('acha a fala do instante',E("[srtEm(srtLer('1\\n00:00:01,000 --> 00:00:02,500\\nOi'),1.7),srtEm(srtLer('1\\n00:00:01,000 --> 00:00:02,500\\nOi'),5)]")==['Oi',''])
   r=E("""(()=>{const sv=V;V={l:[7],p:0,cofre:false};App.legendaDe=(gl,i)=>gl&&i===7?'1\\n00:00:01,000 --> 00:00:02,500\\n<i>Yo</i>':'';const h=document.getElementById('v');const eraH=h.hidden;const sl=document.createElement('div');sl.className='sl';const v=document.createElement('video');sl.appendChild(v);h.appendChild(sl);
-   const em=t=>{Object.defineProperty(v,'currentTime',{value:t,configurable:true});v.dispatchEvent(new Event('timeupdate'));const d=sl.querySelector('.leg');return d?[d.textContent,d.hidden,d.children.length]:null};
+   const em=t=>{Object.defineProperty(v,'currentTime',{value:t,configurable:true});v.dispatchEvent(new Event('timeupdate'));const d=sl.querySelector('.leg');return d?[d.textContent,d.hidden,d.querySelectorAll('span *').length]:null};
    const o=[em(1.5),em(4)];G.itens=G.itens||[];G.itens[7]={c:'DCIM/sete.mp4',t:1,m:1,v:true,k:1,g:'',i:7};vpPoeV({lo:true});sl.querySelector('.leg').remove();o.push(em(1.5));vpPoeV({lo:false});sl.remove();V=sv;return o})()""")
   ck('vídeo tocando: a fala aparece por cima na hora certa e some depois, como texto; desligada não aparece',r==[['<i>Yo</i>',False,0],['',True,0],None],str(r))
   for r,frase in (({'vazio':True},'Não encontrei fala'),({'semSom':True},'Não achei som'),({'erro':True,'motivo':'<i>x</i>'},'Não consegui criar')):
@@ -135,7 +135,7 @@ with sync_playwright() as p:
    pvAcao('pvFoto');o.foto=window.__q;
    h.innerHTML='';h.hidden=true;V=sv;return o})()""")
   ck('vídeo tocando: tela limpa, sem botão nenhum',r['limpo']==0,str(r['limpo']))
-  ck('toque: -10, +10, legenda, tradução, idioma, print, -10, pausar, +10',r['botoes']=='pvMenos,pvMais,pvLeg,pvLegIdi,pvTrad,pvIdi,pvFoto,pvPlay,pvVelAb',r['botoes'])
+  ck('toque: -10, +10, legenda, tradução, idioma, print, -10, pausar, +10',r['botoes']=='pvMenos,pvMais,pvLeg,pvLegIdi,pvTrad,pvIdi,pvFoto,pvGira,pvVolAb,pvPlay,pvVelAb',r['botoes'])
   ck('mostra o tempo, a posição e a tira de miniaturas',r['tempo']=='0:12/1:20' and r['pos']=='15%' and r['tira']==1,str([r['tempo'],r['pos'],r['tira']]))
   ck('avança e volta 10 segundos',r['mais']==22 and r['menos']==2,str([r['mais'],r['menos']]))
   ck('pausa e oferece continuar',r['pausou']==True and r['icone']=='Continuar')

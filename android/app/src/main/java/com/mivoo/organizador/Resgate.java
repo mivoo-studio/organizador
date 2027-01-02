@@ -139,7 +139,7 @@ public final class Resgate {
             i += 4 + (int) u16(xb, i + 2);
           }
         } catch (EOFException x) { break; }
-        if ((sinais & 1) != 0) throw new Exception("senha");
+        if ((sinais & 1) != 0) throw new Exception("cifrado");      // cortado e com senha: não dá para recuperar
         boolean depois = (sinais & 8) != 0;
         if (nome.endsWith("/") || nome.length() == 0) continue;
         achou++;

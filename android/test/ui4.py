@@ -13,8 +13,8 @@ window.App={temAcesso:()=>true,pedirAcesso:()=>{},espaco:()=>JSON.stringify({tot
  arqNovaPasta:n=>{window.__log.push(['nova',n]);return '{"ok":true}'},
  arqLixo:j=>{window.__log.push(['lixo',j]);ult.arqMoveu={n:JSON.parse(j).length,falhou:0};setTimeout(()=>chegou('arqMoveu'),30)},
  arqResumo:i=>{ult.resumo={nome:'Loja & Cia',arq:2,pastas:0,bytes:30,mod:D,c:'Download/Loja & Cia'};setTimeout(()=>chegou('resumo'),30)},
- zipVer:i=>JSON.stringify({itens:[['praia.jpg',1000],['sub/<b>jantar<b>.jpg',2000]],total:3000,qtd:3}),
- zipExtrair:i=>{window.__log.push(['extrair',i]);ult.zipFim={pasta:'Download/fotos'};setTimeout(()=>chegou('zipFim'),30)},
+ cxVer:i=>{ult.cxVer={i,tipo:'zip',cortado:false,itens:[['praia.jpg',1000,1],['sub/<b>jantar<b>.jpg',2000,1]],total:3000,qtd:3};setTimeout(()=>chegou('cxVer'),30)},
+ cxExtrair:i=>{window.__log.push(['extrair',i]);ult.cxFim={pasta:'Download/fotos',inteiros:3,pedacos:0,ruins:0};setTimeout(()=>chegou('cxFim'),30)},
  arqMinis:j=>{const o=JSON.parse(j);window.__log.push(['minis',o.idx.length]);const m={};o.idx.forEach(i=>m[i]='data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==');ult['amini'+o.id]={rel:o.rel,m};setTimeout(()=>chegou('amini'+o.id),20)},
  arqUrl:i=>'file:///musica.m4a',arqTexto:i=>JSON.stringify({texto:'linha <um> e linha dois',cortado:false}),abrirFora:i=>{window.__log.push(['fora',i]);return true},
  subpastas:rel=>JSON.stringify(FS[rel]?{pastas:FS[rel].filter(x=>x[1]).map(x=>x[0])}:{erro:true}),
@@ -42,7 +42,7 @@ try:
     g.tap('[data-a=arqFiltrar]'); g.tap('#f [data-a=arqFiltro] >> nth=0'); W(); g.tap('[data-a=arqFiltrar]'); g.tap('#f [data-v=tam]'); W(); print('por tamanho',nomes())
     def linha(n): return f'[data-a=arqToque] >> nth={nomes().index(n)}'
     g.tap(linha('fotos.zip')); W(); t=g.inner_text('#f'); print('toque no zip abre o conteudo','3 arquivos · 3,0 KB' in t and '<b>jantar<b>' in t and 'e mais 1' in t)
-    g.tap('#f [data-a=zipExtrair]'); W(400); print('extraiu',g.evaluate('window.__log.filter(x=>x[0]==="extrair").length'),'Extraído para a pasta "fotos"' in g.inner_text('main'))
+    g.tap('#f [data-a=cxTira]'); W(400); print('extraiu',g.evaluate('window.__log.filter(x=>x[0]==="extrair").length'),'3 arquivos extraídos' in g.inner_text('#f')); g.evaluate('fechar()'); W(300)
     g.tap(linha('praia.jpg')); g.wait_for_selector('#v .sl.at img'); print('toque na foto abre direto',g.is_visible('#v') and not g.is_visible('#f')); g.go_back(); W(); print('voltou para arquivos','Arquivos' in g.inner_text('main') and not g.is_visible('#v'))
     g.tap(linha('contrato.pdf')); W(600); print('toque no pdf abre direto',g.locator('#v .pg').count(),'11 pág.' in g.inner_text('#v')); g.tap('[data-x=maisPag]'); W(500); print('mais paginas',g.locator('#v .pg').count()); g.go_back(); W(); print('fechou pdf',not g.is_visible('#v'))
     g.tap(linha('recado.m4a')); W(); print('audio toca dentro do app',g.locator('#f audio').count()==1, g.locator('#f audio').get_attribute('src')); g.tap('#f [data-a=x]'); W(); print('fechar para o audio',g.locator('audio').count()==0)

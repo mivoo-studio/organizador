@@ -46,6 +46,7 @@ public class CaixaLibs implements Caixa {
   }
   private static Exception traduz(Throwable t, boolean comSenha) {
     if ("cancelado".equals(t.getMessage())) return new Exception("cancelado");
+    if ("cifrado".equals(t.getMessage())) return new Exception("cifrado");
     if (t instanceof Parou) return new Exception("saida", t);
     if (senhaErrada(t)) return new Exception("senha");
     return new Exception("quebrado", t);
